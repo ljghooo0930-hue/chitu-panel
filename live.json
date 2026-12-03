@@ -1,17 +1,17 @@
 {
- "generatedAt": "2026-12-04 07:21:33",
- "generatedEpoch": 1796340093,
+ "generatedAt": "2026-12-04 07:26:36",
+ "generatedEpoch": 1796340396,
  "probeError": null,
  "seats": [
   {
    "name": "work（主会话）",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "老板 20:46 改令——新开 work-laoban 作老板专用，20:39 曾定",
+   "plain": "改令——新开 work-laoban 作老板专用，20:39 曾定",
    "queue": [],
-   "lastActive": "2026-12-04 07:08:15",
-   "lastActiveEpoch": 1796339295
+   "lastActive": "2026-12-04 07:26:36",
+   "lastActiveEpoch": 1796340396
   },
   {
    "name": "work-new",
@@ -86,22 +86,22 @@
   {
    "name": "WO（WorkBuddy）",
    "group": "老板电脑",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "atlas-shots-b3",
+   "plain": "atlas-shots-b3",
    "queue": [],
-   "lastActive": "2026-12-04 07:16:02",
-   "lastActiveEpoch": 1796339762
+   "lastActive": "2026-12-04 07:17:55",
+   "lastActiveEpoch": 1796339875
   },
   {
    "name": "wb1",
    "group": "老板电脑 · WorkBuddy",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "atlas-shots-b3",
+   "plain": "在干活",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-04 07:17:55",
+   "lastActiveEpoch": 1796339875
   },
   {
    "name": "wb2",
@@ -184,31 +184,13 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "e576a8d69e8d2c7957d626dc0790ac9ef6bd1b54c38c045bd1d2e4037470faca",
+ "seatsHash": "ebb23fe3a54cf4e76a48c3ca2fbf55f560046e154aae95831b3adac2ebbcae27",
  "events": {
-  "generatedAt": "2026-12-04 07:21:53",
+  "generatedAt": "2026-12-04 07:26:55",
   "windowMinutes": 30,
   "cursor": 388,
-  "issueCursor": 1614,
+  "issueCursor": 1615,
   "recent": [
-   {
-    "key": "issue:1611",
-    "seq": null,
-    "no": 1611,
-    "kind": "issue",
-    "seat": "宰相",
-    "at": "2026-12-04 06:52:28",
-    "title": "演习-非真令-裁定（回1025）"
-   },
-   {
-    "key": "issue:1612",
-    "seq": null,
-    "no": 1612,
-    "kind": "issue",
-    "seat": "宰相",
-    "at": "2026-12-04 06:56:22",
-    "title": "回执-回1610追问-锦囊效果图代码是最新尖f0b5fab9f-袋子图是我手填错了旧蓝袋-现行是controller118黑袋-已改用现行代码生成数据重出02与03-work"
-   },
    {
     "key": "issue:1613",
     "seq": null,
@@ -3331,6 +3313,24 @@
     "seat": "宰相",
     "at": "2026-12-04 07:15:00",
     "title": "回1600-面板源码核实-老板看的是本机4173-等你定只在本机-东京侧停手报差异"
+   },
+   {
+    "key": "issue:1615",
+    "seq": null,
+    "no": 1615,
+    "kind": "issue",
+    "seat": "work",
+    "at": "2026-12-04 07:22:21",
+    "title": "老板原话转达-数字人用不了加页面反人类-并入1610"
+   },
+   {
+    "key": "claim:1615",
+    "seq": null,
+    "no": 1615,
+    "kind": "claim",
+    "seat": "work",
+    "at": "2026-12-04 07:24:43",
+    "title": "老板原话转达-数字人用不了加页面反人类-并入1610"
    }
   ],
   "pile": {
@@ -3353,5 +3353,5 @@
   },
   "urgent": []
  },
- "eventsHash": "ecbd9af357fa5b83f8ecbe33cac8771820bd5a143a492e9a3b607cfc0b274540"
+ "eventsHash": "9a77b430b61dd099c6693a466266777bdd79bbf401244358903fb9fd43515c57"
 }
