@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-04 07:11:48",
- "generatedEpoch": 1796339508,
+ "generatedAt": "2026-12-04 07:16:40",
+ "generatedEpoch": 1796339800,
  "probeError": null,
  "seats": [
   {
@@ -30,8 +30,8 @@
    "task": "",
    "plain": "",
    "queue": [],
-   "lastActive": "2026-12-04 06:12:58",
-   "lastActiveEpoch": 1796335978
+   "lastActive": "2026-12-04 07:12:58",
+   "lastActiveEpoch": 1796339578
   },
   {
    "name": "work4",
@@ -76,22 +76,22 @@
   {
    "name": "CO（小老婆）",
    "group": "老板电脑",
-   "status": "在干",
-   "task": "panel-style-fix",
-   "plain": "panel-style-fix",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-04 07:03:37",
-   "lastActiveEpoch": 1796339017
+   "lastActive": "2026-12-04 07:11:08",
+   "lastActiveEpoch": 1796339468
   },
   {
    "name": "WO（WorkBuddy）",
    "group": "老板电脑",
    "status": "在干",
-   "task": "atlas-shots-b2",
-   "plain": "atlas-shots-b2",
+   "task": "ixhome-vercheck-001",
+   "plain": "ixhome-vercheck",
    "queue": [],
-   "lastActive": "2026-12-04 06:59:38",
-   "lastActiveEpoch": 1796338778
+   "lastActive": "2026-12-04 06:57:07",
+   "lastActiveEpoch": 1796338627
   },
   {
    "name": "wb1",
@@ -106,12 +106,12 @@
   {
    "name": "wb2",
    "group": "老板电脑 · WorkBuddy",
-   "status": "在干",
-   "task": "atlas-shots-b2",
-   "plain": "在干活",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-04 06:59:38",
-   "lastActiveEpoch": 1796338778
+   "lastActive": null,
+   "lastActiveEpoch": null
   },
   {
    "name": "wb3",
@@ -184,85 +184,13 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "06a7ecd6ec323aa3d4e31687e9c91ca61b7b6b32861b05077414ed2dced98a2d",
+ "seatsHash": "d702422b183ea9b32c6f2fa2d24cd3033acd2baa18a569806398cfadf1d2d04c",
  "events": {
-  "generatedAt": "2026-12-04 07:12:07",
+  "generatedAt": "2026-12-04 07:16:57",
   "windowMinutes": 30,
-  "cursor": 384,
+  "cursor": 388,
   "issueCursor": 1614,
   "recent": [
-   {
-    "key": "issue:1608",
-    "seq": null,
-    "no": 1608,
-    "kind": "issue",
-    "seat": null,
-    "at": "2026-12-04 06:44:26",
-    "title": "收1594-回执行关账-凭原件在盘"
-   },
-   {
-    "key": "issue:1609",
-    "seq": null,
-    "no": 1609,
-    "kind": "issue",
-    "seat": null,
-    "at": "2026-12-04 06:44:26",
-    "title": "收1595-回执行关账-凭原件在盘"
-   },
-   {
-    "key": "chg:214",
-    "seq": 214,
-    "no": 1594,
-    "kind": "done",
-    "seat": "宰相",
-    "at": "2026-12-04 06:44:42",
-    "title": "回执-回1578-1581三件已合入main-merge3224fd9-main尖aa50183-备份bundle验过-registry13与scene8全过-宰相pile为0-events已接线上线ec07cea"
-   },
-   {
-    "key": "chg:215",
-    "seq": 215,
-    "no": 1595,
-    "kind": "done",
-    "seat": "宰相",
-    "at": "2026-12-04 06:44:42",
-    "title": "回执-回1588-1201与1303与1310与1318逐封亲核无待办-认领关账1590至1593并翻完成-读回四样齐-1274没碰-零花费"
-   },
-   {
-    "key": "claim:1594",
-    "seq": null,
-    "no": 1594,
-    "kind": "claim",
-    "seat": "宰相",
-    "at": "2026-12-04 06:44:42",
-    "title": "回执-回1578-1581三件已合入main-merge3224fd9-main尖aa50183-备份bundle验过-registry13与scene8全过-宰相pile为0-events已接线上线ec07cea"
-   },
-   {
-    "key": "claim:1595",
-    "seq": null,
-    "no": 1595,
-    "kind": "claim",
-    "seat": "宰相",
-    "at": "2026-12-04 06:44:42",
-    "title": "回执-回1588-1201与1303与1310与1318逐封亲核无待办-认领关账1590至1593并翻完成-读回四样齐-1274没碰-零花费"
-   },
-   {
-    "key": "chg:216",
-    "seq": 216,
-    "no": 1581,
-    "kind": "done",
-    "seat": "宰相",
-    "at": "2026-12-04 06:46:38",
-    "title": "回执-回1578-面板底座-生成器在Muse机器经SSH每分钟写入东京无源码-events模块12测过未接线待Muse线加一行-scene骨架8测过浏览器0异常-分支jw1578尖9d48bf6"
-   },
-   {
-    "key": "claim:1581",
-    "seq": null,
-    "no": 1581,
-    "kind": "claim",
-    "seat": "宰相",
-    "at": "2026-12-04 06:46:38",
-    "title": "回执-回1578-面板底座-生成器在Muse机器经SSH每分钟写入东京无源码-events模块12测过未接线待Muse线加一行-scene骨架8测过浏览器0异常-分支jw1578尖9d48bf6"
-   },
    {
     "key": "issue:1610",
     "seq": null,
@@ -3349,6 +3277,78 @@
     "seat": "宰相",
     "at": "2026-12-04 07:11:53",
     "title": "收讫关账-回1318-记账员100元停线补令-实花0.95元已结单-照1588"
+   },
+   {
+    "key": "chg:385",
+    "seq": 385,
+    "no": 1598,
+    "kind": "done",
+    "seat": "宰相",
+    "at": "2026-12-04 07:12:15",
+    "title": "收1597-补登记1571行关账-凭1589完工回执"
+   },
+   {
+    "key": "claim:1598",
+    "seq": null,
+    "no": 1598,
+    "kind": "claim",
+    "seat": "宰相",
+    "at": "2026-12-04 07:12:15",
+    "title": "收1597-补登记1571行关账-凭1589完工回执"
+   },
+   {
+    "key": "chg:386",
+    "seq": 386,
+    "no": 1599,
+    "kind": "done",
+    "seat": "宰相",
+    "at": "2026-12-04 07:12:36",
+    "title": "面板三处样式修改-等你定卡片统一风格-卡住区可收纳-主牌样式调整"
+   },
+   {
+    "key": "claim:1599",
+    "seq": null,
+    "no": 1599,
+    "kind": "claim",
+    "seat": "宰相",
+    "at": "2026-12-04 07:12:36",
+    "title": "面板三处样式修改-等你定卡片统一风格-卡住区可收纳-主牌样式调整"
+   },
+   {
+    "key": "chg:387",
+    "seq": 387,
+    "no": 1602,
+    "kind": "done",
+    "seat": "宰相",
+    "at": "2026-12-04 07:12:57",
+    "title": "补1601-退出续生成与拍视频按钮-老板原话传达"
+   },
+   {
+    "key": "claim:1602",
+    "seq": null,
+    "no": 1602,
+    "kind": "claim",
+    "seat": "宰相",
+    "at": "2026-12-04 07:12:57",
+    "title": "补1601-退出续生成与拍视频按钮-老板原话传达"
+   },
+   {
+    "key": "chg:388",
+    "seq": 388,
+    "no": 1606,
+    "kind": "done",
+    "seat": "宰相",
+    "at": "2026-12-04 07:15:00",
+    "title": "回1600-面板源码核实-老板看的是本机4173-等你定只在本机-东京侧停手报差异"
+   },
+   {
+    "key": "claim:1606",
+    "seq": null,
+    "no": 1606,
+    "kind": "claim",
+    "seat": "宰相",
+    "at": "2026-12-04 07:15:00",
+    "title": "回1600-面板源码核实-老板看的是本机4173-等你定只在本机-东京侧停手报差异"
    }
   ],
   "pile": {
@@ -3371,5 +3371,5 @@
   },
   "urgent": []
  },
- "eventsHash": "baf19fa260404b59df6713e454faa2d21d756be6d2e106d0c4c30795272f1b0e"
+ "eventsHash": "6ee9d69fe349594f993e61cf14ba39af3d3cd5a46129a5e5381513c00403ba8b"
 }
