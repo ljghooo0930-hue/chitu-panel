@@ -6,3 +6,13 @@
 | --- | --- | --- | --- | --- |
 | court-chief-idle.webp | 幕僚长 | 持册站立待命 | 144 × 376 | 可见高 368 px，鞋底余 4 px |
 | court-chief-turn-page.webp | 幕僚长 | 站立翻册 | 156 × 376 | 可见高 368 px，鞋底余 4 px |
+| court-sweeper-idle.webp | 清道夫 | 待命 | 189 × 290 | 可见高 282 px，底边距 4 px |
+| court-sweeper-walk.webp | 清道夫 | 驼背赶往工位 | 207 × 281 | 可见高 273 px，底边距 4 px |
+| court-sweeper-extract.webp | 清道夫 | 电脑抽出黑团 | 263 × 271 | 可见高 263 px，底边距 4 px |
+| court-sweeper-bag.webp | 清道夫 | 装袋 | 199 × 272 | 可见高 264 px，底边距 4 px |
+| court-sweeper-return.webp | 清道夫 | 背袋走回 | 219 × 281 | 可见高 273 px，底边距 4 px |
+| court-sweeper-idle.webp | 清道夫 | 待命 | 189 × 290 | 可见高 282 px，底边距 4 px |
+| court-sweeper-walk.webp | 清道夫 | 驼背赶往工位 | 207 × 281 | 可见高 273 px，底边距 4 px |
+| court-sweeper-extract.webp | 清道夫 | 电脑抽出黑团 | 263 × 271 | 可见高 263 px，底边距 4 px |
+| court-sweeper-bag.webp | 清道夫 | 装袋 | 199 × 272 | 可见高 264 px，底边距 4 px |
+| court-sweeper-return.webp | 清道夫 | 背袋走回 | 219 × 281 | 可见高 273 px，底边距 4 px |
