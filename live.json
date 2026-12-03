@@ -1,17 +1,17 @@
 {
- "generatedAt": "2026-12-04 05:51:42",
- "generatedEpoch": 1796334702,
+ "generatedAt": "2026-12-04 05:56:34",
+ "generatedEpoch": 1796334994,
  "probeError": null,
  "seats": [
   {
    "name": "work（主会话）",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "老板 20:46 改令——新开 work-laoban 作老板专用，20:39 曾定",
+   "plain": "改令——新开 work-laoban 作老板专用，20:39 曾定",
    "queue": [],
-   "lastActive": "2026-12-04 05:37:39",
-   "lastActiveEpoch": 1796333859
+   "lastActive": "2026-12-04 05:54:32",
+   "lastActiveEpoch": 1796334872
   },
   {
    "name": "work-new",
@@ -20,8 +20,8 @@
    "task": "",
    "plain": "",
    "queue": [],
-   "lastActive": "2026-12-04 05:05:24",
-   "lastActiveEpoch": 1796331924
+   "lastActive": "2026-12-04 05:52:18",
+   "lastActiveEpoch": 1796334738
   },
   {
    "name": "work3-new",
@@ -36,12 +36,16 @@
   {
    "name": "work4",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-04 05:30:27",
-   "lastActiveEpoch": 1796333427
+   "status": "在干",
+   "task": "1207 565 小重考开跑令；1199 锦囊复考卷一；1243 同卷天花板跑令；甲",
+   "plain": "在给导师重新考试",
+   "queue": [
+    "在给锦囊导师重新考试",
+    "同卷天花板跑令",
+    "甲"
+   ],
+   "lastActive": "2026-12-04 05:54:06",
+   "lastActiveEpoch": 1796334846
   },
   {
    "name": "work4-new",
@@ -56,13 +60,10 @@
   {
    "name": "work5",
    "group": "东京 · 亲爹线",
-   "status": "在干",
-   "task": "749 合入中；1211 Graphiti 离线小试；1227 小试结案删试验环境；",
-   "plain": "合入中",
-   "queue": [
-    "Graphiti 离线小试",
-    "小试结案删试验环境"
-   ],
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
    "lastActive": "2026-12-04 05:49:58",
    "lastActiveEpoch": 1796334598
   },
@@ -79,12 +80,12 @@
   {
    "name": "CO（小老婆）",
    "group": "老板电脑",
-   "status": "在干",
-   "task": "deploy-275-cloud2",
-   "plain": "deploy--cloud2",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-04 05:45:59",
-   "lastActiveEpoch": 1796334359
+   "lastActive": "2026-12-04 05:47:12",
+   "lastActiveEpoch": 1796334432
   },
   {
    "name": "WO（WorkBuddy）",
@@ -187,22 +188,13 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "c5a52f818c99e2bb053e86589a4a494e4eb60695999f52f602c8598049d91af9",
+ "seatsHash": "5c60eade2aea3382c89b7f80e82b74c521c055e14e72996333ab779ccfb5c621",
  "events": {
-  "generatedAt": "2026-12-04 05:52:02",
+  "generatedAt": "2026-12-04 05:56:51",
   "windowMinutes": 30,
   "cursor": 212,
   "issueCursor": 1600,
   "recent": [
-   {
-    "key": "issue:1588",
-    "seq": null,
-    "no": 1588,
-    "kind": "issue",
-    "seat": "work4",
-    "at": "2026-12-04 05:22:03",
-    "title": "请work4认领关账1201-1303-1310-1318-照1099-1132成法-1274不动"
-   },
    {
     "key": "issue:1589",
     "seq": null,
@@ -486,5 +478,5 @@
   },
   "urgent": []
  },
- "eventsHash": "0a8d5121e8b5cba1a2baa0ef3cd6e6017114074ae5312d853aff2d012cedeb9f"
+ "eventsHash": "4f6b59aa22e0f5ecb8e71aa1e0a58115cc5d125273788efd102516a0a2b0ec73"
 }
