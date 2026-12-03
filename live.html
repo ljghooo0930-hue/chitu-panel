@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>赤兔 · 实时值班表</title>
+  <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./live.css">
+  <script src="./duty.js" defer></script>
+</head>
+<body class="live-page">
+<main class="live-wrap">
+  <header class="live-head">
+    <h1>实时值班表</h1>
+    <p class="live-sub">谁在干活、谁没干活，一眼看清。数据每分钟更新，页面每 30 秒自动刷新。</p>
+    <p class="live-meta">更新于 <span id="genAt">读取中…</span> · <span id="genAgo"></span></p>
+    <p class="live-legend">
+      <span class="dot dot-on"></span>在干
+      <span class="dot dot-off"></span>空闲
+      <span class="dot dot-unknown"></span>未知
+    </p>
+    <p class="live-nav"><a href="./">← 回首页</a> · <a href="./court">朝堂</a> · <a href="./roster">名册</a></p>
+  </header>
+  <div id="liveGroups"><p class="live-loading">正在读取最新状态…</p></div>
+  <p class="live-note" id="liveNote"></p>
+</main>
+</body>
+</html>
