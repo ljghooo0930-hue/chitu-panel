@@ -250,6 +250,7 @@
       }
       deliveriesReady=true;
     }
+    applyLiveSeats();
     updatePatrol();
     workSource=detail.source;
     renderWorkList(workSource);
@@ -257,6 +258,54 @@
     else if(selected) select(selected);
     else requestDraw(true);
   });
+
+  // —— 朝堂席位真状态：改吃实时值班表 live.json（与值班表页同一份真数，每分钟更新），
+  // 不再只听派单台账那份槽位账（那份全报空闲）。live.json 席位名 → 朝堂工位名；
+  // work-new、WO 在现行朝堂里没有常设工位，不接（见回执映射表）。
+  const liveSeatMap=Object.freeze({work:"主会话","work3-new":"work3-new",work4:"work4","work4-new":"work4-new",work5:"work5","专席":"专席",CO:"CO#1",ZZ:"亲妈 1"});
+  let liveSeats=null, liveWorkingCount=null;
+  function applyLiveSeats(){
+    if(!liveSeats)return;
+    for(const [name,state] of liveSeats){
+      const seat=seats.find(item=>item.name===name);
+      if(!seat)continue;
+      seat.tone=state.tone;
+      seat.job=state.job;
+      seat.status=state.status;
+      seat.started=Infinity;
+      seat.progress=-1;
+      seat.progressText="";
+    }
+  }
+  async function refreshLiveSeats(){
+    try{
+      const response=await fetch("./live.json",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+      if(!response.ok)throw new Error("live.json");
+      const data=await response.json();
+      // 生成时间超过 10 分钟视为过期：不拿旧数顶替，保持台账口径。
+      if(!Number.isFinite(data.generatedEpoch) || Date.now()/1000-data.generatedEpoch>600)throw new Error("live.json stale");
+      const next=new Map();
+      let working=0;
+      for(const row of data.seats || []){
+        const name=liveSeatMap[String(row.name || "").split("（")[0]];
+        if(!name)continue;
+        // 东京探针出错时东京席位全是「未知」，那不是真状态，跳过不覆盖。
+        if(data.probeError && row.group==="东京 · 亲爹线")continue;
+        const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
+        if(tone==="run")working++;
+        next.set(name,{tone,job:tone==="run"?(row.task || ""):"",status:row.status || ""});
+      }
+      liveSeats=next;
+      liveWorkingCount=working;
+      applyLiveSeats();
+      updatePatrol();
+      renderWorkList(workSource);
+      if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+working;
+      if(selected)select(selected);else requestDraw(true);
+    }catch(error){/* live.json 读不到或过期：保持台账口径 */}
+    setTimeout(refreshLiveSeats,30000);
+  }
+  if(!screenMode)refreshLiveSeats();
 
   function rememberAssignment(job,seat){
     if(seat===undefined)return;
@@ -451,6 +500,8 @@
       surface.translate(anchor.x,anchor.y);
       if(x>0) surface.scale(-1,1);
       surface.filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][seat.variant];
+      // 朝堂页：空闲工位压暗，与在干的提亮＋打字＋光束一眼分开（大屏页不走这条）。
+      if(!screenMode && seat.tone==="idle")surface.filter=(surface.filter==="none"?"":surface.filter+" ")+"brightness(0.68) saturate(0.75)";
       surface.drawImage(image,-w/2,-h,w,h);
       if(active && !away && image===deskOn) {
         const sx=-w/2,sy=-h;
@@ -1171,6 +1222,8 @@
   let lastDone=null;
   window.chituLive?.subscribe(model=>{
     const {lines,strip}=tabletText(model);
+    // 朝堂牌匾的「在干」只认 live.json 的真数（卡住、今天干成照旧走台账模型）。
+    if(!screenMode && liveWorkingCount!==null)lines[0]="在干 "+liveWorkingCount;
     if(tabletLines)tabletLines.replaceChildren(...lines.map(text=>{const span=document.createElement("span");span.textContent=text;return span;}));
     const stripText=document.querySelector("[data-strip-text]");
     if(stripText)stripText.textContent=strip;
