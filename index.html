@@ -1,179 +1,64 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>赤兔工作台</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f4f6; color: #1a1a1e; }
-  #banner { background: #b02a1e; color: #fff; font-size: 17px; font-weight: 600; padding: 12px 16px; position: sticky; top: 0; z-index: 3; }
-  #tabs { display: flex; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 45px; z-index: 2; }
-  #tabs button { flex: 1; font-size: 19px; padding: 14px 0; background: none; border: none; border-bottom: 3px solid transparent; color: #444; }
-  #tabs button.on { color: #b02a1e; border-bottom-color: #b02a1e; font-weight: 700; }
-  main { padding: 16px; max-width: 860px; margin: 0 auto; }
-  .view { display: none; }
-  .view.on { display: block; }
-  .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .bignum { font-size: 64px; font-weight: 800; line-height: 1.1; }
-  .biglabel { font-size: 20px; color: #555; margin-top: 4px; }
-  .row { display: flex; justify-content: space-between; align-items: center; font-size: 20px; padding: 11px 2px; border-bottom: 1px solid #eee; }
-  .row:last-child { border-bottom: none; }
-  .ok { color: #1c7a30; font-weight: 700; }
-  .bad { color: #b02a1e; font-weight: 700; }
-  .muted { color: #777; font-size: 16px; }
-  .warn { color: #b02a1e; font-size: 18px; font-weight: 700; margin-top: 8px; }
-  .secttl { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
-  .huge { font-size: 110px; font-weight: 800; text-align: center; line-height: 1.15; }
-  .hugelabel { font-size: 24px; color: #555; text-align: center; }
-  #err { display: none; background: #fff; border: 2px solid #b02a1e; color: #b02a1e; border-radius: 12px; padding: 18px; font-size: 20px; font-weight: 700; margin-bottom: 14px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>赤兔 · 首页</title>
+  <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./home.css">
+  <script src="./gate-clock.js" data-gate="entry"></script>
+  <script src="./role-registry.js" defer></script>
+  <script src="./workbench-contract.js" defer></script>
+  <script src="./live.js" defer></script>
+  <script src="./home.js" defer></script>
 </head>
-<body>
-<div id="banner">数据截至 <span id="asof">读取中…</span></div>
-<nav id="tabs">
-  <button data-v="home" class="on">首页</button>
-  <button data-v="roster">名册</button>
-  <button data-v="screen">大屏</button>
-  <button data-v="court">朝堂</button>
-  <button data-v="gate">门</button>
-</nav>
-<main>
-  <div id="err">数据暂时取不到</div>
-  <section class="view on" id="v-home"></section>
-  <section class="view" id="v-roster"></section>
-  <section class="view" id="v-screen"></section>
-  <section class="view" id="v-court"></section>
-  <section class="view" id="v-gate"></section>
-</main>
-<script>
-var last = null;
-function el(tag, cls, text) {
-  var e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-}
-function fmtTime(iso) {
-  try {
-    var d = new Date(iso);
-    var parts = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
-    var m = {};
-    parts.forEach(function (p) { m[p.type] = p.value; });
-    return m.year + '-' + m.month + '-' + m.day + ' ' + m.hour + ':' + m.minute;
-  } catch (e) { return iso; }
-}
-function secOk(sec) { return sec && sec.state === 'ok' && sec.data != null; }
-function notConnected(card, sec) {
-  card.appendChild(el('div', 'secttl', '数据未接入'));
-  if (sec && sec.message) card.appendChild(el('div', 'muted', sec.message));
-}
-function sessionsOf(d) {
-  var s = d.sections && d.sections.sessions;
-  return secOk(s) ? s.data : null;
-}
-function aliveCount(list) { return list.filter(function (x) { return x.state === 'alive'; }).length; }
-function memMiB(d) {
-  var s = d.sections && d.sections.memory;
-  return secOk(s) && typeof s.data.availableMiB === 'number' ? s.data.availableMiB : null;
-}
-function sessionRows(list) {
-  var frag = document.createDocumentFragment();
-  list.forEach(function (x) {
-    var r = el('div', 'row');
-    r.appendChild(el('span', null, x.name));
-    var alive = x.state === 'alive';
-    r.appendChild(el('span', alive ? 'ok' : 'bad', alive ? '在岗' : x.state));
-    frag.appendChild(r);
-  });
-  return frag;
-}
-function render(d) {
-  document.getElementById('asof').textContent = d.readAt ? fmtTime(d.readAt) : '未知';
-  var list = sessionsOf(d);
-  var alive = list ? aliveCount(list) : null;
-  var mem = memMiB(d);
-
-  var home = document.getElementById('v-home'); home.textContent = '';
-  var c1 = el('div', 'card');
-  if (list) {
-    c1.appendChild(el('div', 'bignum', alive + ' / ' + list.length));
-    c1.appendChild(el('div', 'biglabel', '东京会话在岗'));
-    c1.appendChild(sessionRows(list));
-  } else { notConnected(c1, d.sections && d.sections.sessions); }
-  home.appendChild(c1);
-  var c2 = el('div', 'card');
-  c2.appendChild(el('div', 'secttl', '东京可用内存'));
-  if (mem != null) {
-    c2.appendChild(el('div', 'bignum', (mem / 1024).toFixed(2) + ' GB'));
-    if (mem < 800) c2.appendChild(el('div', 'warn', '已低于 800 MiB 警戒线'));
-  } else { notConnected(c2, d.sections && d.sections.memory); }
-  home.appendChild(c2);
-  var wsec = d.sections && d.sections.waiting;
-  if (wsec && !secOk(wsec)) {
-    var c3 = el('div', 'card');
-    c3.appendChild(el('div', 'secttl', '等待'));
-    notConnected(c3, wsec);
-    home.appendChild(c3);
-  }
-
-  var roster = document.getElementById('v-roster'); roster.textContent = '';
-  var rc = el('div', 'card');
-  rc.appendChild(el('div', 'secttl', '东京会话名册'));
-  if (list) rc.appendChild(sessionRows(list)); else notConnected(rc, d.sections && d.sections.sessions);
-  roster.appendChild(rc);
-
-  var screen = document.getElementById('v-screen'); screen.textContent = '';
-  var sc = el('div', 'card');
-  if (list) {
-    sc.appendChild(el('div', 'huge', alive + '/' + list.length));
-    sc.appendChild(el('div', 'hugelabel', '东京会话在岗'));
-  } else { notConnected(sc, d.sections && d.sections.sessions); }
-  if (mem != null) {
-    sc.appendChild(el('div', 'huge', (mem / 1024).toFixed(2)));
-    sc.appendChild(el('div', 'hugelabel', '可用内存 GB'));
-    if (mem < 800) sc.appendChild(el('div', 'warn', '已低于 800 MiB 警戒线'));
-  }
-  screen.appendChild(sc);
-
-  var court = document.getElementById('v-court'); court.textContent = '';
-  var cc = el('div', 'card');
-  cc.appendChild(el('div', 'secttl', '朝堂'));
-  (d.roles || []).forEach(function (r) {
-    var row = el('div', 'row');
-    row.appendChild(el('span', null, r));
-    cc.appendChild(row);
-  });
-  court.appendChild(cc);
-  var rsec = d.sections && d.sections.roles;
-  if (rsec && !secOk(rsec)) {
-    var cc2 = el('div', 'card');
-    notConnected(cc2, rsec);
-    court.appendChild(cc2);
-  }
-
-  var gate = document.getElementById('v-gate'); gate.textContent = '';
-  [['检查关', d.sections && d.sections.gates], ['发布', d.sections && d.sections.release]].forEach(function (pair) {
-    var gc = el('div', 'card');
-    gc.appendChild(el('div', 'secttl', pair[0]));
-    if (secOk(pair[1])) gc.appendChild(el('div', null, JSON.stringify(pair[1].data)));
-    else notConnected(gc, pair[1]);
-    gate.appendChild(gc);
-  });
-}
-function load() {
-  fetch('data.json?t=' + Date.now(), { cache: 'no-store' })
-    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-    .then(function (d) { last = d; document.getElementById('err').style.display = 'none'; render(d); })
-    .catch(function () { document.getElementById('err').style.display = 'block'; });
-}
-document.getElementById('tabs').addEventListener('click', function (ev) {
-  var b = ev.target.closest('button'); if (!b) return;
-  document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-  document.querySelectorAll('.view').forEach(function (x) { x.classList.toggle('on', x.id === 'v-' + b.dataset.v); });
-});
-load();
-setInterval(load, 30000);
-</script>
+<body class="home-page">
+<div class="home" data-home>
+<header class="topbar lacquer">
+  <div class="brand"><strong class="song gilt">赤兔</strong><span class="today" data-today>—</span></div>
+  <span class="updated" data-updated role="status">正在读账</span>
+  <nav class="entries" aria-label="入口">
+    <a class="gate-link primary" href="./court" data-link="court">进朝堂 →</a>
+    <a class="gate-link" href="./roster" data-link="roster">名册</a>
+    <a class="gate-link" href="./screen" data-link="screen" target="_blank" rel="noopener">大屏 ↗</a>
+  </nav>
+</header>
+<section class="bigs" aria-label="三块大数">
+  <button type="button" class="big lacquer" data-big="working"><span class="big-label">在干</span><span class="big-num song gilt" data-num>—</span><span class="big-note" data-note></span></button>
+  <button type="button" class="big lacquer" data-big="done"><span class="big-label">今天干成</span><span class="big-num song gilt" data-num>—</span><span class="big-note" data-note></span></button>
+  <button type="button" class="big lacquer" data-big="stuck"><span class="big-label">卡住</span><span class="big-num song" data-num>—</span><span class="big-note" data-note></span></button>
+</section>
+<details class="drawer lacquer" data-ledger>
+  <summary><span class="song">台账</span><span class="drawer-hint" data-ledger-hint>待办、在办、近 24 小时卡点、重复待裁</span></summary>
+  <div class="ledger-grid" data-ledger-grid></div>
+</details>
+<div class="mid">
+  <section class="panel lacquer working" aria-labelledby="h-working">
+    <header><h2 id="h-working" class="song">在干</h2><span class="steps" aria-hidden="true">进度</span><span class="age-head" aria-hidden="true">已干</span></header>
+    <ol class="work-list" data-working></ol>
+    <details class="more" data-working-more hidden><summary></summary><ol class="work-list" data-working-rest></ol></details>
+  </section>
+  <section class="panel lacquer stuck" aria-labelledby="h-stuck">
+    <header><h2 id="h-stuck" class="song">卡住</h2></header>
+    <div class="alerts" data-alerts hidden></div>
+    <div class="slips" data-stuck></div>
+  </section>
+</div>
+<div class="low">
+  <section class="panel lacquer timeline" aria-labelledby="h-done">
+    <header><h2 id="h-done" class="song">今天干成</h2><span class="axis-note" data-axis-note></span></header>
+    <div class="axis" data-axis></div>
+  </section>
+  <section class="panel lacquer machine" data-machine aria-labelledby="h-machine">
+    <header><h2 id="h-machine" class="song">机房</h2></header>
+    <p class="machine-line" data-machine-line>—</p>
+    <div class="machine-detail" data-machine-detail hidden></div>
+  </section>
+</div>
+<dialog class="records lacquer" data-records aria-labelledby="records-title">
+  <header><h2 id="records-title" class="song gilt" data-records-title></h2><button type="button" class="bronze" data-close aria-label="关闭">×</button></header>
+  <ol data-records-list></ol>
+</dialog>
+</div>
 </body>
 </html>

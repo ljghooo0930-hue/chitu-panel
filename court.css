@@ -1,0 +1,57 @@
+/* 朝堂主面板＋大屏共用。画布铺满；牌匾、铜钮、纸签都是殿里的实物质感。 */
+html,body{height:100%}
+body.court-page-body{margin:0;background:#1c120d;overflow:hidden}
+#watchdesk.court-page{position:fixed;inset:0;display:flex;flex-direction:column}
+.office-wall{position:relative;flex:1;min-height:0}
+.office-wall-stage{position:absolute;inset:0;overflow:hidden;background:#1c120d}
+.studio-canvas,.office-routes{position:absolute;inset:0;width:100%;height:100%}
+.studio-canvas{touch-action:pan-y;cursor:grab}
+.studio-canvas:active{cursor:grabbing}
+.office-routes{pointer-events:none}
+.office-hotspots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.office-hotspots button{display:block;position:absolute;padding:0;border:0;background:transparent;pointer-events:none;border-radius:5px;color:transparent}
+.office-hotspots button[hidden]{display:none}
+.office-hotspots button:focus-visible{outline:2px solid #ffe1a0;outline-offset:2px}
+/* 左侧柱间的实物牌匾：位置、大小由 studio.js 按大殿底图坐标算，跟着画面缩放 */
+.court-tablet{position:absolute;z-index:2;left:0;top:0;padding:0;border:0;background:none;cursor:pointer;transform-origin:0 0;display:block}
+.court-tablet[hidden]{display:none}
+.tablet-cord{position:absolute;left:12%;right:12%;top:-34px;height:36px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0 2px,#7a1a10 2px 5px,transparent 5px) left/50% 100% no-repeat,
+             linear-gradient(90deg,transparent calc(100% - 5px),#7a1a10 calc(100% - 5px) calc(100% - 2px),transparent 0) right/50% 100% no-repeat}
+.tablet-board{display:block;min-width:236px}
+.tablet-lines{display:grid;gap:2px;padding:2px 10px;text-align:left}
+.tablet-lines span{font:700 var(--tablet-font,24px)/1.18 var(--song);white-space:nowrap;
+  background:linear-gradient(180deg,#fff0c4 0%,#f2c873 40%,#c48a35 72%,#f6d48a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(20,6,1,.95))}
+.court-tablet:hover .tablet-board,.court-tablet:focus-visible .tablet-board{filter:drop-shadow(0 0 10px rgba(255,210,130,.45)) drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+.tablet-detail{position:absolute;z-index:4;width:min(340px,calc(100% - 24px));max-height:60vh;overflow:auto;padding:12px 16px}
+.tablet-detail header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(80,50,20,.35);padding-bottom:6px}
+.tablet-detail header strong{font-size:18px}
+.tablet-detail header button,.office-tip header button{border:0;background:none;font-size:20px;cursor:pointer;color:#5a3b1d}
+.tablet-detail h3{margin:10px 0 4px;font:700 15px/1.3 var(--song);color:#7a2015}
+.tablet-detail ol{margin:0;padding-left:1.3em;display:grid;gap:3px;font-size:14px}
+.tablet-detail a{color:#2b1d12}
+.tablet-home{display:inline-block;margin-top:10px;font:600 14px/1.3 var(--song);color:#7a2015!important}
+.office-home{position:absolute;z-index:3;top:14px;right:18px}
+.office-camera .bronze{font-size:19px}
+.office-camera [data-camera="in"],.office-camera [data-camera="out"]{font:900 28px/1 var(--sans);padding-bottom:3px}
+.office-camera{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:10px;padding:6px 10px;border-radius:26px;background:rgba(20,8,3,.35)}
+.office-tip{position:absolute;z-index:4;width:min(280px,calc(100% - 16px));padding:10px 14px;overflow-wrap:anywhere;font-size:14px}
+.office-tip header{display:flex;gap:10px;justify-content:space-between;align-items:center}
+.office-tip header strong{font-size:19px}
+.office-tip p{margin:4px 0}
+.office-tip [data-seat-team]{color:#5a3b1d;font-size:13px}
+.office-tip [data-seat-status]{font-weight:600}
+.office-tip [data-seat-status][data-tone=run]{color:#1f6b3c}
+.office-tip [data-seat-status][data-tone=late],.office-tip [data-seat-status][data-tone=wait]{color:#a3241a}
+.office-tip [data-seat-dress]{color:#5a4630;font-size:12px}
+.office-tip a{color:#7a2015}
+.office-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 大屏：朝堂全屏＋底部一条写实木牌 */
+body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page .office-home,body.screen-page .office-camera{display:none!important}
+.screen-strip{flex:none;padding:6px 10px 8px;background:#140904}
+.strip-board{display:block;text-align:center}
+.strip-text{display:block;font-weight:700;font-size:clamp(22px,2.2vw,40px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(180deg,#fff0c4 0%,#f2c873 40%,#c48a35 72%,#f6d48a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(20,6,1,.95))}
+@media (max-width:700px){.office-camera{gap:6px}.bronze{width:34px;height:34px}}

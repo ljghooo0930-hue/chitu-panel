@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>赤兔 · 大屏</title>
+  <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./court.css">
+  <script src="./role-registry.js" defer></script>
+  <script src="./workbench-contract.js" defer></script>
+  <script src="./live.js" defer></script>
+  <script src="./court-animation.js" defer></script>
+  <script src="./studio.js" defer></script>
+  <script src="./screen.js" defer></script>
+</head>
+<body class="court-page-body screen-page">
+<div id="watchdesk" class="court-page">
+<section class="studio office-wall" aria-label="朝堂">
+  <div class="office-wall-stage">
+    <canvas class="studio-canvas" aria-label="朝堂实景。点任一人物或工位查看在干什么。"></canvas>
+    <canvas class="office-routes" aria-hidden="true"></canvas>
+    <div class="office-hotspots" aria-label="可查看的工位"></div>
+    <button type="button" class="court-tablet" data-tablet aria-expanded="false" aria-controls="tablet-detail">
+      <span class="tablet-cord" aria-hidden="true"></span>
+      <span class="tablet-board plaque-board"><span class="tablet-lines" data-tablet-lines><span>在干 —</span><span>卡住 —</span><span>今天干成 —</span></span></span>
+    </button>
+    <div class="tablet-detail paper" id="tablet-detail" data-tablet-detail hidden>
+      <header><strong class="song">殿内情形</strong><button type="button" data-tablet-close aria-label="收起">×</button></header>
+      <div data-tablet-body></div>
+      <a class="tablet-home" href="./">回首页看全部 →</a>
+    </div>
+    <a class="gate-link office-home" href="./" data-office-exit>首页</a>
+    <nav class="office-camera" aria-label="朝堂视图">
+      <button type="button" class="bronze" data-camera="control" aria-label="御座" title="近看御座" aria-pressed="false">御</button>
+      <button type="button" class="bronze" data-camera="out" aria-label="缩小" title="缩小">−</button>
+      <button type="button" class="bronze" data-camera="in" aria-label="放大" title="放大">＋</button>
+      <button type="button" class="bronze" data-camera="reset" aria-label="全景" title="回到全景">全</button>
+      <button type="button" class="bronze" data-camera="fullscreen" aria-label="全屏" title="全屏" aria-pressed="false">屏</button>
+      <button type="button" class="bronze" data-sound aria-label="钟声" title="钟声（默认关）" aria-pressed="false">钟</button>
+    </nav>
+    <div class="office-tip paper" data-seat-tip hidden>
+      <header><strong class="song" data-seat-name></strong><button type="button" data-close-seat aria-label="关闭工位任务">×</button></header>
+      <p data-seat-team></p><p data-seat-status></p><p data-seat-job></p><p data-seat-dress hidden></p><p data-seat-ref></p>
+    </div>
+    <div class="office-live" role="status" aria-live="polite"></div>
+  </div>
+  <span hidden data-office-source></span>
+</section>
+<footer class="screen-strip" data-screen-strip hidden><div class="strip-board plaque-board"><span class="strip-text song" data-strip-text>在干 — · 卡住 — · 今天干成 —</span></div></footer>
+</div>
+</body>
+</html>
