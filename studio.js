@@ -89,11 +89,15 @@
   let patrolFrame=patrolMotion.tick(0);
   const displayName=person=>person.group ? courtName(person.name) : person.label;
   const workingGroups=()=>new Set(seats.filter(isWorking).map(seat=>seat.group));
-  const visibleGroups=()=>{
-    const inUse=workingGroups();
-    return new Set(groups.filter(group=>!group.liveNames || inUse.has(group) || delivery?.seat.group===group));
+  const visibleGroups=()=>new Set(groups);
+  const visibleSeat=(seat,activeGroups)=>activeGroups.has(seat.group);
+  const unreadSeats=new Set();
+  // 页面收信入口，由后续联动传入有未收信的工位名。
+  window.setCourtUnreadSeats=names=>{
+    unreadSeats.clear();
+    for(const name of names)unreadSeats.add(name);
+    requestDraw(true);
   };
-  const visibleSeat=(seat,activeGroups)=>activeGroups.has(seat.group) && (!seat.group.liveNames || isWorking(seat) || delivery?.seat===seat);
   let selected=null, camera=initial(), drag, scheduled=0, projection, controlBox;
   let size={width:0,height:0,dpr:1};
   let motionFrame=0,lastMotionPaint=-Infinity;
@@ -420,7 +424,9 @@
 
   function drawFurniture(seat,surface=ctx,time=0,paint=true) {
     const {x,z}=seat;
-    const active=isWorking(seat);
+    const unread=unreadSeats.has(seat.name);
+    const unknown=seat.tone==="unknown";
+    const active=isWorking(seat) && !unread;
     const on=selected===seat;
     const scale=projection(x,z).scale;
     const anchor=projection(x,z+.64);
@@ -430,8 +436,9 @@
     const imageIndex=(active?0:3)+(seat.group.deskVariation ?? groups.indexOf(seat.group)%3);
     const uniform=seat.group.dress && asset("court-uniform-"+seat.group.dress[0]+"-"+(active?"active":"rest"));
     const choice=uniform?.naturalWidth ? uniform : desks[imageIndex];
-    const image=away || seat.tone==="unknown" ? emptyDesk : choice.naturalWidth ? choice :
-      active && deskOn.naturalWidth ? deskOn : seat.tone==="idle" && resting.naturalWidth ? resting : station;
+    const image=away ? emptyDesk : active
+      ? (choice.naturalWidth ? choice : deskOn.naturalWidth ? deskOn : station)
+      : (resting.naturalWidth ? resting : station);
     const aspect=image.naturalWidth ? image.naturalHeight/image.naturalWidth : 1;
     const depthGap=projection(x,z+(seat.group.depth<5?1.64:2.05)).y-projection(x,z).y;
     w=Math.min(w,(depthGap*.66)/aspect);
@@ -486,6 +493,31 @@
       }
     }
     surface.restore();
+    if(!away && (unknown || unread)){
+      const r=Math.max(5,Math.min(13,w*.13));
+      surface.save();
+      surface.translate(anchor.x,anchor.y-h-r*1.25);
+      surface.fillStyle=unknown?"#59616b":"#74541f";
+      surface.beginPath();
+      surface.arc(0,0,r,0,2*Math.PI);
+      surface.fill();
+      surface.fillStyle=surface.strokeStyle="#fff4df";
+      surface.lineWidth=1;
+      if(unknown){
+        surface.font="bold "+r*1.5+"px sans-serif";
+        surface.textAlign="center";
+        surface.textBaseline="middle";
+        surface.fillText("?",0,0);
+      }else{
+        surface.strokeRect(-r*.58,-r*.37,r*1.16,r*.74);
+        surface.beginPath();
+        surface.moveTo(-r*.58,-r*.37);
+        surface.lineTo(0,r*.08);
+        surface.lineTo(r*.58,-r*.37);
+        surface.stroke();
+      }
+      surface.restore();
+    }
     return hit;
   }
 
