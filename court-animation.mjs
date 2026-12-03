@@ -1,4 +1,5 @@
-import {createHallPatrol,roleRoute,roleTravel,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,courierStops} from "./court-duty-motion.mjs";
+import {createHallPatrol,roleRoute,roleTravel,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,courierStops,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR} from "./court-duty-motion.mjs";
+import * as eventsLinkage from "./events-linkage.mjs";
 import {ZONE,zoneViolation,deskBoxes,createZoneAudit,courtSeats,PILGRIM_PROPS} from "./court-zones.mjs";
 
 import {createPatrolController} from "./court-patrol-motion.mjs";
@@ -169,7 +170,13 @@ export function createCourtAnimation(atlases) {
     lastStamp=stamp;
     const elapsed=animate?Math.max(0,(stamp-epoch)/1000):0;
     const visit=workDance.at(elapsed,animate?points.working || []:[]);
-    const scenePlan=visit.reserved ? {
+    // 第 9 条（第二批）：皇帝奉派下阶面谕时，studio 给出这一刻的御驾位置，覆盖自主剧目，
+    // 两位侍从留在原位；studio 同时传 holdCourt 冻结自主时钟，面谕完剧目从原拍续走（让路）。
+    const royalOverride=points.royalOverride || null;
+    const scenePlan=royalOverride ? {
+      action:"面谕",royal:royalOverride,standing:true,
+      left:stance(layout.attendants[0]),right:stance(layout.attendants[1])
+    } : visit.reserved ? {
       action:visit.mode?"工位助兴":"端坐",royal:stance(layout.home),
       left:visit.cast.find(item=>item.index===0)?.pose || stance(layout.attendants[0]),
       right:visit.cast.find(item=>item.index===1)?.pose || stance(layout.attendants[1])
@@ -256,7 +263,8 @@ window.courtBodyProfiles=profiles;
 window.courtOfficerPosts=officerPosts;
 window.courtProjectGround=projectGround;
 window.courtSceneCalibration=calibration;
-window.courtWorkerMotion=Object.freeze({deliveryRoutes,walk,createHallPatrol,roleRoute,roleTravel,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,courierStops});
+window.courtWorkerMotion=Object.freeze({deliveryRoutes,walk,createHallPatrol,roleRoute,roleTravel,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,courierStops,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR});
+window.courtEventsLinkage=Object.freeze({...eventsLinkage});
 window.courtZones=Object.freeze({ZONE,zoneViolation,deskBoxes,createZoneAudit,courtSeats,PILGRIM_PROPS});
 window.createPatrolController=createPatrolController;
 

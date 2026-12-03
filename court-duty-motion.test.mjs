@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import contract from "./public/workbench-contract.js";
-import {patrolHeadcount,patrolItinerary,createHallPatrol,roleRoute,roleTravel,patrolFrontLimit,createYorkieTrail,yorkieScale,pilgrimGesture,createOfficeChatter,courierHandoff,sampleCourier,courierStops} from "./court-duty-motion.mjs";
-import {ZONE,zoneViolation} from "./court-zones.mjs";
+import {patrolHeadcount,patrolItinerary,createHallPatrol,roleRoute,roleTravel,patrolFrontLimit,createYorkieTrail,yorkieScale,pilgrimGesture,createOfficeChatter,courierHandoff,sampleCourier,courierStops,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR} from "./court-duty-motion.mjs";
+import {ZONE,zoneViolation,deskBoxes,createZoneAudit} from "./court-zones.mjs";
 import {calibration,deliveryRoutes} from "./court-motion-geometry.mjs";
 
 test("按在跑线量计算 0、1、2、3 名锦衣卫",()=>{
@@ -168,4 +168,61 @@ test("交货人捧折沿红毯走到台阶口，侍从下台阶接过、转呈�
     if(frame.attendant)assert.equal(zoneViolation("attendant",frame.attendant.x,frame.attendant.z),null,"侍从 t="+t);
   }
   assert.equal(sampleCourier(plan,plan.total),null);
+});
+
+test("第二批·工位办差：去程捧卷、案前停留、回程空手，终点回到桌前",()=>{
+  const seat={x:-6,z:2};
+  const plan=seatErrandPlan(seat,{x:-3.65,z:-3.47});
+  assert.ok(plan.total>plan.out && plan.out>0);
+  const start=sampleSeatErrand(plan,0.01);
+  assert.equal(start.phase,"out");
+  const dwell=sampleSeatErrand(plan,plan.out+0.2);
+  assert.equal(dwell.phase,"dwell");
+  assert.equal(dwell.pose.carrying,true);
+  assert.deepEqual({x:dwell.pose.x,z:dwell.pose.z},{x:-3.65,z:-3.47});
+  const back=sampleSeatErrand(plan,plan.out+plan.dwell+0.2);
+  assert.equal(back.phase,"back");
+  assert.equal(back.pose.carrying,false);
+  assert.equal(sampleSeatErrand(plan,plan.total+1),null);
+});
+
+test("第二批·工位办差 aisle 路不穿海瑞案（案占地 x 3.0..4.3, z -3.22..-2.9）",()=>{
+  const plan=seatErrandPlan({x:9,z:3},{x:3.65,z:-2.55},{via:"aisle"});
+  const pts=plan.routes.out.points;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],b=pts[i],n=Math.max(2,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.05));
+    for(let k=0;k<=n;k++){
+      const x=a.x+(b.x-a.x)*k/n, z=a.z+(b.z-a.z)*k/n;
+      assert.ok(!(x>3.0 && x<4.3 && z>-3.22 && z<-2.9),`穿案 ${x},${z}`);
+    }
+  }
+});
+
+test("第二批·皇帝走位：经中线台阶逐级下到台阶脚，再到桌前，说完原路回",()=>{
+  const plan=royalErrandPlan({x:-6,z:3.3});
+  const onStair=plan.out.points.filter(p=>Math.abs(p.x)===1.3).map(p=>p.z);
+  for(const z of [-4.84,-4.57,-4.31,-4.04,-3.79])assert.ok(onStair.includes(z),`缺台阶 ${z}`);
+  assert.deepEqual(plan.out.points[0],{x:0,z:-6.39});
+  assert.deepEqual(plan.out.points.at(-1),{x:-6,z:3.3});
+  const mid=sampleRoyalErrand(plan,0.5);
+  assert.equal(mid.phase,"out");
+  const speak=sampleRoyalErrand(plan,plan.out.length/1.0+0.3,{speed:1.0});
+  assert.equal(speak.phase,"speak");
+  assert.equal(sampleRoyalErrand(plan,999),null);
+  // 全程不违规（皇帝走中线台阶、横道、过道）
+  let t=0; const audit=createZoneAudit();
+  while(true){const s=sampleRoyalErrand(plan,t); if(!s)break; audit.check("皇帝","emperor",s.pose.x,s.pose.z,{desks:deskBoxes([{name:"t",x:-6,z:2.65}])}); t+=0.2;}
+  assert.equal(audit.report().violations,0,JSON.stringify(audit.report().samples));
+});
+
+test("第二批·跑腿：从殿门出发到桌前递信再回殿门",()=>{
+  const plan=runnerPlan({x:5,z:2});
+  assert.deepEqual(plan.out.points[0],{x:0,z:8.6});
+  assert.deepEqual(plan.out.points.at(-1),{x:5,z:3.27});
+  const s=sampleRunner(plan,0.3);
+  assert.equal(s.phase,"out");
+  assert.equal(s.pose.carrying,true);
+  const d=sampleRunner(plan,plan.out.length/2.3+0.2);
+  assert.equal(d.phase,"deliver");
+  assert.equal(sampleRunner(plan,999),null);
 });

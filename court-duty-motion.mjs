@@ -354,6 +354,77 @@ export function createOfficeChatter(random=Math.random){
   };
 }
 
+// —— 第二批真状态联动（1506 第 4/6/9/11 条）共用动线 ——
+// 工位上的人办差：从桌前一步出发，沿现成呈报动线（roleRoute 的 salvage 路：
+// 过道→台阶脚横道→目标点）走到目标点前，停留交接/呈卷，再原路回桌前。
+// 第 4 条目标＝宰相站位正下方台阶脚；第 6 条目标＝海瑞案前。去程捧卷、回程空手。
+export function seatErrandPlan(seat, target, { speed = 1.03, dwell = 1.8, via = "officeEdge" } = {}) {
+  const start = P(seat.x, seat.z + 1.27);
+  let routes;
+  if (via === "aisle") {
+    // 案前型（如海瑞案在地面上）：先进本侧内过道，沿过道到目标那一横，再横到目标点南侧，
+    // 不从案后（台阶脚横道）绕，避免穿案桌。
+    const aisleX = Math.abs(seat.x) < 8 ? (Math.sign(seat.x) || 1) * innerX : middleAisle(Math.sign(seat.x) || 1);
+    const points = [start, P(aisleX, start.z), P(aisleX, target.z), target];
+    routes = { out: route(points), back: route(points.slice().reverse()) };
+  } else {
+    routes = roleRoute(start, target, "salvage");
+  }
+  const out = routes.out.length / speed, back = routes.back.length / speed;
+  return { start, target, routes, speed, dwell, out, back, total: out + dwell + back };
+}
+export function sampleSeatErrand(plan, elapsed) {
+  if (!plan || elapsed < 0 || elapsed >= plan.total) return null;
+  if (elapsed < plan.out) return { pose: { ...walk(plan.routes.out, elapsed, plan.out, "guard"), carrying: true }, phase: "out" };
+  if (elapsed < plan.out + plan.dwell) return { pose: { ...stance(plan.target), direction: "back", carrying: true }, phase: "dwell" };
+  return { pose: { ...walk(plan.routes.back, elapsed - plan.out - plan.dwell, plan.back, "guard"), carrying: false }, phase: "back" };
+}
+
+// 第 9 条：皇帝下阶面谕。从御座沿中线台阶（layout.stairs 逐级）下到台阶脚，
+// 走台阶前横道进过道，再到收件人桌前停留说话，原路回座。路线点逐级列出，
+// walk() 才会把台阶腿按踏面走（onStairs 判法）。
+export function royalErrandPlan(target) {
+  const home = calibration.layout.home;
+  const side = Math.sign(target.x) || 1;
+  const aisleX = Math.abs(target.x) < 8 ? side * innerX : middleAisle(side);
+  // 下台走现成御驾动线（calibration.paths.dance 御驾那条的前半）：先到龙案后沿御台
+  // 绕到案侧，再到中线台阶东/西侧（x=±1.3）逐级下——不许直穿龙案。
+  const stairX = side * 1.3;
+  const points = [P(home.x, home.z), P(0, -5.81), P(side * 2.55, -5.81), P(side * 4.61, -5.79),
+    P(side * 4.87, -5.37), P(side * 4.36, -4.87), P(stairX, -4.87),
+    ...calibration.layout.stairs.map(z => P(stairX, z)),
+    P(stairX, crossZ), P(aisleX, crossZ), P(aisleX, target.z), P(target.x, target.z)];
+  const out = route(points), back = route(points.slice().reverse());
+  return { home, target, out, back };
+}
+export function sampleRoyalErrand(plan, elapsed, { speed = 1.0, dwell = 2.6 } = {}) {
+  if (!plan) return null;
+  const out = plan.out.length / speed, back = plan.back.length / speed, total = out + dwell + back;
+  if (elapsed < 0 || elapsed >= total) return null;
+  if (elapsed < out) return { pose: walk(plan.out, elapsed, out, "emperor"), phase: "out", total };
+  if (elapsed < out + dwell) return { pose: { ...stance(plan.target), direction: "front" }, phase: "speak", total };
+  return { pose: walk(plan.back, elapsed - out - dwell, back, "emperor"), phase: "back", total };
+}
+
+// 第 11 条：跑腿从殿门（殿内正下方中点）跑到收件桌前递信，再跑回殿门。
+// 走过道，不穿桌的口径同巡逻连线：先进本侧过道，沿过道到桌前那一横，再到桌前。
+export const RUNNER_DOOR = Object.freeze(P(0, 8.6));
+export function runnerPlan(seat) {
+  const front = P(seat.x, seat.z + 1.27);
+  const aisleX = Math.abs(seat.x) < 8 ? (Math.sign(seat.x) || 1) * innerX : middleAisle(Math.sign(seat.x) || 1);
+  const points = [RUNNER_DOOR, P(aisleX, RUNNER_DOOR.z), P(aisleX, front.z), front];
+  const out = route(points), back = route(points.slice().reverse());
+  return { door: RUNNER_DOOR, front, out, back };
+}
+export function sampleRunner(plan, elapsed, { speed = 2.3, dwell = 1.2 } = {}) {
+  if (!plan) return null;
+  const out = plan.out.length / speed, back = plan.back.length / speed, total = out + dwell + back;
+  if (elapsed < 0 || elapsed >= total) return null;
+  if (elapsed < out) return { pose: { ...walk(plan.out, elapsed, out, "guard"), carrying: true }, phase: "out", total };
+  if (elapsed < out + dwell) return { pose: { ...stance(plan.front), direction: "back", carrying: true }, phase: "deliver", total };
+  return { pose: { ...walk(plan.back, elapsed - out - dwell, back, "guard"), carrying: false }, phase: "back", total };
+}
+
 // 交货（1012 写实定调、1090 第 10 条）：奏折不许飞。交货人从工位起身，捧着奏折沿过道走到红毯中线，
 // 沿红毯走到台阶口停下；右侧侍从从御台沿中线台阶下到最后一级接过，回身上台阶，在龙案前转呈；交货人原路回座。
 const COURIER_SPEED=1.15, ATTENDANT_SPEED=.95, HAND=2.4, PRESENT=2.2;

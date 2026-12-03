@@ -19,7 +19,7 @@ export const ZONE=Object.freeze({
 // 角色分类
 export const ROLES=Object.freeze({
   royal:["emperor","attendant"],          // 皇帝、两位侍从
-  officer:["minister","discipline"],      // 宰相、纪委
+  officer:["minister","discipline","hairui"],      // 宰相、纪委、海瑞（第二批第 6 条）
   courier:["courier"],                    // 捧奏折交货的人、递令的人
   patrol:["guard","escort"],              // 锦衣卫主将、护卫
   dog:["yorkie","schnauzer"],
@@ -31,6 +31,7 @@ const kind=role=>Object.entries(ROLES).find(([,list])=>list.includes(role))?.[0]
 export const FIXTURES=Object.freeze([
   {name:"龙案",minX:layout.desk.minX,maxX:layout.desk.maxX,minZ:layout.desk.back,maxZ:layout.desk.front},
   {name:"史官案",minX:-4.3,maxX:-3.0,minZ:-3.22,maxZ:-2.9},   // 案在史官身前，人坐在案后
+  {name:"封驳案",minX:3.0,maxX:4.3,minZ:-3.22,maxZ:-2.9},     // 海瑞案：与史官案隔中线对称（第二批第 6 条），人坐案后
   {name:"打捞队长桌",minX:-8.2,maxX:-5.3,minZ:-3.22,maxZ:-2.85},
   {name:"取经经案",minX:-13.95,maxX:-12.35,minZ:-3.7,maxZ:-3.2}
 ]);
