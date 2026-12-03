@@ -93,6 +93,9 @@
     {image:asset("court-journey-sha-photo"),x:-16.95*floorX,z:6.52},
     {image:asset("court-journey-sun-photo"),x:-13.84*floorX,z:6.42,mirror:true}
   ];
+  const chiefImage=new Image();
+  chiefImage.addEventListener("load",requestDraw);
+  const chief={name:"幕僚长",label:"幕僚长",...window.courtZones.chiefPost,profile:"officer",image:chiefImage};
   const actors=[
     {name:"宰相",label:"宰相",...officerPosts.minister,image:minister,profile:"minister",atStair:true},
     {name:"锦衣卫",label:"锦衣卫",x:3.7*floorX,z:-1.94,image:guard,profile:"guard"},
@@ -100,6 +103,7 @@
     {name:"纪委",label:"纪委",...officerPosts.discipline,image:discipline,profile:"discipline",atStair:true},
     {name:"史官",label:"史官",x:officerPosts.minister.x,z:-3.26,image:asset("court-clerk-pose-0"),alternate:asset("court-clerk-pose-1"),seated:true,profile:"historian",fixedTable:true,courtPlane:true}
   ].map(actor=>({...actor,tone:"unknown",job:""}));
+  actors.push(chief);
   const attendants=[{x:-6.05,z:-5.18,image:leftAttendant},{x:6.05,z:-5.18,image:rightAttendant}];
   const patrol=actors[1];
   const {createHallPatrol,roleRoute,roleTravel,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier}=window.courtWorkerMotion;
@@ -190,9 +194,10 @@
   function select(seat,announce=false) {
     selected=seat;
     tip.hidden=!seat;
+    seatState.hidden=seatJob.hidden=seat===chief;
     for(const [item,button] of buttons) button.setAttribute("aria-expanded",String(item===seat));
     if(seat) {
-      seatName.textContent=displayName(seat);
+      seatName.textContent=seat===chief?"幕僚长 · 主对话":displayName(seat);
       seatTeam.textContent=seat.group ? [seat.group.office || seat.group.title,seat.group.engine,"席位 "+seat.name].filter(Boolean).join(" · ") : "";
       seatTeam.hidden=!seat.group;
       const dress=seat.group?.dress;
@@ -209,7 +214,7 @@
         const a=document.createElement("a");const u=window.chituLiveModel.ledgerAudits.running.url;
         a.href=u.startsWith("/")?"."+u:u;a.target="_blank";a.rel="noopener";a.textContent="原始记录";seatRef.append(a);
       }
-      if(announce) live.textContent=seatName.textContent+"，"+seatState.textContent+"，"+seatJob.textContent;
+      if(announce) live.textContent=seat===chief?seatName.textContent:seatName.textContent+"，"+seatState.textContent+"，"+seatJob.textContent;
     }
     requestDraw(true);
   }
@@ -305,6 +310,7 @@
 
   window.addEventListener(window.chituContract.events.officeRoles,({detail})=>{
     for(const actor of actors) {
+      if(actor===chief)continue;
       const record=detail.find(row=>row.name===actor.name);
       actor.tone=record?.tone || "unknown";
       actor.status=record?.status;
@@ -584,7 +590,7 @@
 
   function drawActor(actor,surface,time=0,collect=true) {
     const handoff=false;
-    const pose=collect?moveDuty(actor,time):null;
+    const pose=collect && actor!==chief?moveDuty(actor,time):null;
     if(pose && collect && time)zoneAudit.check(actor.name,actor.profile,pose.x,pose.z,{desks:deskZones});
     const activity=actor.profile==="historian" || actor.profile==="salvage";
     let feet=actor;
@@ -965,6 +971,10 @@
     patrolMotion.set(active.length,[...visibleGroups()],stops);
   }
 
+  // 模特队后续页面接口约定（控制入口由老板权限层提供）。
+  // 开启时只按正在干活的工位一对一分配，睡觉和等信不派。
+  // 超过十人按开工先后排队，有空位时队首补位。服务持续到当件活结束，随后起身回队。
+  // 老板关闭时全体立即起身回位，清队列，不再补位。
   function paintCourtLight(){
     const minute=fixedMinute ?? ((Date.now()/60000+480)%1440);
     const index=minute<360 ? 3 : lightPhases.findLastIndex(phase=>minute>=phase.start);
@@ -1166,6 +1176,7 @@
     if(!imagesRequested) {
       imagesRequested=true;
       court3D=createAnimation();
+      chiefImage.src="./sprites/court-chief-idle.webp";
       for(const [index,url] of imageNames.entries()) pictures[index].src=window.chituPreviewAtlases?.[url] || url;
     }
     const bounds=canvas.getBoundingClientRect();
