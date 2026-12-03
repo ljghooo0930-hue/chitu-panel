@@ -210,3 +210,31 @@ image generation failed: http 400 Bad Request: Some("{\n  \"error\": {\n    \"me
 - 定了什么：沿用原回执的十位六帧分镜清单，并追加本轮探针证据。
 - 为什么：分镜以对齐后的 `prompts.md` 为准，旧清单保留 fix4 的验证依据。
 - 判错了代价是什么：如果既有清单与基线有差异，按 `96f1636b:prompts.md` 校正清单后再执行，当前没有新帧需要返工。
+
+
+## 模特队批次出图检查点（2026-12-04）
+
+沿用原克隆及 `codex/panel-batch1-page`，分镜来源 `96f1636b:prompts.md`。十张定版照的 SHA-256 均匹配任务基线。内置 imagegen 逐帧串行调用。
+
+| 红旗袍新帧 | 仓库路径 | 字节数 | 校准 |
+|---|---|---:|---|
+| leave-line | sprites/court-model-qipao-leave-line.webp | 568952 | 360 px，已登记 |
+| approach | sprites/court-model-qipao-approach.webp | 575448 | 360 px，已登记 |
+| return | sprites/court-model-qipao-return.webp | 561188 | 360 px，已登记 |
+| rise | sprites/court-model-qipao-rise.png | 1810815 | 原图待准入，实测 1464 px |
+
+`kneel` 的内置工具原始返回：
+
+```text
+image generation failed: http 400 Bad Request: Some("{\n  \"error\": {\n    \"message\": \"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID a01cd338-c8a5-43ad-872a-b83d357c607c. safety_violations=[sexual].\",\n    \"type\": \"image_generation_user_error\",\n    \"param\": null,\n    \"code\": \"moderation_blocked\",\n    \"moderation_details\": {\n      \"moderation_stage\": \"output\",\n      \"categories\": [\n        \"sexual\"\n      ]\n    }\n  }\n}")
+```
+
+已有 `../probe-r2/court-model-qipao-crawl.png` 为 2169995 字节，实测可见高度 1197 px，待准入。现有动作帧门槛为 100–390 px。当前 `node --test court-calibration.test.mjs` 为 3/3，覆盖原 47 个登记帧（其中三张为本次更新的红旗袍直立帧）。Chrome 与守卫结论按上轮回执引用。
+
+- 定了什么——待准入的 rise 以源 PNG 提交至原 sprites 位置。
+- 为什么——该原图超过动作帧校准上限，任务要求动作帧只验不缩放。
+- 判错了代价是什么——若后续口径允许统一源图像素尺度，须重做 rise 和 probe-r2 crawl 的校准及登记。
+
+- 定了什么——通过 GitHub 连接器向指定分支提交文件。
+- 为什么——HTTPS 本地推送遭遇 Windows 凭据存储失败。
+- 判错了代价是什么——本地与远端提交号可能不同，以远端文件树与分支头为交付依据。
