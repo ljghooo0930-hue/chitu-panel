@@ -35,3 +35,15 @@
 | court-salute-kowtow-lower.webp | 上朝行礼与皇帝回话 | 跪拜降身 | 169 × 283 | 可见高 275 px，底边距 4 px |
 | court-salute-kowtow.webp | 上朝行礼与皇帝回话 | 叩首 | 218 × 153 | 可见高 145 px，底边距 4 px |
 | court-salute-kowtow-rise.webp | 上朝行礼与皇帝回话 | 跪姿抬身 | 165 × 267 | 可见高 259 px，底边距 4 px |
+| court-rest-back-tap-ready.webp | 全体休息 | 捶背 · 预备 | 147 × 364 | 可见高 356 px，底边距 4 px |
+| court-rest-stretch-ready.webp | 全体休息 | 伸懒腰 · 预备 | 179 × 356 | 可见高 348 px，底边距 4 px |
+| court-rest-neck-ready.webp | 全体休息 | 扭脖子 · 预备 | 136 × 376 | 可见高 368 px，底边距 4 px |
+| court-rest-tea-ready.webp | 全体休息 | 喝茶 · 预备 | 155 × 376 | 可见高 368 px，底边距 4 px |
+| court-rest-wrists-ready.webp | 全体休息 | 甩手 · 预备 | 156 × 375 | 可见高 367 px，底边距 4 px |
+| court-rest-yawn-ready.webp | 全体休息 | 打哈欠 · 预备 | 151 × 370 | 可见高 362 px，底边距 4 px |
+| court-rest-back-tap-recover.webp | 全体休息 | 捶背 · 回落 | 149 × 364 | 可见高 356 px，底边距 4 px |
+| court-rest-stretch-recover.webp | 全体休息 | 伸懒腰 · 回落 | 176 × 356 | 可见高 348 px，底边距 4 px |
+| court-rest-neck-recover.webp | 全体休息 | 扭脖子 · 回落 | 143 × 376 | 可见高 368 px，底边距 4 px |
+| court-rest-tea-recover.webp | 全体休息 | 喝茶 · 回落 | 152 × 376 | 可见高 368 px，底边距 4 px |
+| court-rest-wrists-recover.webp | 全体休息 | 甩手 · 回落 | 160 × 375 | 可见高 367 px，底边距 4 px |
+| court-rest-yawn-recover.webp | 全体休息 | 打哈欠 · 回落 | 152 × 370 | 可见高 362 px，底边距 4 px |
