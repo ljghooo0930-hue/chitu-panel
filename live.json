@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-04 05:46:35",
- "generatedEpoch": 1796334395,
+ "generatedAt": "2026-12-04 05:51:42",
+ "generatedEpoch": 1796334702,
  "probeError": null,
  "seats": [
   {
@@ -56,19 +56,22 @@
   {
    "name": "work5",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-04 04:49:58",
-   "lastActiveEpoch": 1796330998
+   "status": "在干",
+   "task": "749 合入中；1211 Graphiti 离线小试；1227 小试结案删试验环境；",
+   "plain": "合入中",
+   "queue": [
+    "Graphiti 离线小试",
+    "小试结案删试验环境"
+   ],
+   "lastActive": "2026-12-04 05:49:58",
+   "lastActiveEpoch": 1796334598
   },
   {
    "name": "专席（work-temp-ruling）",
    "group": "东京 · 亲爹线",
-   "status": "在干",
-   "task": "老板 20:46 改令——新开 work-laoban 作老板专用，20:39 曾定",
-   "plain": "改令——新开 work-laoban 作老板专用，20:39 曾定",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
    "lastActive": "2026-12-04 05:44:10",
    "lastActiveEpoch": 1796334250
@@ -76,12 +79,12 @@
   {
    "name": "CO（小老婆）",
    "group": "老板电脑",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "deploy-275-cloud2",
+   "plain": "deploy--cloud2",
    "queue": [],
-   "lastActive": "2026-12-04 05:40:34",
-   "lastActiveEpoch": 1796334034
+   "lastActive": "2026-12-04 05:45:59",
+   "lastActiveEpoch": 1796334359
   },
   {
    "name": "WO（WorkBuddy）",
@@ -184,31 +187,13 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "cb8b79a4720df45f2d210e4f13d57c1e50dc6beedbf42e8b2e29a43dee0b420b",
+ "seatsHash": "c5a52f818c99e2bb053e86589a4a494e4eb60695999f52f602c8598049d91af9",
  "events": {
-  "generatedAt": "2026-12-04 05:46:47",
+  "generatedAt": "2026-12-04 05:52:02",
   "windowMinutes": 30,
   "cursor": 212,
   "issueCursor": 1600,
   "recent": [
-   {
-    "key": "issue:1587",
-    "seq": null,
-    "no": 1587,
-    "kind": "issue",
-    "seat": null,
-    "at": "2026-12-04 05:16:50",
-    "title": "收1565-落锤回执已核-避坑refix4合入54e32586f远端已核-凭此翻完成"
-   },
-   {
-    "key": "chg:206",
-    "seq": 206,
-    "no": 1565,
-    "kind": "done",
-    "seat": "宰相",
-    "at": "2026-12-04 05:17:15",
-    "title": "落锤回执-回1500-避坑refix4已合入-合入提交54e32586f即远端尖-16过-safety过-预检四项过-agent-triage第8第9例新增2败照实报交锦囊改写"
-   },
    {
     "key": "issue:1588",
     "seq": null,
@@ -501,5 +486,5 @@
   },
   "urgent": []
  },
- "eventsHash": "3a69412d1023ed9e0b75fa081cf3bdbcf4150d0434218082800149977933451d"
+ "eventsHash": "0a8d5121e8b5cba1a2baa0ef3cd6e6017114074ae5312d853aff2d012cedeb9f"
 }
