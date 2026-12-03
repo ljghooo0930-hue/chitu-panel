@@ -28,7 +28,7 @@
         return '<tr class="st-' + cls + '"><td class="c-dot"><span class="dot dot-' + cls + '"></span></td>' +
           '<td class="c-name">' + esc(s.name) + '</td>' +
           '<td class="c-status">' + esc(s.status) + '</td>' +
-          '<td class="c-task">' + esc(s.task || "") + '</td>' +
+          '<td class="c-task" title="' + esc(s.plain && s.plain !== s.task ? (s.task || "") : "") + '">' + esc(s.plain || s.task || "") + '</td>' +
           '<td class="c-last">最后动静 ' + last + "</td></tr>";
       }).join("") + "</tbody></table>"
     ).join("");
