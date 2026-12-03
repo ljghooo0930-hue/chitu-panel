@@ -89,3 +89,42 @@ py -c "from pathlib import Path; from PIL import Image; paths=sorted(Path('sprit
 - `panel-features.js` 未动，基线跟踪文件清单未列该路径。
 - `studio.js` 未动，检查全文未找到 `renderProfile`。
 - 签名守卫相关代码未动。分支跟踪内容的 `git grep -il -E 'signature|hmac|签名|timingSafeEqual'` 无命中，守卫具体入口及保留状态待定位复核。
+
+## Fix2 部分回执（2026-12-04）
+
+本节随本轮提交推送至 `codex/panel-batch1-page`。上游基线为 `4e911a6b72605194c52c14cc59c17bd8089dbdf2`，与原克隆起始提交 `d368583` 的 Git 文件树一致。
+
+### 已验
+
+- 10 张指定 WebP 文件名全部匹配。按任务序号实测文件长度依次为 164804、245030、230762、158426、184304、136322、198292、178574、204086、160122 字节，均与各自 RIFF 声明长度一致。随单清单仅有文件名，对原件的逐字节一致性仍待基准哈希。
+- `sprites/` 的 47 个原始 WebP 全部在位，与校准脚本 `FRAMES_SINGLE` 一一对应。新增 `assets/` 下 47 张 `-calibrated.webp`，逐帧路径、分类、高度、脚位、底距和 SHA-256 见 `court-sprite-measurements.json`。`workbench-contract.js` 已登记这 47 张。
+- 使用原 `calibration/` 提供的脚本和测试，按原克隆的目录布局调整读取路径，纳入 `measure-court-sprites.py` 与 `court-calibration.test.mjs`。运行 `py -3.11 chitu-panel/measure-court-sprites.py chitu-panel` 退出 0，输出 `frames 47`、`stand368: 22`、`stand360: 3`。另有 5 张清道夫各 230px，17 张动作帧保留原可见高度 145–388px。47 张底距均为 4px。JSON 同时记录既有 23 张图集及 3 组步幅，既有图集文件无差异。
+- `node --test chitu-panel/court-calibration.test.mjs` 退出 0，3/3 通过，覆盖图集测量及指纹、步幅、单帧登记及测量指纹。
+- 清道夫与现有中书省角色逐帧同框，原图、校准图和 368px 裁切参照并排，底缘对齐；按脚本 alpha≥96 实测。抽取帧含道具，可见高度按整帧轮廓计。
+
+| 清道夫帧 | 原始→校准 | 对比图 |
+| --- | --- | --- |
+| 原地 | 239→230px | `sprites-comparisons/court-sweeper-idle.png` |
+| 行走 | 230→230px | `sprites-comparisons/court-sweeper-walk.png` |
+| 抽取 | 220→230px | `sprites-comparisons/court-sweeper-extract.png` |
+| 装袋 | 221→230px | `sprites-comparisons/court-sweeper-bag.png` |
+| 返回 | 230→230px | `sprites-comparisons/court-sweeper-return.png` |
+
+红旗袍逐帧与 #2 定版照目视比对。定版是鲜红金纹、前胸镂空、无袖、高开衩，旧帧均是暗红细纹、闭领、中袖，黑发盘起的大方向接近，脸型观感及身形匹配未通过。旧帧保留供定位，校准结果仅证明尺寸检查通过。
+
+| 帧（均以 court-model-qipao- 开头） | 结论 |
+| --- | --- |
+| leave-line | 没对上。行走全身可见，袖长、领口、金纹和开衩均有差异。 |
+| approach | 没对上。前倾侧脸与定版正脸角度不同，服装结构有差异。 |
+| kneel | 没对上。跪姿可辨，中袖闭领及织纹与定版不符。 |
+| crawl | 没对上。四肢着地的旧动作仍在，服装结构与定版不符。 |
+| rise | 没对上。扶膝起身可辨，仍是中袖闭领的暗红衣款。 |
+| return | 没对上。侧身行走，侧脸和身形无法确认，暗红细纹、中袖与定版不符。 |
+
+### 未验及阻塞
+
+- 54 张新帧当前为 0/54。#1、#3、#4、#5、#6、#7、#8、#9、#10 各 0/6，离队、到桌前、桌旁跪下、桌下、起身、走回队伍均待做，逐帧对照待做。开始生成前需要随单 10 张原件的校验基准。
+- 红旗袍桌下帧未替换。随克隆的 `prompts.md` 仍写着已作废的整理电脑线缆。需要本单所指原任务书动作描述。现有校准图为旧帧派生版。
+- 101 张全量校准及全量测试待补齐 54 张，以及桌下帧替换后复跑。
+- Chrome `py -3.11 verify_page.py` 退出 1。基线执行在第 41 行白天场景渐变断言失败。本轮改动后两次执行均在第 45 行选择中书省后的席位名称断言失败。
+- 守卫检查。`panel-features.js` 未动，当前树未跟踪该文件。`studio.js` 未动，全文无 `renderProfile`。跟踪的 JavaScript 未找到签名、HMAC 或 timingSafeEqual 入口，签名守卫是否在位待证。现有 court-guard 角色资源仍在。

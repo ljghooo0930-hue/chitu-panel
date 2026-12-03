@@ -1,0 +1,1337 @@
+{
+  "walking": {
+    "emperor": {
+      "asset": "court-royal-side",
+      "heightM": 1.75,
+      "frameFeet": [
+        [
+          67.5,
+          240.5
+        ],
+        [
+          158.0
+        ],
+        [
+          65.5,
+          228.0
+        ],
+        [
+          145.0
+        ]
+      ],
+      "visibleHeights": [
+        372,
+        372,
+        372,
+        372
+      ],
+      "contactMeters": [
+        0.8138440860215054,
+        0.7644489247311828
+      ],
+      "cycleMeters": 1.5783
+    },
+    "guard": {
+      "asset": "court-guard-walk",
+      "heightM": 1.75,
+      "frameFeet": [
+        [
+          64.0,
+          272.0
+        ],
+        [
+          136.0
+        ],
+        [
+          53.0,
+          271.0
+        ],
+        [
+          221.0
+        ]
+      ],
+      "visibleHeights": [
+        552,
+        607,
+        533,
+        608
+      ],
+      "contactMeters": [
+        0.6594202898550725,
+        0.7157598499061913
+      ],
+      "cycleMeters": 1.3752
+    },
+    "attendant": {
+      "asset": "court-attendant-walk-left",
+      "heightM": 1.68,
+      "frameFeet": [
+        [
+          87.0,
+          235.5,
+          260.0
+        ],
+        [
+          199.0
+        ],
+        [
+          85.5,
+          246.0
+        ],
+        [
+          201.0
+        ]
+      ],
+      "visibleHeights": [
+        609,
+        610,
+        610,
+        609
+      ],
+      "contactMeters": [
+        0.4772413793103448,
+        0.4420327868852459
+      ],
+      "cycleMeters": 0.9193
+    }
+  },
+  "atlases": {
+    "court-royal-back": {
+      "file": "court-royal-back-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 201,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 101.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 100.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 100.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 100.5
+        }
+      ],
+      "sha256": "4018f321eee9ecb55af0a0f27aefe6b4fe6bcbf9c8abec6a3496bf50ddb60ef7"
+    },
+    "court-royal-stairs": {
+      "file": "court-royal-stairs-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 205,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 102.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 102.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 102.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 102.5
+        }
+      ],
+      "sha256": "4fd1da26a71825ec3e73e952f630a977b266861204e087aac90f7f76ac1d818a"
+    },
+    "court-royal-side": {
+      "file": "court-royal-side-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 290,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 145.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 145.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 145.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 145.5
+        }
+      ],
+      "sha256": "8655ac2ebdc7aa023ad7019da5ae2e61330f0d5877d1f3e5d2487a029e844e41"
+    },
+    "court-turns": {
+      "file": "court-turns-calibrated.webp",
+      "cells": 3,
+      "cellWidth": 160,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 79.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 80.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 80.0
+        }
+      ],
+      "sha256": "2f0405252b293a447456e6b76b224bad9e9a89b5f9e8740eb369b578ae81de99"
+    },
+    "court-attendant-red-stairs": {
+      "file": "court-attendant-red-stairs-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 148,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 74.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 73.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 74.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 73.5
+        }
+      ],
+      "sha256": "76560e29aa7360d38fcc0dd94fa9567433e6eba3314a99dd7bf6650a752633de"
+    },
+    "court-attendant-white-stairs": {
+      "file": "court-attendant-white-stairs-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 149,
+      "poses": [
+        {
+          "height": 367,
+          "bottomGap": 5,
+          "footX": 74.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 74.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 74.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 74.5
+        }
+      ],
+      "sha256": "6992dd42dd5cb61e887eb2df75b876e2e56c0c303545d69a3901fe0c7144ef52"
+    },
+    "court-attendant-red-dance": {
+      "file": "court-attendant-red-dance-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 223,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 111.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 111.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 111.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 112.0
+        }
+      ],
+      "sha256": "9dad4f448b671c44d5e19ade3070ed57960b5d9edf2c19b15dd98e0557927811"
+    },
+    "court-attendant-white-dance": {
+      "file": "court-attendant-white-dance-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 223,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 111.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 112.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 111.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 112.0
+        }
+      ],
+      "sha256": "37b4db83cb5b8b8f18278ae1b645b65c269d83b43d96d2924d665dbbfbb7dbdb"
+    },
+    "court-handoff-side": {
+      "file": "court-handoff-side-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 253,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 126.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 126.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 126.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 127.0
+        }
+      ],
+      "sha256": "ba42e3a1e674514fa427eb3b6f7a7ecbd144ce9bb5bb5cf875ec4ba9d6d009e0"
+    },
+    "court-handoff-back": {
+      "file": "court-handoff-back-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 173,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 86.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 87.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 86.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 86.5
+        }
+      ],
+      "sha256": "58d182e5b7b57f3877bd8bbb180ec33a53a863e9901095904c70b3c49d9fe354"
+    },
+    "court-handoff-front": {
+      "file": "court-handoff-front-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 180,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.5
+        }
+      ],
+      "sha256": "85db61b6684b59b19de05a96d294c8e7f53e00e871553d331a608df6baf6ed84"
+    },
+    "court-guard-walk": {
+      "file": "court-guard-walk-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 247,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 123.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 123.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 123.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 123.5
+        }
+      ],
+      "sha256": "20198faf317456cec1f876b9e9499a4b23026f625392f14c1416a8e1409a08f2"
+    },
+    "court-guard-front": {
+      "file": "court-guard-front-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 208,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 104.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 103.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 104.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 104.0
+        }
+      ],
+      "sha256": "28c949c41771b0232c864b9e48b9748d38867cdcd4bb4a3e5d15263398da7cbd"
+    },
+    "court-guard-back": {
+      "file": "court-guard-back-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 182,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 91.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 91.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 91.0
+        }
+      ],
+      "sha256": "244ad3b5626f0a896a4bd08cf51ccbf26a9793fe4a0ad6a51f3625b2256a77a8"
+    },
+    "court-guard-idle": {
+      "file": "court-guard-idle-calibrated.webp",
+      "cells": 3,
+      "cellWidth": 146,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 72.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 73.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 73.0
+        }
+      ],
+      "sha256": "7fee724d5458db58b1382adcec955e791fa6d4a7f7e565091fc6e494a9b93a4b"
+    },
+    "court-emperor-walk": {
+      "file": "court-emperor-walk-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 184,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 91.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 92.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 92.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 92.5
+        }
+      ],
+      "sha256": "a266c0372e72929740a8f5725ccc00a9a0ed68201c764ccdd43970b71c13738e"
+    },
+    "court-attendant-walk-left": {
+      "file": "court-attendant-walk-left-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 200,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 100.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 100.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 100.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 99.5
+        }
+      ],
+      "sha256": "00c0795fd91e500b32baac32e92f749185c2c97822cadcfbcd8d7cc07a89b706"
+    },
+    "court-attendant-walk-right": {
+      "file": "court-attendant-walk-right-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 181,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.5
+        }
+      ],
+      "sha256": "6ae8895104ca5bfd126b8cf053edda7fd87ede22669ffc721b5137ed93846dbf"
+    },
+    "court-women-poses": {
+      "file": "court-women-poses-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 238,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 118.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 119.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 119.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 119.0
+        }
+      ],
+      "sha256": "4549b7d824ec523fe6fc15c3e64725f84576722969f26d104115043c33e53122"
+    },
+    "court-emperor-poses": {
+      "file": "court-emperor-poses-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 285,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 142.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 142.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 142.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 142.5
+        }
+      ],
+      "sha256": "0a5029d796ead71d119743c36fd57e0627469da9aba1f02bfb5055e751980782"
+    },
+    "court-officer-poses": {
+      "file": "court-officer-poses-calibrated.webp",
+      "cells": 2,
+      "cellWidth": 173,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 86.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 86.5
+        }
+      ],
+      "sha256": "6ecbcaafe8095d722a90b9018cdfe87f6ee02cdf7881018929ccf6c03b667f72"
+    },
+    "court-dance-steps": {
+      "file": "court-dance-steps-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 290,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 145.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 145.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 145.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 145.5
+        }
+      ],
+      "sha256": "df249f93bd383a51d0e6c6a5ff569c545cf5f58e8881ca33738fb09cc7df7bea"
+    },
+    "court-troupe-poses": {
+      "file": "court-troupe-poses-calibrated.webp",
+      "cells": 4,
+      "cellWidth": 236,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 118.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 117.5
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 118.0
+        },
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 118.0
+        }
+      ],
+      "sha256": "5b215d0489682fbc61348be61dd2afbb3e1273d171b892ee8c280069fffc01de"
+    }
+  },
+  "frames": {
+    "court-chief-idle": {
+      "file": "court-chief-idle-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 77.5
+        }
+      ],
+      "sha256": "db442bd4cfd14606ec6d889a2dcbb0785ccd3a0de6fec16d96335b8a77bd0464"
+    },
+    "court-chief-inhale": {
+      "file": "court-chief-inhale-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 78.5
+        }
+      ],
+      "sha256": "1ced7c07e28df4abbaf2e7b0f9d85678bf94a979ba643dc276c17e8dd137a96c"
+    },
+    "court-chief-turn-page": {
+      "file": "court-chief-turn-page-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 80.5
+        }
+      ],
+      "sha256": "e343a60d642f44d0ac80c49607ef2cbda9b1ea77e705d993aa4127156adc2662"
+    },
+    "court-runner-handoff": {
+      "file": "court-runner-handoff-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 137.0
+        }
+      ],
+      "sha256": "ec9e7c10bb270988757e3f674b78636334bb825601c822e7d120ebe3663eab94"
+    },
+    "court-salute-bow-ready": {
+      "file": "court-salute-bow-ready-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 73.0
+        }
+      ],
+      "sha256": "64f5d5566e4a60f91e9755158e2e8357fe2312a44fdb13ded0b935095a3dabb9"
+    },
+    "court-rest-neck-ready": {
+      "file": "court-rest-neck-ready-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 69.5
+        }
+      ],
+      "sha256": "7b0e2a310cd5176811ec7e28c08f0f04853e85fbf4c54dbc01828ce6b9ba45a7"
+    },
+    "court-rest-neck-recover": {
+      "file": "court-rest-neck-recover-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 72.5
+        }
+      ],
+      "sha256": "8bfc6a6753062a719f94b2acd88364a74aba041021baa1689d87da9b55c64777"
+    },
+    "court-rest-tea": {
+      "file": "court-rest-tea-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 91.0
+        }
+      ],
+      "sha256": "7f9ac06f5f47e8f6e20ce06e22962ed691192668f862c71ec1a782c198dd3247"
+    },
+    "court-rest-tea-ready": {
+      "file": "court-rest-tea-ready-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 82.5
+        }
+      ],
+      "sha256": "170ad3cdf52a45351300ea161bfb198e05b15c714067dd7a2701f92929d67164"
+    },
+    "court-rest-tea-recover": {
+      "file": "court-rest-tea-recover-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 80.0
+        }
+      ],
+      "sha256": "3f2c83af9b669bed1a13d5f968bd4243a0467a92f0551115987d2c6d44c3f301"
+    },
+    "court-rest-wrists": {
+      "file": "court-rest-wrists-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 81.0
+        }
+      ],
+      "sha256": "5d08953c0e5653e6281bf779558fc320a6203dab23d4c05491260655a93d2b0b"
+    },
+    "court-rest-wrists-ready": {
+      "file": "court-rest-wrists-ready-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 80.0
+        }
+      ],
+      "sha256": "b6760e2ccbdb2d75d40411fd3a894cecf69ca2bd465bd0ea3f6672e1881036ab"
+    },
+    "court-rest-wrists-recover": {
+      "file": "court-rest-wrists-recover-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 82.0
+        }
+      ],
+      "sha256": "e6315167817665bdec1cbfea45a888884c071547318524a1eaeb4c8c9e0e0e8b"
+    },
+    "court-rest-yawn": {
+      "file": "court-rest-yawn-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 75.0
+        }
+      ],
+      "sha256": "acd8a07b62b05998a3d393a33e389319ddfd90b15ef847059bd7b9cad7becf59"
+    },
+    "court-rest-yawn-ready": {
+      "file": "court-rest-yawn-ready-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 78.0
+        }
+      ],
+      "sha256": "cac81be40763abccda1af64493b3df113911d629d337ec406e8f254aac43c63d"
+    },
+    "court-rest-yawn-recover": {
+      "file": "court-rest-yawn-recover-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 77.0
+        }
+      ],
+      "sha256": "5c539d3ab59dce344501ab51edbb05921a16be957d3b7c0bb06484907f14618b"
+    },
+    "court-rest-neck": {
+      "file": "court-rest-neck-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 75.0
+        }
+      ],
+      "sha256": "d35df470cf168107b839ee7dbbd614b627ee057d93ba30a63eecc37e50a764f3"
+    },
+    "court-rest-back-tap": {
+      "file": "court-rest-back-tap-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 90.0
+        }
+      ],
+      "sha256": "16165f3a84d985e3f79632f3fbeba4fc9335626df666af22eb6df1544987a8fe"
+    },
+    "court-rest-back-tap-ready": {
+      "file": "court-rest-back-tap-ready-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 85.5
+        }
+      ],
+      "sha256": "24fa3c7730d3ac37f5115a2b2181729a1566cb3a9e8b0c864240c146dc1faa3e"
+    },
+    "court-rest-back-tap-recover": {
+      "file": "court-rest-back-tap-recover-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 92.5
+        }
+      ],
+      "sha256": "ba28c419a01b8e9a98234fd7d62bba09c4d99491cc406a70bd0ce2412a9a5cdf"
+    },
+    "court-rest-stretch-ready": {
+      "file": "court-rest-stretch-ready-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 95.0
+        }
+      ],
+      "sha256": "b9452dc7c94ef474594891c197cc2049c31defa3df733d629c4997ae69a33ea4"
+    },
+    "court-rest-stretch-recover": {
+      "file": "court-rest-stretch-recover-calibrated.webp",
+      "kind": "stand",
+      "target": 368,
+      "poses": [
+        {
+          "height": 368,
+          "bottomGap": 4,
+          "footX": 93.5
+        }
+      ],
+      "sha256": "5be0596040e1638ba63021af41d26dfa35df5b55ddbff1e49aebfc6eb21c1355"
+    },
+    "court-model-qipao-leave-line": {
+      "file": "court-model-qipao-leave-line-calibrated.webp",
+      "kind": "stand",
+      "target": 360,
+      "poses": [
+        {
+          "height": 360,
+          "bottomGap": 4,
+          "footX": 89.5
+        }
+      ],
+      "sha256": "207bb945eb956d1c5f1cfd6e6616edad020d8feb480dba7aa7d8dcee960072d3"
+    },
+    "court-model-qipao-approach": {
+      "file": "court-model-qipao-approach-calibrated.webp",
+      "kind": "stand",
+      "target": 360,
+      "poses": [
+        {
+          "height": 360,
+          "bottomGap": 4,
+          "footX": 60.5
+        }
+      ],
+      "sha256": "50318a41d22a63c6d3335459edb726a27ce2b73caf3b756cad211edb964f981e"
+    },
+    "court-model-qipao-return": {
+      "file": "court-model-qipao-return-calibrated.webp",
+      "kind": "stand",
+      "target": 360,
+      "poses": [
+        {
+          "height": 360,
+          "bottomGap": 4,
+          "footX": 89.5
+        }
+      ],
+      "sha256": "8bc822bf38d45c51f1bd835f139fee84b313b2eed0033c2241aa4ad9981a4126"
+    },
+    "court-sweeper-idle": {
+      "file": "court-sweeper-idle-calibrated.webp",
+      "kind": "sweeper",
+      "target": 230,
+      "poses": [
+        {
+          "height": 230,
+          "bottomGap": 4,
+          "footX": 97.0
+        }
+      ],
+      "sha256": "c59b85307cba1705942d846137231207d7ddcbe597e9b19d0dee59c2b165274c"
+    },
+    "court-sweeper-walk": {
+      "file": "court-sweeper-walk-calibrated.webp",
+      "kind": "sweeper",
+      "target": 230,
+      "poses": [
+        {
+          "height": 230,
+          "bottomGap": 4,
+          "footX": 89.5
+        }
+      ],
+      "sha256": "e36ade7a0902a1f144d57a83c54148c9d30a83cc4923757b06f5ed200cc2fbc6"
+    },
+    "court-sweeper-extract": {
+      "file": "court-sweeper-extract-calibrated.webp",
+      "kind": "sweeper",
+      "target": 230,
+      "poses": [
+        {
+          "height": 230,
+          "bottomGap": 4,
+          "footX": 124.5
+        }
+      ],
+      "sha256": "0d47d35cb8fb5c07aeeb25bcacaa75fcbb1208a4c167dc3d2c9abb72bd398aea"
+    },
+    "court-sweeper-bag": {
+      "file": "court-sweeper-bag-calibrated.webp",
+      "kind": "sweeper",
+      "target": 230,
+      "poses": [
+        {
+          "height": 230,
+          "bottomGap": 4,
+          "footX": 92.5
+        }
+      ],
+      "sha256": "fc654a271c6c0764218b6b249e0320587fd6b863e3c4bd35644d3b8a0fb4cfb0"
+    },
+    "court-sweeper-return": {
+      "file": "court-sweeper-return-calibrated.webp",
+      "kind": "sweeper",
+      "target": 230,
+      "poses": [
+        {
+          "height": 230,
+          "bottomGap": 4,
+          "footX": 105.0
+        }
+      ],
+      "sha256": "2ba86afffce8521b2578c91b6e877dee405e83f7bd9d1fc0881879a433295819"
+    },
+    "court-hairui-read": {
+      "file": "court-hairui-read-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 261,
+          "bottomGap": 4,
+          "footX": 96.0
+        }
+      ],
+      "sha256": "efc9ac90ed5960e488ac969d8811fdbc374150e954b5c522eda7f40be6cfbd61"
+    },
+    "court-hairui-mark": {
+      "file": "court-hairui-mark-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 259,
+          "bottomGap": 4,
+          "footX": 102.5
+        }
+      ],
+      "sha256": "7b4328d2a45def6a5515049018bc59d0fbc66e695551aa9322c82b407ade9624"
+    },
+    "court-hairui-return-dossier": {
+      "file": "court-hairui-return-dossier-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 259,
+          "bottomGap": 4,
+          "footX": 100.0
+        }
+      ],
+      "sha256": "824fa74be7f735c67ca9f3afaa5eef5c03c6a5e65ec912ad46d9768bdd56ee19"
+    },
+    "court-runner-run-a": {
+      "file": "court-runner-run-a-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 352,
+          "bottomGap": 4,
+          "footX": 205.5
+        }
+      ],
+      "sha256": "b127864db41585f813d1f198c714172ad4084a2421832176b9b4a8c7d8b3d38b"
+    },
+    "court-runner-run-b": {
+      "file": "court-runner-run-b-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 356,
+          "bottomGap": 4,
+          "footX": 190.0
+        }
+      ],
+      "sha256": "2ff850973e336bde2bc61b20334148feeb86d17716efb60ee9ac81971f40db38"
+    },
+    "court-runner-return": {
+      "file": "court-runner-return-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 352,
+          "bottomGap": 4,
+          "footX": 127.5
+        }
+      ],
+      "sha256": "ab7515b35e2a3aeca6b7a38ac8d68aad198a926aca808c42ca90fa379d86f2d0"
+    },
+    "court-salute-bow": {
+      "file": "court-salute-bow-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 315,
+          "bottomGap": 4,
+          "footX": 75.5
+        }
+      ],
+      "sha256": "d85f500888c51d8392199229fa2dc4df7943abf461ea3644bbf9ff75e5ca8a16"
+    },
+    "court-salute-bow-rise": {
+      "file": "court-salute-bow-rise-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 345,
+          "bottomGap": 4,
+          "footX": 72.5
+        }
+      ],
+      "sha256": "9a541b97961efb79d95a79972d788cc80015c90e1617eeba1b15c6682b8f3720"
+    },
+    "court-salute-kowtow-lower": {
+      "file": "court-salute-kowtow-lower-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 275,
+          "bottomGap": 4,
+          "footX": 98.5
+        }
+      ],
+      "sha256": "cc554082a4a4e7320d5c5fbc5abdd0bd01e340662fe7bcf4c50f4476518b9236"
+    },
+    "court-salute-kowtow": {
+      "file": "court-salute-kowtow-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 145,
+          "bottomGap": 4,
+          "footX": 121.5
+        }
+      ],
+      "sha256": "6c4d5a4b513a97d30835202095ac7acdf3b965f0bf60d782ab41c50351c67f94"
+    },
+    "court-salute-kowtow-rise": {
+      "file": "court-salute-kowtow-rise-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 259,
+          "bottomGap": 4,
+          "footX": 83.0
+        }
+      ],
+      "sha256": "faa430b2f8bef43110d4c216fbb1408d218c355124617fffcceb93f6323aece5"
+    },
+    "court-model-qipao-kneel": {
+      "file": "court-model-qipao-kneel-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 257,
+          "bottomGap": 4,
+          "footX": 93.0
+        }
+      ],
+      "sha256": "ac364bd5721d3bac0ecf848c7c22301c3c71f6f8fa94d33c47bd9f7ae67affe1"
+    },
+    "court-model-qipao-crawl": {
+      "file": "court-model-qipao-crawl-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 171,
+          "bottomGap": 4,
+          "footX": 137.5
+        }
+      ],
+      "sha256": "be4fe41912e67dc8b7ad3b2a426ad02d3e40a0b48a719b8d323afe9781a2ae29"
+    },
+    "court-model-qipao-rise": {
+      "file": "court-model-qipao-rise-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 274,
+          "bottomGap": 4,
+          "footX": 84.5
+        }
+      ],
+      "sha256": "38452591e10bc56c967b7e1331afee379b328970271539b6f3cd41e75713ff9e"
+    },
+    "court-worker-base": {
+      "file": "court-worker-base-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 267,
+          "bottomGap": 4,
+          "footX": 92.0
+        }
+      ],
+      "sha256": "3bc046da372d82ce642cb8f768b80583108fe4da7035057340e073a9088c3046"
+    },
+    "court-worker-startle": {
+      "file": "court-worker-startle-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 267,
+          "bottomGap": 4,
+          "footX": 90.5
+        }
+      ],
+      "sha256": "b7fd9eea0fbf03157eda28ea9d5e886f486fe5bab2c31beb67e24c5d0925dc5a"
+    },
+    "court-rest-stretch": {
+      "file": "court-rest-stretch-calibrated.webp",
+      "kind": "pose",
+      "target": null,
+      "poses": [
+        {
+          "height": 388,
+          "bottomGap": 4,
+          "footX": 76.0
+        }
+      ],
+      "sha256": "8708097a5646eed3823b8b0d8c68d0f1348a61b7d6350c36fa0dfaaddec246d4"
+    }
+  }
+}
