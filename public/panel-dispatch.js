@@ -34,6 +34,16 @@
     return sentence || built || "";
   }
 
+  // 派活提交成功后广播一声（第二批第 9 条：朝堂页皇帝走位听这个本地信号下阶面谕）。
+  // 只报「提交成功」这一步，不冒充认领/开工；催办不走这个广播。
+  function announceDispatch(seat) {
+    try {
+      window.dispatchEvent(new CustomEvent("chitu:dispatch-sent", {
+        detail: { seat: seat.id, label: seat.label, target: seat.target }
+      }));
+    } catch (e) { /* 广播失败不许影响派活本身 */ }
+  }
+
   function loadSeats() {
     return fetch("./api/panel-seats", { cache: "no-store" })
       .then(function (r) { return r.json(); })
@@ -258,6 +268,7 @@
         }).then(function (r) { return r.json(); }).then(function (res) {
           if (!res.ok) { status.textContent = "没发出去：" + (res.error || "未知原因"); btn.disabled = false; return; }
           status.textContent = res.status_text || "已提交";
+          announceDispatch(seat);
           pollStatus(res.id, status, function () { btn.disabled = false; });
         }).catch(function () {
           status.textContent = "没发出去：派活通道连不上";
@@ -379,6 +390,7 @@
           }).then(function (r) { return r.json(); }).then(function (res) {
             if (!res.ok) { status.textContent = "没发出去：" + (res.error || "未知原因"); b.disabled = false; return; }
             status.textContent = res.status_text || "已提交";
+            announceDispatch(s);
             var tries = 0;
             var timer = setInterval(function () {
               tries++;

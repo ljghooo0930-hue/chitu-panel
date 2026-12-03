@@ -95,7 +95,7 @@
   ].map(actor=>({...actor,tone:"unknown",job:""}));
   const attendants=[{x:-6.05,z:-5.18,image:leftAttendant},{x:6.05,z:-5.18,image:rightAttendant}];
   const patrol=actors[1];
-  const {createHallPatrol,roleRoute,roleTravel,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier}=window.courtWorkerMotion;
+  const {createHallPatrol,roleRoute,roleTravel,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR}=window.courtWorkerMotion;
   const patrolMotion=createHallPatrol();
   const yorkieTrail=createYorkieTrail();
   // 区域表逐帧自查：浏览器里跑多久就查多久，计数挂在 window.chituZoneAudit（10 分钟实跑凭据从这里取）。
@@ -336,6 +336,7 @@
       liveSeats=next;
       liveWorkingCount=working;
       applyLiveSeats();
+      processEvents(data.events);
       updatePatrol();
       renderWorkList(workSource);
       if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+working;
@@ -344,6 +345,237 @@
     setTimeout(refreshLiveSeats,30000);
   }
   if(!screenMode)refreshLiveSeats();
+
+  // —— 第二批 · 真状态联动（1506 第 4/10/11/6/9 条）：吃 live.json 的 events 段 ——
+  // 纯判断在 events-linkage.mjs（游标去重、回执 done 识别、信堆档位、急件限流、封驳日计数），
+  // 动线采样在 court-duty-motion.mjs；这里只做「事件→队列→逐帧推进→画出来」。
+  // 开页不补放：intake 首次喂入只立基线。issue 事件不演皇帝走位——events 段没有发件人
+  // 字段，认不出哪封是老板直派；第 9 条走本页直派的本地触发（见文件尾 chitu:dispatch-sent）。
+  const linkage=window.courtEventsLinkage || null;
+  const eventIntake=linkage?.createEventIntake() || null;
+  const urgentLimiter=linkage?.createUrgentLimiter() || null;
+  const rejectDayCounter=linkage?.createDayCounter() || null;
+  const urgentTargets=new Map();
+  const MINISTER_FRONT={x:officerPosts.minister.x,z:-3.47};   // 宰相站位正下方台阶脚
+  const HAIRUI_POST={x:3.65,z:-3.38}, HAIRUI_FRONT={x:3.65,z:-2.55};  // 海瑞坐案后，送卷人立案前南侧
+  let seatPiles=new Map(), actorPiles=new Map();
+  const completions=[]; let completion=null, completionSample=null, completionQingDone=false;
+  const rejectRuns=[]; let rejectRun=null, rejectSample=null, rejectBatchedAt=-Infinity;
+  const runnerWait=[]; let runnerRun=null, runnerSample=null;
+  const royalQueue=[]; let royalRun=null, royalSample=null;
+
+  function eventTarget(seatName){
+    const mapped=linkage?.mapEventSeat(seatName,liveSeatMap);
+    if(!mapped)return null;
+    if(mapped.type==="actor"){const actor=actors.find(item=>item.name===mapped.name);return actor?{actor}:null;}
+    const seat=seats.find(item=>item.name===mapped.name);
+    return seat?{seat}:null;
+  }
+  function applyPile(pile){
+    const nextSeats=new Map(), nextActors=new Map();
+    for(const [slot,info] of Object.entries(pile || {})){
+      if(!info || !Number.isFinite(info.count))continue;
+      const mapped=linkage.mapEventSeat(slot,liveSeatMap);
+      if(!mapped)continue;
+      if(mapped.type==="actor")nextActors.set(mapped.name,info);
+      else nextSeats.set(mapped.name,info);
+    }
+    seatPiles=nextSeats; actorPiles=nextActors;
+  }
+  function queueCompletion(event){
+    if(linkage.isReceiptDone(event))return;   // 回执行翻完成不算，只认原件翻完成
+    const target=eventTarget(event.seat);
+    if(!target || target.actor?.name==="宰相")return;   // 宰相自己的完成不演（走到自己面前没意义）
+    completions.push(target);
+  }
+  function queueReject(event){
+    const target=eventTarget(event.seat);
+    if(target)rejectRuns.push(target);
+  }
+  function queueUrgent(item){
+    const target=eventTarget(item.seat);
+    if(!target)return;   // 收件槽不明确不跑
+    urgentTargets.set(item.no,target);
+    if(urgentLimiter.offer(item.no)==="run")runnerWait.push(item.no);
+  }
+  function processEvents(events){
+    if(!eventIntake || !events)return;
+    const {fresh,urgentFresh,pile,cursor}=eventIntake.push(events);
+    if(pile)applyPile(pile);
+    for(const event of fresh){
+      if(event.kind==="done")queueCompletion(event);
+      else if(event.kind==="reject"){rejectDayCounter.hit(event.at);queueReject(event);}
+    }
+    for(const item of urgentFresh)queueUrgent(item);
+    wall.dataset.eventsCursor=String(cursor ?? "");
+  }
+
+  // 信堆（第 10 条）：worldX/worldZ 是堆底的世界坐标；层数与纸色由 linkage 按件数/年龄定档。
+  function drawPileStack(surface,worldX,worldZ,info){
+    if(!linkage || !info)return;
+    const tier=linkage.pileTier(info.count);
+    if(!tier)return;
+    const age=linkage.pileAgeClass(info.oldestAt,Date.now());
+    const point=projection(worldX,worldZ);
+    const unit=point.scale*.17, layerH=Math.max(2,point.scale*.05);
+    atDepth(worldZ,()=>{
+      surface.save();
+      surface.translate(point.x,point.y);
+      for(let i=0;i<tier;i++){
+        const w=unit*(1-i*.06), off=(i%2?-1:1)*unit*.05;
+        surface.fillStyle=age==="fresh"?"#e9dfc8":"#dbb84f";
+        surface.strokeStyle="#8a6d3b";surface.lineWidth=Math.max(.5,unit*.06);
+        surface.fillRect(off-w/2,-layerH*(i+1),w,layerH*.86);
+        surface.strokeRect(off-w/2,-layerH*(i+1),w,layerH*.86);
+      }
+      if(age==="red"){surface.fillStyle="#b5281c";surface.fillRect(-unit*.55,-layerH*(tier+.5),unit*1.1,layerH*.5);}
+      surface.restore();
+    });
+  }
+
+  // 海瑞（第 6 条）：案与史官案隔中线对称（占地已进 court-zones 的 FIXTURES）。
+  // 人物素材先用现成明制交接官图（立/捧卷两态）顶着——海瑞专属坐案看卷/朱笔批卷
+  // 素材欠 PC Codex 素材线，已在回执里报纪委。案桌与卷面朱批走画布绘制（同龙案奏折画法）。
+  function drawHairui(surface,time){
+    const batched=Boolean(time && time-rejectBatchedAt<2600);
+    const deskPoint=projection(HAIRUI_POST.x,-3.02);
+    const dw=deskPoint.scale*1.34*depthScale(-3.02), dh=dw*.30;
+    atDepth(-3.0,()=>{
+      surface.save();
+      surface.translate(deskPoint.x,deskPoint.y);
+      surface.fillStyle="#160b0660";surface.beginPath();surface.ellipse(0,1,dw*.5,dh*.16,0,0,Math.PI*2);surface.fill();
+      const wood=surface.createLinearGradient(0,-dh,0,0);
+      wood.addColorStop(0,"#4a200f");wood.addColorStop(1,"#241005");
+      surface.fillStyle=wood;surface.fillRect(-dw/2,-dh,dw,dh);
+      surface.strokeStyle="#d9a85a";surface.lineWidth=Math.max(.6,dw*.008);surface.strokeRect(-dw/2,-dh,dw,dh);
+      // 案上卷宗；封驳批红时落一道朱痕。
+      surface.fillStyle="#ead9ae";surface.fillRect(-dw*.16,-dh*1.10,dw*.32,dh*.20);
+      surface.strokeStyle="#8a6d3b";surface.strokeRect(-dw*.16,-dh*1.10,dw*.32,dh*.20);
+      if(batched){surface.fillStyle="#c0271b";surface.fillRect(-dw*.11,-dh*1.045,dw*.20,dh*.07);}
+      surface.restore();
+    });
+    const image=asset(batched?"court-handoff-official-明":"court-handoff-official-明-empty");
+    if(image?.naturalWidth){
+      const drawn=roleSprite(surface,image,HAIRUI_POST,{stature:profiles.officer*(profiles.seatedRatio/.72),frames:1});
+      if(drawn)drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:HAIRUI_POST.z,standing:personHeight(profiles.officer,HAIRUI_POST.z)});
+    }
+    const count=rejectDayCounter?.count(Date.now()) ?? 0;
+    const signPoint=projection(4.66,-2.60);
+    const font=nameFont("team",personHeight(profiles.officer,-2.60));
+    atDepth(-2.58,()=>drawTeamPlaque(surface,["今日封驳 "+count+" 件"],signPoint.x,signPoint.y,font));
+  }
+
+  function advanceLinkage(stamp,moving){
+    if(!moving)return;
+    // 第 4 条：完成交接（队列依次演，不重叠不漏）
+    if(!completion && completions.length){
+      const next=completions.shift();
+      completion={...next,started:stamp,armed:false};
+      completionSample=null; completionQingDone=false;
+      if(next.actor)sendDuty(next.actor,MINISTER_FRONT,"officer",true);   // 纪委本人完成：他自己走过去交
+      else completion.plan=seatErrandPlan(next.seat,MINISTER_FRONT);
+      wall.dataset.linkDone=next.seat?.name || next.actor?.name || "";
+    }
+    if(completion?.plan){
+      completionSample=sampleSeatErrand(completion.plan,(stamp-completion.started)/1000);
+      if(completionSample?.phase==="dwell" && !completionQingDone){completionQingDone=true;if(soundOn())qing();}
+      if(!completionSample){completion=null;delete wall.dataset.linkDone;}
+    }else if(completion?.actor){
+      if(roleMoves.has(completion.actor.name))completion.armed=true;
+      else if(completion.armed){if(soundOn())qing();completion=null;delete wall.dataset.linkDone;}
+    }
+    // 第 6 条：封驳送卷
+    if(!rejectRun && rejectRuns.length){
+      const next=rejectRuns.shift();
+      rejectRun={...next,started:stamp,armed:false};
+      rejectSample=null;
+      if(next.actor){
+        sendDuty(next.actor,HAIRUI_FRONT,"officer",true);
+        rejectRun.ceremonyAt=stamp+roleRoute(next.actor,HAIRUI_FRONT,"officer").out.length/1.03*1000;
+      }else rejectRun.plan=seatErrandPlan(next.seat,HAIRUI_FRONT,{via:"aisle"});
+      wall.dataset.linkReject=next.seat?.name || next.actor?.name || "";
+    }
+    if(rejectRun?.plan){
+      rejectSample=sampleSeatErrand(rejectRun.plan,(stamp-rejectRun.started)/1000);
+      if(rejectSample?.phase==="dwell" && rejectBatchedAt<rejectRun.started)rejectBatchedAt=stamp;
+      if(!rejectSample){rejectRun=null;delete wall.dataset.linkReject;}
+    }else if(rejectRun?.actor){
+      if(roleMoves.has(rejectRun.actor.name))rejectRun.armed=true;
+      if(rejectRun.armed && stamp>=rejectRun.ceremonyAt && rejectBatchedAt<rejectRun.started)rejectBatchedAt=stamp;
+      if(rejectRun.armed && !roleMoves.has(rejectRun.actor.name)){rejectRun=null;delete wall.dataset.linkReject;}
+    }
+    // 第 11 条：急件跑腿（限流器管一分钟 3 趟，余数在急递匣里等窗口）
+    if(!runnerRun && runnerWait.length){
+      const no=runnerWait.shift(), target=urgentTargets.get(no);
+      if(target){
+        const seatLike=target.seat || {x:target.actor.x,z:target.actor.z};
+        runnerRun={no,plan:runnerPlan(seatLike),started:stamp};
+        runnerSample=null;
+        if(soundOn())drum();
+        wall.dataset.linkUrgent=String(no);
+      }
+    }
+    if(runnerRun){
+      runnerSample=sampleRunner(runnerRun.plan,(stamp-runnerRun.started)/1000);
+      if(!runnerSample){
+        runnerRun=null;delete wall.dataset.linkUrgent;
+        const next=urgentLimiter?.release();
+        if(next!=null)runnerWait.push(next);
+      }
+    }
+    // 第 9 条：皇帝走位（连派依次走，不瞬移）
+    if(!royalRun && royalQueue.length){
+      const target=royalQueue.shift();
+      royalRun={plan:royalErrandPlan(target.point),started:stamp,target};
+      royalSample=null;
+      wall.dataset.linkRoyal=target.label;
+    }
+    if(royalRun){
+      royalSample=sampleRoyalErrand(royalRun.plan,(stamp-royalRun.started)/1000);
+      if(!royalSample){royalRun=null;royalSample=null;delete wall.dataset.linkRoyal;}
+    }
+    wall.dataset.linkState=JSON.stringify({
+      done:completions.length+(completion?1:0),reject:rejectRuns.length+(rejectRun?1:0),
+      box:urgentLimiter?.boxCount() ?? 0,rejectToday:rejectDayCounter?.count(Date.now()) ?? 0,
+      royal:royalRun?.target.label || null});
+  }
+
+  function drawLinkage(surface,time){
+    drawHairui(surface,time);
+    // 工位办差的人：第 4 条交接、第 6 条送卷共用画法（走时用交接走帧，停时捧卷/空手官图）
+    for(const [run,sample,id] of [[completion,completionSample,"交接人"],[rejectRun,rejectSample,"送卷人"]]){
+      if(!run?.plan || !sample)continue;
+      const pose=sample.pose, dynasty=run.seat?.group.dress?.[1];
+      let image=null,frames=1,frame=0;
+      if(pose.walking){image=walkSheet[pose.direction==="left"?"right":pose.direction];frames=4;frame=pose.frame || 0;}
+      else if(dynasty)image=asset("court-handoff-official-"+dynasty+(pose.carrying?"":"-empty"));
+      if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
+      roleSprite(surface,image,pose,{stature:profiles.officer*(pose.stance ?? 1),frames,frame});
+      zoneAudit.check(id,"courier",pose.x,pose.z,{desks:deskZones});
+    }
+    // 跑腿（第 11 条）
+    if(runnerRun && runnerSample){
+      const pose=runnerSample.pose;
+      let image=null,frames=4,frame=pose.frame || 0;
+      if(pose.walking)image=walkSheet[pose.direction==="left"?"right":pose.direction];
+      else image=asset("court-handoff-front");
+      if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
+      roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame});
+      zoneAudit.check("跑腿","courier",pose.x,pose.z,{desks:deskZones});
+    }
+    // 急递匣（第 11 条）：殿门口计数，只在有余件时出现
+    const box=urgentLimiter?.boxCount() || 0;
+    if(box>0 && RUNNER_DOOR){
+      const signPoint=projection(RUNNER_DOOR.x+1.2,RUNNER_DOOR.z);
+      const font=nameFont("team",personHeight(profiles.officer,RUNNER_DOOR.z));
+      atDepth(RUNNER_DOOR.z,()=>drawTeamPlaque(surface,["急递匣 "+box+" 件"],signPoint.x,signPoint.y,font));
+    }
+    // 常驻人物站位前的信堆（宰相/纪委，第 10 条）
+    for(const [name,info] of actorPiles){
+      const actor=actors.find(item=>item.name===name);
+      if(actor)drawPileStack(surface,actor.x+.62,actor.z+.42,info);
+    }
+  }
 
   function rememberAssignment(job,seat){
     if(seat===undefined)return;
@@ -593,6 +825,9 @@
         }
       }
       surface.filter="none";
+      // 第 10 条：桌角信堆（events.pile 定件数与最老一封的年龄档）
+      const pileInfo=seatPiles.get(seat.name);
+      if(pileInfo)drawPileStack(surface,seat.x+(widthM/2-.28),seat.z+.48,pileInfo);
       if(active && !away){
         // 朝堂页：光束呼吸闪烁（透明度 0.24↔0.50，周期约 3.3s），静帧截图也能分辨；大屏页保持原静态光束（0.37）。
         const glowA=!screenMode && time ? .37+.13*Math.sin(time/520+seat.x*3.1+seat.z) : .37;
@@ -670,6 +905,9 @@
         feet={...feet,direction:pose.turning<0?"left":"right"};
       }
       stature=profiles[actor.profile];
+    }else if(actor===actors[0] && completionSample?.phase==="dwell" && asset("court-handoff-minister")?.naturalWidth){
+      // 第 4 条：交接人停在宰相面前交卷时，宰相换接卷姿（现成 court-handoff-minister 图）
+      image=asset("court-handoff-minister");frames=1;frame=0;
     }else if(activity && time){
       const emphasis=actor.profile==="historian" && time-lastFinished<1900;
       const writing=actor.profile==="historian" ? workingCount>0 : actor.tone==="run";
@@ -1073,6 +1311,7 @@
     teamTags=[];
     dogs=[];
     advanceDelivery(timestamp,moving);
+    advanceLinkage(timestamp,moving);
     const activeGroups=visibleGroups();
     for(const seat of seats) {
       if(!visibleSeat(seat,activeGroups)) continue;
@@ -1100,7 +1339,10 @@
         officers:[actors[0],actors[3]],
         working:seats.filter(isWorking).map(seat=>({id:seat.name,x:seat.x,z:seat.z,groupX:seat.group.x})),
         seatedFramingHeight:1.31*Math.max(0,...hitboxes.filter(box=>box.seat.group).map(box=>box.height/.57))/projection(0,0).scale,
-        attendantOverride:handoffPose?.attendant || null
+        attendantOverride:handoffPose?.attendant || null,
+        // 第 9 条：皇帝面谕中给出御驾覆盖位，并冻结自主剧目时钟（让路）
+        royalOverride:royalSample?.pose || null,
+        holdCourt:Boolean(royalRun)
       },timestamp,moving);
       if(moving){
         zoneAudit.check("皇帝","emperor",result.royal.x,result.royal.z);
@@ -1147,6 +1389,7 @@
       if(moving)zoneAudit.check("约克夏","yorkie",yorkie.x,yorkie.z,{desks:deskZones});
     }
     drawDelivery(traffic);
+    drawLinkage(traffic,moving?timestamp:0);
     patrolHit=drawPatrol(traffic,patrolFrame);
     for(const group of activeGroups) groupDeck(group,traffic);
     depthLayers.sort((a,b)=>a.z-b.z).forEach(layer=>layer.paint());
@@ -1395,6 +1638,34 @@
     requestDraw(true);
   }
 
+  // 磬（第 4 条完成交接）：石磬声——高音泛音、快起慢落，与编钟的低音分开。受声效开关管（调用处判）。
+  function qing(){
+    try{
+      audio ||= new AudioContext();
+      const t=audio.currentTime+.02;
+      for(const [ratio,gain,decay] of [[1,.20,1.6],[2.4,.09,.9],[4.1,.045,.5]]){
+        const osc=audio.createOscillator(),amp=audio.createGain();
+        osc.type="sine";osc.frequency.value=1568*ratio;
+        amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(gain,t+.006);amp.gain.exponentialRampToValueAtTime(.0001,t+decay);
+        osc.connect(amp).connect(audio.destination);osc.start(t);osc.stop(t+decay+.05);
+      }
+    }catch{}
+  }
+  // 急促鼓点（第 11 条急件）：三连低鼓，短促。受声效开关管（调用处判）。
+  function drum(){
+    try{
+      audio ||= new AudioContext();
+      const t0=audio.currentTime+.02;
+      for(let i=0;i<3;i++){
+        const t=t0+i*.16;
+        const osc=audio.createOscillator(),amp=audio.createGain();
+        osc.type="sine";osc.frequency.setValueAtTime(150,t);osc.frequency.exponentialRampToValueAtTime(70,t+.09);
+        amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(.28,t+.008);amp.gain.exponentialRampToValueAtTime(.0001,t+.12);
+        osc.connect(amp).connect(audio.destination);osc.start(t);osc.stop(t+.15);
+      }
+    }catch{}
+  }
+
   function sync(){
     controlButton.setAttribute("aria-pressed",String(camera.target===control));
     fullscreenButton.setAttribute("aria-pressed",String(document.fullscreenElement===wall));
@@ -1487,6 +1758,29 @@
     drag=null;
   });
   canvas.addEventListener("pointercancel",()=>{drag=null;});
+  // 第 9 条 · 皇帝走位（本地触发）：老板在本页点人派活成功（panel-dispatch.js 发
+  // chitu:dispatch-sent）→ 皇帝下阶走到收件人桌前说话再回座；连派排队依次走。
+  // events.recent 的 issue 事件不走这条——数据段没有发件人字段，认不出老板直派（已报纪委）。
+  function dispatchTarget(detail){
+    if(!detail)return null;
+    if(detail.label==="宰相")return {point:{x:officerPosts.minister.x,z:-3.47},label:"宰相"};
+    if(detail.label==="纪委")return {point:{x:officerPosts.discipline.x,z:-3.47},label:"纪委"};
+    const slot=detail.target || detail.seat;
+    const mapped=linkage?.mapEventSeat(slot,liveSeatMap);
+    if(mapped?.type==="seat"){
+      const seat=seats.find(item=>item.name===mapped.name);
+      if(seat)return {point:{x:seat.x,z:seat.z+1.32},label:displayName(seat)};
+    }
+    if(mapped?.type==="actor"){
+      const post=mapped.name==="宰相"?officerPosts.minister:officerPosts.discipline;
+      return {point:{x:post.x,z:-3.47},label:mapped.name};
+    }
+    return null;
+  }
+  window.addEventListener("chitu:dispatch-sent",({detail})=>{
+    const target=dispatchTarget(detail);
+    if(target)royalQueue.push(target);
+  });
   requestDraw(true);
 })();
 
