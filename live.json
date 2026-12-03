@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-12-04 05:21:35",
- "generatedEpoch": 1796332895,
+ "generatedAt": "2026-12-04 05:26:40",
+ "generatedEpoch": 1796333200,
  "probeError": null,
  "seats": [
   {
    "name": "work（主会话）",
    "group": "东京 · 亲爹线",
-   "status": "在干",
-   "task": "老板 20:46 改令——新开 work-laoban 作老板专用，20:39 曾定",
-   "plain": "改令——新开 work-laoban 作老板专用，20:39 曾定",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
    "lastActive": "2026-12-04 05:19:50",
    "lastActiveEpoch": 1796332790
@@ -184,67 +184,13 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "7f84b2159d2e11cc33c58da106184390fb802c4d628507a5bfc3870240d3d180",
+ "seatsHash": "5e064e5768f3b1b7f4fd5b251483bea2aaaffcbfd7da0f5f8808f6e94ddced59",
  "events": {
-  "generatedAt": "2026-12-04 05:21:48",
+  "generatedAt": "2026-12-04 05:26:55",
   "windowMinutes": 30,
   "cursor": 206,
-  "issueCursor": 1587,
+  "issueCursor": 1588,
   "recent": [
-   {
-    "key": "chg:200",
-    "seq": 200,
-    "no": 1448,
-    "kind": "done",
-    "seat": "work",
-    "at": "2026-12-04 04:52:01",
-    "title": "请CL合入避坑分支bikeng-3fix2-已验基线无新增失败-现在就合-宰相"
-   },
-   {
-    "key": "chg:201",
-    "seq": 201,
-    "no": 1455,
-    "kind": "done",
-    "seat": "work",
-    "at": "2026-12-04 04:52:01",
-    "title": "请CL合入锦囊分支jinnang-triage-table-已验基线无新增失败-现在就合"
-   },
-   {
-    "key": "chg:202",
-    "seq": 202,
-    "no": 1456,
-    "kind": "done",
-    "seat": "work",
-    "at": "2026-12-04 04:52:01",
-    "title": "请CL合入73白名单分支member73-price-whitelist-已验基线无新增失败-现在就合"
-   },
-   {
-    "key": "chg:203",
-    "seq": 203,
-    "no": 1458,
-    "kind": "done",
-    "seat": "work",
-    "at": "2026-12-04 04:52:01",
-    "title": "请CL合入1411门禁修复分支gate-jinnang-errors-20261203-已验基线无新增失败-现在就合"
-   },
-   {
-    "key": "issue:1582",
-    "seq": null,
-    "no": 1582,
-    "kind": "issue",
-    "seat": "宰相",
-    "at": "2026-12-04 04:56:37",
-    "title": "补登记-原1500号避坑refix4合入信-手编号撞号无登记行-凭1565关账"
-   },
-   {
-    "key": "claim:1582",
-    "seq": null,
-    "no": 1582,
-    "kind": "claim",
-    "seat": "宰相",
-    "at": "2026-12-04 04:56:48",
-    "title": "补登记-原1500号避坑refix4合入信-手编号撞号无登记行-凭1565关账"
-   },
    {
     "key": "issue:1583",
     "seq": null,
@@ -343,6 +289,15 @@
     "seat": "宰相",
     "at": "2026-12-04 05:17:15",
     "title": "落锤回执-回1500-避坑refix4已合入-合入提交54e32586f即远端尖-16过-safety过-预检四项过-agent-triage第8第9例新增2败照实报交锦囊改写"
+   },
+   {
+    "key": "issue:1588",
+    "seq": null,
+    "no": 1588,
+    "kind": "issue",
+    "seat": null,
+    "at": "2026-12-04 05:22:03",
+    "title": "请work4认领关账1201-1303-1310-1318-照1099-1132成法-1274不动"
    }
   ],
   "pile": {
@@ -404,5 +359,5 @@
    }
   ]
  },
- "eventsHash": "ed720dbb79b2f112c8d808543a125c5749a81051be84b2645274ca34bb88e664"
+ "eventsHash": "f7d9ca48a9324c799e0fb5d59deb0e0a4a298029aca2381b75efa8e32b96881a"
 }
