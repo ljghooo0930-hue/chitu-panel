@@ -7,6 +7,30 @@
   const ctx=canvas.getContext("2d");
   const routes=stage.querySelector(".office-routes");
   const traffic=routes.getContext("2d");
+  const labelsCanvas=document.createElement("canvas");
+  labelsCanvas.className="office-routes";
+  labelsCanvas.setAttribute("aria-hidden","true");
+  routes.after(labelsCanvas);
+  const labels=labelsCanvas.getContext("2d");
+  const clock=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(new URLSearchParams(location.search).get("clock") || "");
+  const fixedMinute=clock ? Number(clock[1])*60+Number(clock[2]) : null;
+  const lightPhases=[
+    // 北京时间起点、亮度、暖色、冷色、窗光、夜间层
+    {name:"dawn",start:360,values:[.91,.20,0,.55,0]},
+    {name:"day",start:420,values:[1.06,0,0,1,0]},
+    {name:"dusk",start:1020,values:[.81,.33,0,.35,.35]},
+    {name:"night",start:1140,values:[.58,0,.19,0,1]}
+  ];
+  let lightWindows=[];
+  fetch("./assets/court-hall-hd.calibration.json?v=batch1-12")
+    .then(response=>response.ok?response.json():null)
+    .then(calibration=>{
+      const left=calibration?.lightWindowsNormalized || [];
+      lightWindows=[...left,...left.map(window=>window.map(([x,y])=>[1-x,y]))];
+      requestDraw(true);
+    }).catch(()=>{});
+  if(fixedMinute===null)setInterval(()=>requestDraw(true),15000);
+
   const positions=wall.querySelector(".office-hotspots");
   const tip=wall.querySelector("[data-seat-tip]");
   let workingCount=null;
@@ -941,6 +965,44 @@
     patrolMotion.set(active.length,[...visibleGroups()],stops);
   }
 
+  function paintCourtLight(){
+    const minute=fixedMinute ?? ((Date.now()/60000+480)%1440);
+    const index=minute<360 ? 3 : lightPhases.findLastIndex(phase=>minute>=phase.start);
+    const phase=lightPhases[index];
+    const previous=lightPhases[(index+3)%4];
+    const blend=Math.min(1,((minute-phase.start+1440)%1440)/20);
+    const [brightness,warm,cool,sun,night]=phase.values.map((value,i)=>polynomial(previous.values[i],value,blend));
+    wall.dataset.courtLight=phase.name;
+    const filter="brightness("+brightness+") sepia("+warm+") saturate("+(1+cool*.6)+") hue-rotate("+(-cool*75)+"deg)";
+    canvas.style.setProperty("--court-light",filter);
+    routes.style.filter=filter;
+    const {left,top,width,height}=hallFrame;
+    for(const polygon of lightWindows){
+      const points=polygon.map(([x,y])=>({x:left+x*width,y:top+y*height}));
+      if(sun>0){
+        const [first,second,third,fourth]=points;
+        const dx=first.x<left+width/2?width*.14:-width*.14;
+        const dy=height*.48;
+        const beam=traffic.createLinearGradient(first.x,first.y,first.x+dx,first.y+dy);
+        beam.addColorStop(0,"rgba(255,231,179,"+sun*.27+")");
+        beam.addColorStop(1,"rgba(255,231,179,0)");
+        face([first,second,{x:third.x+dx,y:third.y+dy},{x:fourth.x+dx*.62,y:fourth.y+dy}],beam,null,1,traffic);
+      }
+      if(night>0)face(points,"rgba(44,16,24,"+night*.94+")",null,1,traffic);
+    }
+    if(night<=0)return;
+    const glow=(x,y,r,alpha)=>{
+      const gradient=traffic.createRadialGradient(x,y,0,x,y,r);
+      gradient.addColorStop(0,"rgba(255,189,94,"+night*alpha+")");
+      gradient.addColorStop(1,"rgba(255,189,94,0)");
+      traffic.fillStyle=gradient;
+      traffic.fillRect(x-r,y-r,r*2,r*2);
+    };
+    for(const [x,y,r] of LANTERNS)glow(left+x/4096*width,top+y/2048*height,width*.047*r,.48);
+    for(const {seat,x,y,height:h} of hitboxes)if(seat.group)
+      glow(x,y-h*.35,Math.max(2,h*1.2),.28);
+  }
+
   function drawTraffic(timestamp,force=false) {
     motionFrame=0;
     const moving=!wall.hidden && !document.hidden && !reducedMotion.matches;
@@ -950,6 +1012,7 @@
     }
     lastMotionPaint=timestamp;
     traffic.clearRect(0,0,size.width,size.height);
+    labels.clearRect(0,0,size.width,size.height);
     const canvasRect=canvas.getBoundingClientRect();
     obstacles=[...wall.querySelectorAll(".court-tablet,.office-camera,.office-home")].map(el=>{
       const b=el.getBoundingClientRect();
@@ -1040,6 +1103,7 @@
     patrolHit=drawPatrol(traffic,patrolFrame);
     for(const group of activeGroups) groupDeck(group,traffic);
     depthLayers.sort((a,b)=>a.z-b.z).forEach(layer=>layer.paint());
+    paintCourtLight();
     if(patrolHit)placeHit(patrolHit);
     if(guardMeasurement && guardMeasurement.x>=Math.max(hallBounds.left,0) &&
       guardMeasurement.x<=Math.min(hallBounds.right,size.width) &&
@@ -1047,9 +1111,9 @@
       trackedNames.push({text:"锦衣卫",...guardMeasurement});
     for(const name of trackedNames){
       if(name.x>=0 && name.x<=size.width && name.y-name.height>=0 && name.y-name.height<size.height)
-        drawTrackedName(traffic,name);
+        drawTrackedName(labels,name);
     }
-    paintNames(traffic);
+    paintNames(labels);
     drawLanterns(traffic,timestamp);
     placeTablet();
     wall.dataset.courtLayout=JSON.stringify({labels:teamTags,obstacles,dogs,guard:guardMeasurement,typing,roles,pilgrims:pilgrimsState,
@@ -1114,6 +1178,9 @@
       routes.width=canvas.width;
       routes.height=canvas.height;
       traffic.setTransform(dpr,0,0,dpr,0,0);
+      labelsCanvas.width=canvas.width;
+      labelsCanvas.height=canvas.height;
+      labels.setTransform(dpr,0,0,dpr,0,0);
     }
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,size.width,size.height);
@@ -1232,7 +1299,7 @@
   function drawLanterns(surface,time){
     const age=(time-bellAt)/1000;
     if(age>=0 && age<2.4)wall.dataset.lanternAge=age.toFixed(2);
-    if(!(age>=0 && age<2.4) || !hallFrame){ if(canvas.style.filter)canvas.style.filter=""; return; }
+    if(!(age>=0 && age<2.4) || !hallFrame){ canvas.style.filter="var(--court-light)"; return; }
     // 起亮 0.18 秒，满亮停 0.5 秒，再慢慢落回去；同时整殿暖光微微提一下。
     const envelope=age<.18?age/.18:age<.7?1:Math.exp(-(age-.7)*1.7);
     surface.save();
@@ -1241,7 +1308,7 @@
     surface.fillRect(hallFrame.left,hallFrame.top,hallFrame.width,hallFrame.height);
     // 整殿灯一亮：大殿底图本身提亮、略暖，带烛火一晃（亮度随时间小幅抖动）；灯周围再加一圈光晕落在木作上。
     const sway=1+.06*Math.sin(time/37)*Math.sin(time/91);
-    canvas.style.filter="brightness("+(1+.24*envelope*sway).toFixed(3)+") saturate("+(1+.12*envelope).toFixed(3)+")";
+    canvas.style.filter="var(--court-light) brightness("+(1+.24*envelope*sway).toFixed(3)+") saturate("+(1+.12*envelope).toFixed(3)+")";
     LANTERNS.forEach(([x,y,r],i)=>{
       const flicker=.82+.18*Math.sin(time/47+i*1.7)*Math.sin(time/83+i);
       const px=hallFrame.left+hallFrame.width*x/4096, py=hallFrame.top+hallFrame.height*y/2048;
