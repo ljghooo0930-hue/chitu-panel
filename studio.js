@@ -513,36 +513,46 @@
         }
       }
       if(active && time && !away && patrolFrame.chat?.id!==seat.name && (image===choice || image===deskOn)) {
-        // 手与键盘在朝服在干图里的真实位置（各服同一构图，已逐张核对原图）：图面 x 0.24–0.44、y 0.40–0.49，
-        // 换算到锚点坐标为 x[-0.26w,-0.06w]、y[-0.60h,-0.51h]。旧窗（x[-0.035w,0.09w]、y[-0.67h,-0.59h]）
-        // 压在袍子与桌沿上、根本没罩住手，错位又只有最大 0.007w（约 1–2px）——两条叠加，截图里看不出动。
-        // 朝堂页对朝服图改用对准手的新窗＋大错位（最大 0.085w，约 5–8px）；大屏页与非朝服图保持旧窗旧幅度，行为不变。
-        // 210ms 一步、4 步一轮：任意间隔 2 秒的两帧步数必差 1–2 步，错位必不同。
+        // 第二轮复盘（纪委亲验第一轮不过后逐张量原图）：在用的三张朝服在干图（tang-purple/tang-green/
+        // ming-crane）全是同一侧身构图、根本没有正身图；双手与整块键盘的真位置在图面 x≈0.27–0.56、
+        // y≈0.33–0.50。第一轮窗（x 0.23–0.45、y 0.385–0.50）只罩住左手与左半键盘，右手整只在窗外，
+        // 且动作是整窗纹理横跳——手臂轮廓一动不动，全景尺度下肉眼按手臂比对等于零位移。
+        // 第二轮：朝堂页对朝服图改双手分区连续下压——左手窗 x[-0.23w,-0.045w]、右手窗 x[-0.055w,0.06w]，
+        // 同高 y[-0.67h,-0.495h]（即图面 x 0.27–0.56、y 0.33–0.505，双手＋键盘全罩住）；两手各以不同
+        // 周期（233ms/317ms）上下浮动（0.002h–0.038h），相位互不重合，任意两帧必有一只手位置不同。
+        // 大屏页与非朝服图（deskOn 兜底）保持旧窗旧幅度，行为不变。
         const uniformPose=image===choice && Boolean(uniform?.naturalWidth);
         const bigTaps=uniformPose && !screenMode;
-        const center=bigTaps ? anchor.x+(x>0?1:-1)*w*.16 : anchor.x+(x>0?-1:1)*w*.0275;
-        if(bigTaps) typing.push({seat:seat.name,left:center-w*.11,top:anchor.y-h*.615,right:center+w*.11,bottom:anchor.y-h*.50});
-        else typing.push({seat:seat.name,left:center-w*.064,top:anchor.y-h*.67,right:center+w*.064,bottom:anchor.y-h*.59});
-        const taps=bigTaps ? [0,.085,-.064,.045] : [0,.007,-.005,.004];
-        const shift=taps[Math.floor(time/210+seat.x*7+220)%taps.length];
-        // Animate the hands over the keyboard while anchoring the desk and monitor.
-        surface.save();
-        surface.beginPath();
         if(bigTaps){
-          surface.moveTo(w*-.27,-h*.615);
-          surface.lineTo(w*-.05,-h*.615);
-          surface.lineTo(w*-.05,-h*.50);
-          surface.lineTo(w*-.27,-h*.50);
+          const center=anchor.x+(x>0?1:-1)*w*.085;
+          typing.push({seat:seat.name,left:center-w*.145,top:anchor.y-h*.67,right:center+w*.145,bottom:anchor.y-h*.495});
+          const dyL=(.020+.018*Math.sin(time/233+seat.x*7+seat.z*3))*h;
+          const dyR=(.020+.018*Math.sin(time/317+seat.x*5-seat.z*2))*h;
+          for(const [px0,px1,dy] of [[-.23,-.045,dyL],[-.055,.06,dyR]]){
+            surface.save();
+            surface.beginPath();
+            surface.rect(w*px0,-h*.67,w*(px1-px0),h*.175);
+            surface.clip();
+            surface.drawImage(image,-w/2,-h+dy,w,h);
+            surface.restore();
+          }
         }else{
+          const center=anchor.x+(x>0?-1:1)*w*.0275;
+          typing.push({seat:seat.name,left:center-w*.064,top:anchor.y-h*.67,right:center+w*.064,bottom:anchor.y-h*.59});
+          const taps=[0,.007,-.005,.004];
+          const shift=taps[Math.floor(time/210+seat.x*7+220)%taps.length];
+          // Animate the hands over the keyboard while anchoring the desk and monitor.
+          surface.save();
+          surface.beginPath();
           surface.moveTo(w*-.025,-h*.64);
           surface.lineTo(w*.075,-h*.67);
           surface.lineTo(w*.09,-h*.61);
           surface.lineTo(w*-.035,-h*.59);
+          surface.closePath();
+          surface.clip();
+          surface.drawImage(image,-w/2+shift*w,-h-Math.abs(shift)*h*.56,w,h);
+          surface.restore();
         }
-        surface.closePath();
-        surface.clip();
-        surface.drawImage(image,-w/2+shift*w,-h-Math.abs(shift)*h*(bigTaps?1.1:.56),w,h);
-        surface.restore();
       }
       surface.filter="none";
       if(active && !away){
