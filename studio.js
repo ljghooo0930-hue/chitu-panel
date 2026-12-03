@@ -102,6 +102,15 @@
   let positionKey="";
   const delivered=new Set(), deliveries=[], knownAssignments=new Map();
   const seenJobs=new Set(), roleMoves=new Map(), dutyQueue=new Map();
+  // 1578 场面调度骨架（施工图 1506 柱 2）：场面中新派遣先扣下，场面全部结束按原顺序补放；
+  // 场面结束时，场面里离座的人（actor.sceneHome 有值）沿现成 roleRoute 回位。具体场面动画另线办。
+  const sceneDirector=window.courtSceneDirector?.createSceneDirector() || null;
+  if(sceneDirector){
+    sceneDirector.on("release",item=>sendDuty(item.actor,item.target,item.kind,item.urgent));
+    sceneDirector.on("exit",()=>{for(const actor of actors)if(actor.sceneHome){const home=actor.sceneHome;actor.sceneHome=null;sendDuty(actor,home,"officer",true);}});
+    setInterval(()=>sceneDirector.tick(),500);
+    window.courtScene=sceneDirector;
+  }
   let cuesReady=false, pilgrimBusy=false, lastFinished=-Infinity, taskFocus=null, lastNotice=-Infinity, lastMinisterRound=-Infinity;
   const dutyAssets={
     minister:asset("court-duty-minister"),discipline:asset("court-duty-discipline"),
@@ -112,6 +121,7 @@
   const isSalvageTask=value=>typeof value==="string" && /^(?:【)?打捞队(?:】|[ ·：:\s-]|$)/.test(value);
   function sendDuty(actor,target,kind="officer",urgent=false){
     if(!actor || !target)return;
+    if(sceneDirector && !sceneDirector.gate({actor,target,kind,urgent}))return;
     if(roleMoves.has(actor.name)){
       if(urgent){
         const jobs=dutyQueue.get(actor.name) || [];
