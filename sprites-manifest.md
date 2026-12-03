@@ -29,3 +29,9 @@
 | court-rest-tea.webp | 全体休息 | 喝茶 | 164 × 376 | 可见高 368 px，底边距 4 px |
 | court-rest-wrists.webp | 全体休息 | 甩手 | 154 × 375 | 可见高 367 px，底边距 4 px |
 | court-rest-yawn.webp | 全体休息 | 打哈欠 | 143 × 370 | 可见高 362 px，底边距 4 px |
+| court-salute-bow-ready.webp | 上朝行礼与皇帝回话 | 作揖预备 | 140 × 376 | 可见高 368 px，底边距 4 px |
+| court-salute-bow.webp | 上朝行礼与皇帝回话 | 作揖 | 148 × 323 | 可见高 315 px，底边距 4 px |
+| court-salute-bow-rise.webp | 上朝行礼与皇帝回话 | 作揖起身 | 142 × 353 | 可见高 345 px，底边距 4 px |
+| court-salute-kowtow-lower.webp | 上朝行礼与皇帝回话 | 跪拜降身 | 169 × 283 | 可见高 275 px，底边距 4 px |
+| court-salute-kowtow.webp | 上朝行礼与皇帝回话 | 叩首 | 218 × 153 | 可见高 145 px，底边距 4 px |
+| court-salute-kowtow-rise.webp | 上朝行礼与皇帝回话 | 跪姿抬身 | 165 × 267 | 可见高 259 px，底边距 4 px |
