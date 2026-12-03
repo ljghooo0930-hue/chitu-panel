@@ -23,3 +23,9 @@
 **中文**。同一个明代清官海瑞，清瘦端正，深青官袍、黑翼乌纱、布鞋，坐封驳案读卷。依次生成双手捧打开的卷宗专注阅读、左手压卷右手朱笔落一批、放笔后双手把卷宗推回案前沿。三帧椅凳、案沿及两鞋落点固定，保留座面和双鞋。 每个关键帧为单人写实真人摄影全身图，从头顶到鞋底完整，略俯视前侧四分之三视角，同一角色同一镜头和比例，固定地线，柔和漫射光，真实皮肤和自然布纹。透明底，留拆格边距，禁止文字、水印和投影。
 
 **English.** The same lean and dignified Ming magistrate Hai Rui in a deep blue official robe, black winged hat and cloth shoes, seated at a review desk. Show reading an open dossier in both hands, holding the dossier down with the left hand and making one vermilion brush annotation, then setting the brush down and sliding the dossier forward with both hands. Keep the stool, desk edge and both foot contacts anchored. Show both shoes. Produce isolated photoreal full-body sprites, head through soles visible, slightly elevated front three-quarter view. Preserve the camera, scale and floor baseline within each sequence. Use soft diffuse light, natural skin and fabric detail, true transparent background and generous gutters. No text, watermarks or cast shadows.
+
+## 跑腿
+
+**中文**。成年小太监式驿卒，身形轻捷，淡赭短袍、束带、黑帽布靴，怀抱朱封信。依次生成左脚向前跑、右脚向前跑、站稳双手将封信递到虚拟桌边、空手往反方向跑回。步态有支撑脚、对侧摆臂、袍摆轻扬，递信时封口朝上。 每个关键帧为单人写实真人摄影全身图，从头顶到鞋底完整，略俯视前侧四分之三视角，同一角色同一镜头和比例，固定地线，柔和漫射光，真实皮肤和自然布纹。透明底，留拆格边距，禁止文字、水印和投影。
+
+**English.** An adult imperial courier costumed like a junior palace attendant, in a short muted ochre robe, belt, black cap and cloth boots, carrying a red-sealed letter. Show two opposed run keys, then planted feet and both hands extending the sealed letter toward a virtual desk edge, then a run back in the opposite direction with empty hands. Show the stance leg, contralateral arm swing and a light robe swing. The seal faces up at handoff. Produce isolated photoreal full-body sprites, head through soles visible, slightly elevated front three-quarter view. Preserve the camera, scale and floor baseline within each sequence. Use soft diffuse light, natural skin and fabric detail, true transparent background and generous gutters. No text, watermarks or cast shadows.
