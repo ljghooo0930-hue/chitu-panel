@@ -5,7 +5,7 @@
   cursor       状态变更最大序号（页面按它去重；首次加载只记游标不补放）
   issueCursor  登记表最大号（issue/claim 事件不在状态变更里，页面去重用 key）
   recent       最近 30 分钟事件 [{key, seq, no, kind, seat, at, title}]
-  pile         {席位: {count, oldestAt}}，未认领、指名给该席的信
+  pile         {席位: {count, oldestAt}}，未认领、指名给该席的信（宰相桌只算要宰相办的原件，见 needs_claim_by_report_seat）
   urgent       [{no, seat, at}]，30 分钟内新发号、重要且紧急、还没认领
 
 kind：
@@ -56,23 +56,46 @@ def parse_recipient(text, known):
     return name if name in known else None
 
 
+def head_lines(inbox, filename, cache):
+    """信正文前 40 行（缓存）；读不到返回 []。"""
+    if filename not in cache:
+        try:
+            with open(os.path.join(inbox, filename), encoding="utf-8") as fh:
+                cache[filename] = [line for _, line in zip(range(40), fh)]
+        except OSError:
+            cache[filename] = []
+    return cache[filename]
+
+
 def recipient_of(inbox, filename, known, cache):
-    if filename in cache:
-        return cache[filename]
-    seat = None
-    try:
-        with open(os.path.join(inbox, filename), encoding="utf-8") as fh:
-            for i, line in enumerate(fh):
-                if i >= 40:
-                    break
-                m = RECIPIENT.match(line)
-                if m:
-                    seat = parse_recipient(m.group(1), known)
-                    break
-    except OSError:
-        seat = None
-    cache[filename] = seat
-    return seat
+    for line in head_lines(inbox, filename, cache):
+        m = RECIPIENT.match(line)
+        if m:
+            return parse_recipient(m.group(1), known)
+    return None
+
+
+# 1581 第一段（老板定，照纪委建议）：只对收件席位「宰相」——回复/汇报件不算堆，明确要宰相办的原件才算。
+REPORT_SEAT = "宰相"
+REPORT_MARK = re.compile(r"回执|审结|审冻|裁定|裁\d{3,}|冻结件|复述|判分|判定|判卷|核对|收讫|开工报|总回执|里程碑|已收照办|落锤"
+                         r"|(?:^|[-·\s#：:])(?:收|回)\d{3,}")
+ACTION_MARK = re.compile(r"请|令|派单|施工单|任务书|核查单|催办|认领|待办")
+
+
+def head_text(lines):
+    """正文开头：去掉空行后的前 5 行。"""
+    return "\n".join([l.strip() for l in lines if l.strip()][:5])
+
+
+def needs_claim_by_report_seat(row, lines):
+    """宰相桌：回字段非空、或标题/正文开头带回复汇报标记 → 无须认领（False）；
+    没有这些标记、且标题/正文开头明确要求办理的原件 → 计入（True）；两样都没有的也不计入。"""
+    if row["回"] is not None:
+        return False
+    head = head_text(lines)
+    if REPORT_MARK.search(row["标题"] or "") or REPORT_MARK.search(head):
+        return False
+    return bool(ACTION_MARK.search(row["标题"] or "") or ACTION_MARK.search(head))
 
 
 def is_receipt(row):
@@ -125,7 +148,8 @@ def compute(db_path, inbox, now=None):
         if r["状态"] != "已发号" or is_receipt(r):
             continue
         seat = recipient_of(inbox, r["文件名"], known, cache)
-        if seat:
+        piles = bool(seat) and (seat != REPORT_SEAT or needs_claim_by_report_seat(r, head_lines(inbox, r["文件名"], cache)))
+        if piles:
             p = pile.setdefault(seat, {"count": 0, "oldestAt": r["发号时刻"]})
             p["count"] += 1
             p["oldestAt"] = min(p["oldestAt"], r["发号时刻"])

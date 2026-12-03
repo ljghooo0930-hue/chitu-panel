@@ -110,8 +110,22 @@ class RegistryEventsTest(unittest.TestCase):
         self.assertEqual(ev["pile"], {})
 
     def test_recipient_before_cc_only(self):
-        self.f.letter(14, "甲", "2026-12-04 04:50:00", "宰相；抄 work4")
+        self.f.letter(14, "令-甲", "2026-12-04 04:50:00", "宰相；抄 work4")  # 1581：宰相桌只算行动件，标题带「令」
         self.assertEqual(self.f.run()["pile"], {"宰相": {"count": 1, "oldestAt": "2026-12-04 04:50:00"}})
+
+    def test_zaixiang_pile_counts_only_action_originals(self):
+        # 1581 第一段：宰相桌混入无回字段的汇报件，只数要宰相办的原件，oldestAt 也只取原件。
+        self.f.letter(30, "里程碑1-D1零花费完工已推", "2026-12-03 01:00:00", "宰相")        # 无回字段汇报件（最老）
+        self.f.letter(31, "核对回执-储备活6-只核不改", "2026-12-03 02:00:00", "宰相")      # 无回字段汇报件
+        self.f.letter(32, "开工报-续跑全量回归", "2026-12-03 02:30:00", "宰相")            # 无回字段汇报件
+        self.f.letter(33, "判卷结论", "2026-12-03 02:40:00", "宰相", reply=1)              # 有回字段
+        self.f.letter(34, "请宰相裁-合入三处语义冲突", "2026-12-03 05:00:00", "宰相")      # 需认领原件
+        self.f.letter(35, "令-某线开工", "2026-12-03 06:00:00", "宰相")                    # 需认领原件
+        self.f.letter(36, "说明一件事", "2026-12-03 00:30:00", "宰相")                    # 无回复标记也无行动标记：不算
+        self.f.letter(37, "里程碑2-已推", "2026-12-03 03:00:00", "work4")                 # 其他席位口径不变：照算
+        pile = self.f.run()["pile"]
+        self.assertEqual(pile["宰相"], {"count": 2, "oldestAt": "2026-12-03 05:00:00"})
+        self.assertEqual(pile["work4"], {"count": 1, "oldestAt": "2026-12-03 03:00:00"})
 
     def test_urgent_only_new_unclaimed_urgent(self):
         self.f.letter(15, "急", "2026-12-04 04:55:00", "work4", quad="重要且紧急")
