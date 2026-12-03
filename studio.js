@@ -571,6 +571,7 @@
     const point=window.courtProjectGround(projection,pose.x,pose.z);
     const h=point.scale*(style.stature || profiles.officer)*room.standingProjection*depthScale(pose.z);
     const frameWidth=image.naturalWidth/count;
+    const groundPadding=h*(style.groundPadding || 0)/image.naturalHeight;
     const w=h*frameWidth/image.naturalHeight;
     obstacles.push(spriteBox(point.x,point.y,w,h));
     atDepth(pose.z,()=>{
@@ -582,7 +583,7 @@
       surface.fill();
       if(style.sway)surface.rotate(style.sway);
       if(style.mirror || pose.direction==="left")surface.scale(-1,1);
-      surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h,w,h);
+      surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h+groundPadding,w,h);
       surface.restore();
     });
     return {point,height:h,width:w};
@@ -626,7 +627,7 @@
     const h=point.scale*stature*room.standingProjection*depthScale(feet.z);
     const w=h*(image?.naturalWidth ? image.naturalWidth/frames/image.naturalHeight : .53);
     if(collect){
-      const drawn=roleSprite(surface,image,feet,{stature,frames,frame,mirror:Boolean(handoff && !pose.walking && pose.direction==="right")});
+      const drawn=roleSprite(surface,image,feet,{stature,frames,frame,groundPadding:actor===chief?4:0,mirror:Boolean(handoff && !pose.walking && pose.direction==="right")});
       if(drawn){
         const meters=profiles[actor.profile] || profiles.officer;
         drawRoleName(actor.label,drawn.point,drawn.height,surface,{meters,depthZ:feet.z,standing:personHeight(meters,feet.z)});
@@ -971,7 +972,8 @@
     patrolMotion.set(active.length,[...visibleGroups()],stops);
   }
 
-  // 模特队后续页面接口约定（控制入口由老板权限层提供）。
+  // 模特队后续页面接口约定：setModelTeamEnabled(enabled)，调用入口由老板权限层提供。
+  // 页面接收开关状态及工位 { id, tone, started }，权限判定和派发由后续联动实现。
   // 开启时只按正在干活的工位一对一分配，睡觉和等信不派。
   // 超过十人按开工先后排队，有空位时队首补位。服务持续到当件活结束，随后起身回队。
   // 老板关闭时全体立即起身回位，清队列，不再补位。
@@ -1111,7 +1113,7 @@
     }
     drawDelivery(traffic);
     patrolHit=drawPatrol(traffic,patrolFrame);
-    for(const group of activeGroups) groupDeck(group,traffic);
+    for(const group of activeGroups) groupDeck(group,labels);
     depthLayers.sort((a,b)=>a.z-b.z).forEach(layer=>layer.paint());
     paintCourtLight();
     if(patrolHit)placeHit(patrolHit);

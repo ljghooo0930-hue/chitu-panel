@@ -1,16 +1,10 @@
 # 赤兔面板动作帧清单
 
 可见边界按 alpha ≥ 24 测量。站姿以仓库现行校准图集的 368 px 可见高度、4 px 底边距为参照。
-
 | 文件 | 人物 | 动作 | 尺寸 | 自检 |
 | --- | --- | --- | --- | --- |
 | court-chief-idle.webp | 幕僚长 | 持册站立待命 | 144 × 376 | 可见高 368 px，鞋底余 4 px |
 | court-chief-turn-page.webp | 幕僚长 | 站立翻册 | 156 × 376 | 可见高 368 px，鞋底余 4 px |
-| court-sweeper-idle.webp | 清道夫 | 待命 | 189 × 290 | 可见高 282 px，底边距 4 px |
-| court-sweeper-walk.webp | 清道夫 | 驼背赶往工位 | 207 × 281 | 可见高 273 px，底边距 4 px |
-| court-sweeper-extract.webp | 清道夫 | 电脑抽出黑团 | 263 × 271 | 可见高 263 px，底边距 4 px |
-| court-sweeper-bag.webp | 清道夫 | 装袋 | 199 × 272 | 可见高 264 px，底边距 4 px |
-| court-sweeper-return.webp | 清道夫 | 背袋走回 | 219 × 281 | 可见高 273 px，底边距 4 px |
 | court-sweeper-idle.webp | 清道夫 | 待命 | 189 × 290 | 可见高 282 px，底边距 4 px |
 | court-sweeper-walk.webp | 清道夫 | 驼背赶往工位 | 207 × 281 | 可见高 273 px，底边距 4 px |
 | court-sweeper-extract.webp | 清道夫 | 电脑抽出黑团 | 263 × 271 | 可见高 263 px，底边距 4 px |
@@ -55,3 +49,4 @@
 | court-model-qipao-return.webp | 红旗袍模特 | 走回队伍 | 179 × 368 | 可见高 360 px，底边距 4 px |
 | court-worker-base.webp | 工位人员 | 打字预备 | 171 × 275 | 可见高 267 px，底边距 4 px |
 | court-worker-startle.webp | 工位人员 | 轻微肩抖 | 168 × 275 | 可见高 267 px，底边距 4 px |
+| court-chief-inhale.webp | 幕僚长 | 待命轻吸气 | 145 × 376 | 可见高 368 px，鞋底余 4 px |
