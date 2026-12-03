@@ -16,3 +16,6 @@
 | court-sweeper-extract.webp | 清道夫 | 电脑抽出黑团 | 263 × 271 | 可见高 263 px，底边距 4 px |
 | court-sweeper-bag.webp | 清道夫 | 装袋 | 199 × 272 | 可见高 264 px，底边距 4 px |
 | court-sweeper-return.webp | 清道夫 | 背袋走回 | 219 × 281 | 可见高 273 px，底边距 4 px |
+| court-hairui-read.webp | 海瑞 | 看卷待命 | 173 × 269 | 可见高 261 px，底边距 4 px |
+| court-hairui-mark.webp | 海瑞 | 朱笔一批 | 180 × 267 | 可见高 259 px，底边距 4 px |
+| court-hairui-return-dossier.webp | 海瑞 | 推回卷宗 | 182 × 267 | 可见高 259 px，底边距 4 px |
