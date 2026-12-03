@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-04 05:31:33",
- "generatedEpoch": 1796333493,
+ "generatedAt": "2026-12-04 05:36:34",
+ "generatedEpoch": 1796333794,
  "probeError": null,
  "seats": [
   {
@@ -10,8 +10,8 @@
    "task": "老板 20:46 改令——新开 work-laoban 作老板专用，20:39 曾定",
    "plain": "改令——新开 work-laoban 作老板专用，20:39 曾定",
    "queue": [],
-   "lastActive": "2026-12-04 05:29:19",
-   "lastActiveEpoch": 1796333359
+   "lastActive": "2026-12-04 05:36:38",
+   "lastActiveEpoch": 1796333798
   },
   {
    "name": "work-new",
@@ -36,14 +36,10 @@
   {
    "name": "work4",
    "group": "东京 · 亲爹线",
-   "status": "在干",
-   "task": "1207 565 小重考开跑令；1199 锦囊复考卷一；1243 同卷天花板跑令；甲",
-   "plain": "在给导师重新考试",
-   "queue": [
-    "在给锦囊导师重新考试",
-    "同卷天花板跑令",
-    "甲"
-   ],
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
    "lastActive": "2026-12-04 05:30:27",
    "lastActiveEpoch": 1796333427
   },
@@ -70,9 +66,9 @@
   {
    "name": "专席（work-temp-ruling）",
    "group": "东京 · 亲爹线",
-   "status": "在干",
-   "task": "老板 20:46 改令——新开 work-laoban 作老板专用，20:39 曾定",
-   "plain": "改令——新开 work-laoban 作老板专用，20:39 曾定",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
    "lastActive": "2026-12-04 05:30:17",
    "lastActiveEpoch": 1796333417
@@ -80,12 +76,12 @@
   {
    "name": "CO（小老婆）",
    "group": "老板电脑",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "panel-sprites-fix2",
+   "plain": "panel-sprites-fix2",
    "queue": [],
-   "lastActive": "2026-12-04 05:03:12",
-   "lastActiveEpoch": 1796331792
+   "lastActive": "2026-12-04 05:31:01",
+   "lastActiveEpoch": 1796333461
   },
   {
    "name": "WO（WorkBuddy）",
@@ -188,31 +184,13 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "75acab512ce362d8c8ba70df241d8a60dbc65052cfd1f1dd16731350b2e2ed36",
+ "seatsHash": "08ddc495a397a472cf26ccb9a1d853875270f3a8e800840343a42ee3ba3dc150",
  "events": {
-  "generatedAt": "2026-12-04 05:31:45",
+  "generatedAt": "2026-12-04 05:36:49",
   "windowMinutes": 30,
   "cursor": 211,
   "issueCursor": 1595,
   "recent": [
-   {
-    "key": "issue:1584",
-    "seq": null,
-    "no": 1584,
-    "kind": "issue",
-    "seat": "work4",
-    "at": "2026-12-04 05:03:52",
-    "title": "知会-1567催办信是面板催办键验收测试点击-非老板真催办-勿按催办处理"
-   },
-   {
-    "key": "issue:1585",
-    "seq": null,
-    "no": 1585,
-    "kind": "issue",
-    "seat": "主聊天",
-    "at": "2026-12-04 05:05:10",
-    "title": "总回执-1571最终尖a779be48f全量回归-新增失败2不过线-scope-guard与education守护哈希因避坑合入d5dcacb44改risk设定未同步-另新文件agent-triage同因败2-已二分定位"
-   },
    {
     "key": "claim:1565",
     "seq": null,
@@ -437,6 +415,15 @@
     "seat": "宰相",
     "at": "2026-12-04 05:30:16",
     "title": "回执-回1588-1201与1303与1310与1318逐封亲核无待办-认领关账1590至1593并翻完成-读回四样齐-1274没碰-零花费"
+   },
+   {
+    "key": "claim:1080",
+    "seq": null,
+    "no": 1080,
+    "kind": "claim",
+    "seat": "work",
+    "at": "2026-12-04 05:36:09",
+    "title": "意见-回1076-考试最低预算-565先零花费诊断东京新码7段97对145比WB第一遍123掉26多为没记拒收逐字出处422条-诊断后补7段加二遍3段约49元-导师不再考记性总盘约60到70元-十条不重复考"
    }
   ],
   "pile": {
@@ -485,13 +472,7 @@
     "oldestAt": "2026-12-04 05:03:52"
    }
   },
-  "urgent": [
-   {
-    "no": 1585,
-    "seat": "主聊天",
-    "at": "2026-12-04 05:05:10"
-   }
-  ]
+  "urgent": []
  },
- "eventsHash": "bed3ef32aabba1de0618c06c92d67067a0a206375170fd786a915df2431d5cde"
+ "eventsHash": "e59a7611fc661909e562e721db44cdfbc3d88678e5a5d9a050bfe3cc53ee4ef4"
 }
