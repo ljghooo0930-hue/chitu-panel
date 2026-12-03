@@ -14,7 +14,6 @@
   const seatName=tip.querySelector("[data-seat-name]");
   const seatState=tip.querySelector("[data-seat-status]");
   const seatJob=tip.querySelector("[data-seat-job]");
-  const seatQueue=tip.querySelector("[data-seat-queue]");
   const seatDress=tip.querySelector("[data-seat-dress]");
   const seatTeam=tip.querySelector("[data-seat-team]");
   const seatRef=tip.querySelector("[data-seat-ref]");
@@ -63,29 +62,13 @@
   const seats=window.courtZones.courtSeats(registeredGroups,floorX);
   const groups=[...new Set(seats.map(seat=>seat.group))];
   const officerPosts=window.courtOfficerPosts;
-  // 2026-12-03 布局改版（老板 18:16 令）：取经团队搬到打捞队左侧（原左下位置让给张小龙团队）。
-  const journey={title:"取经团队",x:-11.9,z:-2.6,width:5.6,depth:3.4,rows:[4]};
+  const journey={title:"取经团队",x:-16*floorX,z:7.2,width:8.2,depth:4.4,rows:[4]};
   const pilgrims=[
-    {image:asset("court-journey-tang-photo"),x:-11.55,z:-3.35},
-    {image:asset("court-journey-zhu-photo"),x:-11.15,z:-1.85,seated:true},
-    {image:asset("court-journey-sha-photo"),x:-12.75,z:-2.6},
-    {image:asset("court-journey-sun-photo"),x:-10.15,z:-2.5,mirror:true}
+    {image:asset("court-journey-tang-photo"),x:-15.43*floorX,z:5.77},
+    {image:asset("court-journey-zhu-photo"),x:-15.07*floorX,z:7.48,seated:true},
+    {image:asset("court-journey-sha-photo"),x:-16.95*floorX,z:6.52},
+    {image:asset("court-journey-sun-photo"),x:-13.84*floorX,z:6.42,mirror:true}
   ];
-  // 张小龙团队（2026-12-03 老板 18:16 令）：8 个 WorkBuddy 席位摆在左下空地（原取经团队的位置）。
-  // 2026-12-03 晚老板亲点修正：上一版拿站姿人物混编——前排误用了取经团队的值班取经人图，
-  // 且没桌没屏、跟工位不一致。本版改成跟其他席位一模一样的工位：伪工位对象喂 drawFurniture，
-  // 用通用工位合成图 court-desk-photo（在干 0–2／休息 3–5，按 deskVariation 轮），桌、屏、打字、
-  // 光束、空闲压暗全走现成画法。状态吃 live.json 的 wb1..wb8（live-gen 产出）。
-  // 取经专属素材排除名单（WB 永不许用）：court-duty-pilgrim-0..3 的 read/ready 共 8 张、
-  // court-journey-tang/zhu/sha/sun（含 -photo 与 zhu-seated）共 9 张、court-journey-gesture-0..3
-  // 的 -0/-1 共 8 张、court-pilgrim-walk/table/cushion 共 3 张；各队专占的 court-uniform-*（9 组
-  // dress 全已分配）、court-clerk-pose-*（史官/打捞队）同样不用——本版只用 court-desk-photo。
-  const wbStations=[
-    {x:-15.9,z:5.85},{x:-13.9,z:5.85},{x:-11.9,z:5.85},{x:-9.9,z:5.85},
-    {x:-15.9,z:7.9},{x:-13.9,z:7.9},{x:-11.9,z:7.9},{x:-9.9,z:7.9}
-  ].map((point,index)=>({name:"wb"+(index+1),...point,
-    group:{title:"张小龙团队",office:"张小龙团队",engine:"WorkBuddy",depth:6.1,deskVariation:index%3},
-    variant:index%3,tone:"idle",job:"",jobRaw:"",status:"",started:Infinity,progress:-1,progressText:""}));
   const actors=[
     {name:"宰相",label:"宰相",...officerPosts.minister,image:minister,profile:"minister",atStair:true},
     {name:"锦衣卫",label:"锦衣卫",x:3.7*floorX,z:-1.94,image:guard,profile:"guard"},
@@ -100,7 +83,7 @@
   const yorkieTrail=createYorkieTrail();
   // 区域表逐帧自查：浏览器里跑多久就查多久，计数挂在 window.chituZoneAudit（10 分钟实跑凭据从这里取）。
   const {deskBoxes,createZoneAudit}=window.courtZones;
-  const deskZones=deskBoxes([...seats,...wbStations],seat=>seat.group.depth<5?room.workstationNarrowM:room.workstationWideM);
+  const deskZones=deskBoxes(seats,seat=>seat.group.depth<5?room.workstationNarrowM:room.workstationWideM);
   const zoneAudit=createZoneAudit();
   window.chituZoneAudit=zoneAudit;
   let patrolFrame=patrolMotion.tick(0);
@@ -190,14 +173,6 @@
       seatState.dataset.tone=seat.tone;
       seatState.textContent=seat.status || seatLabels[seat.tone];
       seatJob.textContent=seat.job || (seat.tone==="idle"?"当前空闲":"暂无当前任务记录");
-      // 展示用 gen_live 的人话版（plain），内部原文挂在悬停 title 里，鼠标停上去能看全。
-      seatJob.title=seat.jobRaw && seat.jobRaw!==seat.job ? seat.jobRaw : "";
-      // 排队待办放次要行，逐条都是 gen_live 逐条洗过的人话（queue），不许拿原始标题拼串当主描述。
-      if(seatQueue){
-        const queue=seat.queuePlains || [];
-        seatQueue.hidden=!queue.length;
-        if(queue.length)seatQueue.textContent="还排着："+queue.join("、");
-      }
       if(seat===patrol) seatJob.textContent+=" · 巡查路线随在办台账更新";
       if(seat.group && seat.progressText)seatState.textContent+=" · "+seat.progressText;
       if(seat.group && Number.isFinite(seat.started) && seat.tone==="run")seatState.textContent+=" · 已干 "+(window.chituLive?.span(Date.now()-seat.started) || "");
@@ -275,7 +250,6 @@
       }
       deliveriesReady=true;
     }
-    applyLiveSeats();
     updatePatrol();
     workSource=detail.source;
     renderWorkList(workSource);
@@ -283,67 +257,6 @@
     else if(selected) select(selected);
     else requestDraw(true);
   });
-
-  // —— 朝堂席位真状态：改吃实时值班表 live.json（与值班表页同一份真数，每分钟更新），
-  // 不再只听派单台账那份槽位账（那份全报空闲）。live.json 席位名 → 朝堂工位名；
-  // work-new、WO 在现行朝堂里没有常设工位，不接（见回执映射表）。
-  const liveSeatMap=Object.freeze({work:"主会话","work3-new":"work3-new",work4:"work4","work4-new":"work4-new",work5:"work5","专席":"专席",CO:"CO#1",ZZ:"亲妈 1"});
-  let liveSeats=null, liveWorkingCount=null, wbSeats=null;
-  function applyLiveSeats(){
-    if(!liveSeats)return;
-    for(const [name,state] of liveSeats){
-      const seat=seats.find(item=>item.name===name);
-      if(!seat)continue;
-      seat.tone=state.tone;
-      seat.job=state.job;
-      seat.jobRaw=state.jobRaw;
-      seat.queuePlains=state.queue || [];
-      seat.status=state.status;
-      seat.started=Infinity;
-      seat.progress=-1;
-      seat.progressText="";
-    }
-  }
-  async function refreshLiveSeats(){
-    try{
-      const response=await fetch("./live.json",{cache:"no-store",signal:AbortSignal.timeout(8000)});
-      if(!response.ok)throw new Error("live.json");
-      const data=await response.json();
-      // 生成时间超过 10 分钟视为过期：不拿旧数顶替，保持台账口径。
-      if(!Number.isFinite(data.generatedEpoch) || Date.now()/1000-data.generatedEpoch>600)throw new Error("live.json stale");
-      const next=new Map();
-      const wbNext=new Map();
-      let working=0;
-      for(const row of data.seats || []){
-        // 张小龙团队席位（wb1..wb8）：单存一张表，画人物时照它定姿态与名牌。
-        if(/^wb[1-8]$/.test(String(row.name || ""))){
-          const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
-          wbNext.set(row.name,{tone,task:tone==="run"?(row.task || ""):"",
-            plain:tone==="run"?(row.plain || row.task || ""):""});
-          continue;
-        }
-        const name=liveSeatMap[String(row.name || "").split("（")[0]];
-        if(!name)continue;
-        // 东京探针出错时东京席位全是「未知」，那不是真状态，跳过不覆盖。
-        if(data.probeError && row.group==="东京 · 亲爹线")continue;
-        const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
-        if(tone==="run")working++;
-        next.set(name,{tone,job:tone==="run"?(row.plain || row.task || ""):"",
-          jobRaw:tone==="run"?(row.task || ""):"",status:row.status || "",
-          queue:tone==="run" && Array.isArray(row.queue)?row.queue.filter(Boolean):[]});
-      }
-      wbSeats=wbNext;
-      liveSeats=next;
-      liveWorkingCount=working;
-      applyLiveSeats();
-      updatePatrol();
-      renderWorkList(workSource);
-      if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+working;
-      if(selected)select(selected);else requestDraw(true);
-    }catch(error){/* live.json 读不到或过期：保持台账口径 */}
-    setTimeout(refreshLiveSeats,30000);
-  }
-  if(!screenMode)refreshLiveSeats();
 
   function rememberAssignment(job,seat){
     if(seat===undefined)return;
@@ -536,12 +449,8 @@
     }
     if(image?.naturalWidth) {
       surface.translate(anchor.x,anchor.y);
-      // 朝堂页：在干工位加轻微身体起伏（呼吸式浮动，约 ±0.011h），静帧截图也能看出在动；大屏页不加。
-      if(!screenMode && active && time && !away) surface.translate(0,Math.sin(time/430+seat.x*2.7+seat.z*1.3)*h*.011);
       if(x>0) surface.scale(-1,1);
       surface.filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][seat.variant];
-      // 朝堂页：空闲工位压暗，与在干的提亮＋打字＋光束一眼分开（大屏页不走这条）。
-      if(!screenMode && seat.tone==="idle")surface.filter=(surface.filter==="none"?"":surface.filter+" ")+"brightness(0.68) saturate(0.75)";
       surface.drawImage(image,-w/2,-h,w,h);
       if(active && !away && image===deskOn) {
         const sx=-w/2,sy=-h;
@@ -551,54 +460,27 @@
         }
       }
       if(active && time && !away && patrolFrame.chat?.id!==seat.name && (image===choice || image===deskOn)) {
-        // 第二轮复盘（纪委亲验第一轮不过后逐张量原图）：在用的三张朝服在干图（tang-purple/tang-green/
-        // ming-crane）全是同一侧身构图、根本没有正身图；双手与整块键盘的真位置在图面 x≈0.27–0.56、
-        // y≈0.33–0.50。第一轮窗（x 0.23–0.45、y 0.385–0.50）只罩住左手与左半键盘，右手整只在窗外，
-        // 且动作是整窗纹理横跳——手臂轮廓一动不动，全景尺度下肉眼按手臂比对等于零位移。
-        // 第二轮：朝堂页对朝服图改双手分区连续下压——左手窗 x[-0.23w,-0.045w]、右手窗 x[-0.055w,0.06w]，
-        // 同高 y[-0.67h,-0.495h]（即图面 x 0.27–0.56、y 0.33–0.505，双手＋键盘全罩住）；两手各以不同
-        // 周期（233ms/317ms）上下浮动（0.002h–0.038h），相位互不重合，任意两帧必有一只手位置不同。
-        // 大屏页与非朝服图（deskOn 兜底）保持旧窗旧幅度，行为不变。
-        const uniformPose=image===choice && Boolean(uniform?.naturalWidth);
-        const bigTaps=uniformPose && !screenMode;
-        if(bigTaps){
-          const center=anchor.x+(x>0?1:-1)*w*.085;
-          typing.push({seat:seat.name,left:center-w*.145,top:anchor.y-h*.67,right:center+w*.145,bottom:anchor.y-h*.495});
-          const dyL=(.020+.018*Math.sin(time/233+seat.x*7+seat.z*3))*h;
-          const dyR=(.020+.018*Math.sin(time/317+seat.x*5-seat.z*2))*h;
-          for(const [px0,px1,dy] of [[-.23,-.045,dyL],[-.055,.06,dyR]]){
-            surface.save();
-            surface.beginPath();
-            surface.rect(w*px0,-h*.67,w*(px1-px0),h*.175);
-            surface.clip();
-            surface.drawImage(image,-w/2,-h+dy,w,h);
-            surface.restore();
-          }
-        }else{
-          const center=anchor.x+(x>0?-1:1)*w*.0275;
-          typing.push({seat:seat.name,left:center-w*.064,top:anchor.y-h*.67,right:center+w*.064,bottom:anchor.y-h*.59});
-          const taps=[0,.007,-.005,.004];
-          const shift=taps[Math.floor(time/210+seat.x*7+220)%taps.length];
-          // Animate the hands over the keyboard while anchoring the desk and monitor.
-          surface.save();
-          surface.beginPath();
-          surface.moveTo(w*-.025,-h*.64);
-          surface.lineTo(w*.075,-h*.67);
-          surface.lineTo(w*.09,-h*.61);
-          surface.lineTo(w*-.035,-h*.59);
-          surface.closePath();
-          surface.clip();
-          surface.drawImage(image,-w/2+shift*w,-h-Math.abs(shift)*h*.56,w,h);
-          surface.restore();
-        }
+        const center=anchor.x+(x>0?-1:1)*w*.0275;
+        typing.push({seat:seat.name,left:center-w*.064,top:anchor.y-h*.67,right:center+w*.064,bottom:anchor.y-h*.59});
+        const taps=[0,.007,-.005,.004];
+        const shift=taps[Math.floor(time/210+seat.x*7+220)%taps.length];
+        // Animate the hands over the keyboard while anchoring the desk and monitor.
+        surface.save();
+        surface.beginPath();
+        surface.moveTo(w*-.025,-h*.64);
+        surface.lineTo(w*.075,-h*.67);
+        surface.lineTo(w*.09,-h*.61);
+        surface.lineTo(w*-.035,-h*.59);
+        surface.closePath();
+        surface.clip();
+        surface.drawImage(image,-w/2+shift*w,-h-Math.abs(shift)*h*.56,w,h);
+        surface.restore();
       }
       surface.filter="none";
       if(active && !away){
-        // 朝堂页：光束呼吸闪烁（透明度 0.24↔0.50，周期约 3.3s），静帧截图也能分辨；大屏页保持原静态光束（0.37）。
-        const glowA=!screenMode && time ? .37+.13*Math.sin(time/520+seat.x*3.1+seat.z) : .37;
         const beam=surface.createRadialGradient(-w*.12,-h*.56,0,-w*.12,-h*.56,w*.38);
-        beam.addColorStop(0,"rgba(175,255,242,"+glowA.toFixed(3)+")");
-        beam.addColorStop(1,"rgba(175,255,242,0)");
+        beam.addColorStop(0,"#affff25e");
+        beam.addColorStop(1,"#affff200");
         surface.fillStyle=beam;
         surface.fillRect(-w*.50,-h*.82,w*.82,h*.50);
       }
@@ -741,29 +623,6 @@
     return {busy:pilgrimBusy,motion:move?.phase || (pilgrimBusy?"研讨":"待命"),gestures};
   }
 
-  // 张小龙团队：跟其他席位一模一样的工位（桌＋人＋亮屏），画法直接走 drawFurniture——
-  // 在干＝在干合成图＋打字＋光束＋名牌（写人话版任务名），空闲＝休息合成图＋朝堂页压暗、不挂名牌。
-  function drawWBTeam(surface,time){
-    const first=wbStations[0];
-    const font=nameFont("team",personHeight(profiles.officer,first.z));
-    const anchor=projection(first.x,first.z);
-    const left=projection(first.x-1.05,first.z).x;
-    const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
-    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["张小龙团队","WorkBuddy · 8 席"],left,bottom,font));
-    for(const station of wbStations){
-      const state=wbSeats?.get(station.name) || {tone:"idle",task:"",plain:""};
-      station.tone=state.tone;
-      station.job=state.plain || "";
-      atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
-      if(state.tone==="run"){
-        // 工位名牌跟工位席同一落点：钉在桌前正下方固定距离（0.13 米）。
-        const point=projection(station.x,station.z+.64);
-        queueSeatName(state.plain || state.task || "WorkBuddy",point.x,point.y+point.scale*.13,
-          personHeight(profiles.officer,station.z),station.z+.64);
-      }
-    }
-  }
-
   function drawTrackedName(surface,{text,...guard}){
     queueName(text,{x:guard.x,footY:guard.y,height:guard.height,meters:guard.meters || 1.72,depthZ:guard.z ?? 0});
   }
@@ -881,6 +740,8 @@
   }
 
   function drawAttendants() {
+    // 2026-12-04 老板令：两位侍女先摘除（回退画法同步停画），待新图替换后再恢复。
+    return;
     for(const {x,z,image} of attendants) {
       if(!image.naturalWidth)continue;
       const point=projection(x,z);
@@ -1038,7 +899,7 @@
   function updatePatrol() {
     const active=seats.filter(seat=>seat.tone==="run");
     const stops=[
-      {id:"pilgrims",kind:"pilgrim",label:journey.title,side:-1,inner:false,x:-9.55,z:-1.55,facing:"left"},
+      {id:"pilgrims",kind:"pilgrim",label:journey.title,side:-1,inner:false,x:-10.0,z:6.64,facing:"left"},
       {id:"historian",kind:"historian",label:"史官",side:-1,inner:true,x:actors[4].x,z:-2.12,facing:"back"},
       ...active.filter(seat=>isWorking(seat) && seat.z+1.32<=patrolFrontLimit-.12).map(seat=>({
         id:seat.name,kind:"worker",label:displayName(seat),side:Math.sign(seat.group.x),
@@ -1138,7 +999,6 @@
       roles.push({name:actor.name,mode:h.mode,x:h.x,y:h.y,height:h.height/.55});
     }
     const pilgrimsState=drawJourney(traffic,moving?timestamp:0);
-    drawWBTeam(traffic,moving?timestamp:0);
     const yorkie=yorkieTrail.tick(patrolFrame.lead,patrolFrame.visible);
     if(yorkie){
       drawYorkie(yorkie,traffic,moving?timestamp:0);
@@ -1190,11 +1050,10 @@
       return {left:box.left-pane.left-8,top:box.top-pane.top-8,right:box.right-pane.left+8,bottom:box.bottom-pane.top+8};
     });
     const avoid=[...plaques,...teamTags];
-    // 任务卡只许贴着人物放（右、左、下、上四个锚点位里挑重叠最少的），不许再退到屏幕角落：
-    // 旧版带两个角落兜底位（左下、右下），避让排序时它们重叠最少、总能赢，卡就跑到左下角去了（2026-12-03 老板报）。
     const candidates=[
       [hit.x+hit.width+10,hit.y-h/2],[hit.x-hit.width-w-10,hit.y-h/2],
-      [hit.x-w/2,hit.y+hit.height+10],[hit.x-w/2,hit.y-hit.height-h-10]
+      [hit.x-w/2,hit.y+hit.height+10],[hit.x-w/2,hit.y-hit.height-h-10],
+      [9,size.height-h-16],[size.width-w-12,size.height-h-65]
     ].map(([a,b])=>[clamp(a,8,size.width-w-8),clamp(b,8,size.height-h-8)]);
     const overlap=([x,y])=>avoid.reduce((sum,r)=>sum+
       Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*
@@ -1314,8 +1173,6 @@
   let lastDone=null;
   window.chituLive?.subscribe(model=>{
     const {lines,strip}=tabletText(model);
-    // 朝堂牌匾的「在干」只认 live.json 的真数（卡住、今天干成照旧走台账模型）。
-    if(!screenMode && liveWorkingCount!==null)lines[0]="在干 "+liveWorkingCount;
     if(tabletLines)tabletLines.replaceChildren(...lines.map(text=>{const span=document.createElement("span");span.textContent=text;return span;}));
     const stripText=document.querySelector("[data-strip-text]");
     if(stripText)stripText.textContent=strip;
