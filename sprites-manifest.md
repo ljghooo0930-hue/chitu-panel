@@ -47,3 +47,11 @@
 | court-rest-tea-recover.webp | 全体休息 | 喝茶 · 回落 | 152 × 376 | 可见高 368 px，底边距 4 px |
 | court-rest-wrists-recover.webp | 全体休息 | 甩手 · 回落 | 160 × 375 | 可见高 367 px，底边距 4 px |
 | court-rest-yawn-recover.webp | 全体休息 | 打哈欠 · 回落 | 152 × 370 | 可见高 362 px，底边距 4 px |
+| court-model-qipao-leave-line.webp | 红旗袍模特 | 离队 | 162 × 368 | 可见高 360 px，底边距 4 px |
+| court-model-qipao-approach.webp | 红旗袍模特 | 到桌前 | 114 × 364 | 可见高 356 px，底边距 4 px |
+| court-model-qipao-kneel.webp | 红旗袍模特 | 桌旁跪下 | 164 × 266 | 可见高 258 px，底边距 4 px |
+| court-model-qipao-crawl.webp | 红旗袍模特 | 桌下整理线缆 | 267 × 179 | 可见高 171 px，底边距 4 px |
+| court-model-qipao-rise.webp | 红旗袍模特 | 撑膝起身 | 156 × 282 | 可见高 274 px，底边距 4 px |
+| court-model-qipao-return.webp | 红旗袍模特 | 走回队伍 | 179 × 368 | 可见高 360 px，底边距 4 px |
+| court-worker-base.webp | 工位人员 | 打字预备 | 171 × 275 | 可见高 267 px，底边距 4 px |
+| court-worker-startle.webp | 工位人员 | 轻微肩抖 | 168 × 275 | 可见高 267 px，底边距 4 px |
