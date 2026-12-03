@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-04 07:46:50",
- "generatedEpoch": 1796341610,
+ "generatedAt": "2026-12-04 07:52:04",
+ "generatedEpoch": 1796341924,
  "probeError": null,
  "seats": [
   {
@@ -56,12 +56,15 @@
   {
    "name": "work5",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-04 06:49:58",
-   "lastActiveEpoch": 1796338198
+   "status": "在干",
+   "task": "749 合入中；1211 Graphiti 离线小试；1227 小试结案删试验环境；",
+   "plain": "合入中",
+   "queue": [
+    "Graphiti 离线小试",
+    "小试结案删试验环境"
+   ],
+   "lastActive": "2026-12-04 07:49:58",
+   "lastActiveEpoch": 1796341798
   },
   {
    "name": "专席（work-temp-ruling）",
@@ -77,41 +80,41 @@
    "name": "CO（小老婆）",
    "group": "老板电脑",
    "status": "在干",
-   "task": "1616-查日志三样-zz-20261204-v2",
-   "plain": "查日志三样-zz-20261204-v2",
+   "task": "panel-sprites-batch",
+   "plain": "panel-sprites-batch",
    "queue": [],
-   "lastActive": "2026-12-04 07:39:52",
-   "lastActiveEpoch": 1796341192
+   "lastActive": "2026-12-04 07:34:53",
+   "lastActiveEpoch": 1796340893
   },
   {
    "name": "WO（WorkBuddy）",
    "group": "老板电脑",
    "status": "在干",
-   "task": "ixgate-open-275-001",
+   "task": "ixgate-open-275-002",
    "plain": "ixgate-open",
    "queue": [],
-   "lastActive": "2026-12-04 07:25:38",
-   "lastActiveEpoch": 1796340338
+   "lastActive": "2026-12-04 07:45:25",
+   "lastActiveEpoch": 1796341525
   },
   {
    "name": "wb1",
    "group": "老板电脑 · WorkBuddy",
    "status": "在干",
-   "task": "atlas-shots-b3",
-   "plain": "在干活",
-   "queue": [],
-   "lastActive": "2026-12-04 07:17:55",
-   "lastActiveEpoch": 1796339875
-  },
-  {
-   "name": "wb2",
-   "group": "老板电脑 · WorkBuddy",
-   "status": "在干",
    "task": "ixgate-open-275-001",
    "plain": "在干活",
    "queue": [],
    "lastActive": "2026-12-04 07:25:38",
    "lastActiveEpoch": 1796340338
+  },
+  {
+   "name": "wb2",
+   "group": "老板电脑 · WorkBuddy",
+   "status": "在干",
+   "task": "ixgate-open-275-002",
+   "plain": "在干活",
+   "queue": [],
+   "lastActive": "2026-12-04 07:45:25",
+   "lastActiveEpoch": 1796341525
   },
   {
    "name": "wb3",
@@ -184,22 +187,13 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "013b26e70f8017fd1d3b7f9dc5d31fe4e2036926539ca2a0c4965c8532278576",
+ "seatsHash": "8b5b6a7e3508d185d7d3cea292131c0f5a81eacc5d743fa5da70ad8d9971d57d",
  "events": {
-  "generatedAt": "2026-12-04 07:47:11",
+  "generatedAt": "2026-12-04 07:52:30",
   "windowMinutes": 30,
   "cursor": 389,
   "issueCursor": 1619,
   "recent": [
-   {
-    "key": "issue:1615",
-    "seq": null,
-    "no": 1615,
-    "kind": "issue",
-    "seat": "work",
-    "at": "2026-12-04 07:22:21",
-    "title": "老板原话转达-数字人用不了加页面反人类-并入1610"
-   },
    {
     "key": "claim:1615",
     "seq": null,
@@ -293,5 +287,5 @@
   },
   "urgent": []
  },
- "eventsHash": "05998c023e54262fb2af9f3f71f7ceaa969d1b8cd5cfa022785f46e490514ecb"
+ "eventsHash": "f2cb7f3f20d5cb659039689180170595bfe99c2b1bd8f55bad566a37c5bf421f"
 }
