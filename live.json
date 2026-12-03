@@ -1,17 +1,17 @@
 {
- "generatedAt": "2026-12-04 07:31:57",
- "generatedEpoch": 1796340717,
+ "generatedAt": "2026-12-04 07:36:41",
+ "generatedEpoch": 1796341001,
  "probeError": null,
  "seats": [
   {
    "name": "work（主会话）",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "老板 20:46 改令——新开 work-laoban 作老板专用，20:39 曾定",
+   "plain": "改令——新开 work-laoban 作老板专用，20:39 曾定",
    "queue": [],
-   "lastActive": "2026-12-04 07:28:02",
-   "lastActiveEpoch": 1796340482
+   "lastActive": "2026-12-04 07:36:45",
+   "lastActiveEpoch": 1796341005
   },
   {
    "name": "work-new",
@@ -80,8 +80,8 @@
    "task": "",
    "plain": "",
    "queue": [],
-   "lastActive": "2026-12-04 07:11:08",
-   "lastActiveEpoch": 1796339468
+   "lastActive": "2026-12-04 07:30:41",
+   "lastActiveEpoch": 1796340641
   },
   {
    "name": "WO（WorkBuddy）",
@@ -184,31 +184,13 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "04f4cb484830f39ff575c3e1083b6f25974b26384ed9dcc0f779c732c43eb24b",
+ "seatsHash": "ff9a060c3c2c8d7d266e09383082a971a67d6ce9022d173438c11e65be1ed9ab",
  "events": {
-  "generatedAt": "2026-12-04 07:32:19",
+  "generatedAt": "2026-12-04 07:37:00",
   "windowMinutes": 30,
-  "cursor": 388,
+  "cursor": 389,
   "issueCursor": 1616,
   "recent": [
-   {
-    "key": "issue:1613",
-    "seq": null,
-    "no": 1613,
-    "kind": "issue",
-    "seat": null,
-    "at": "2026-12-04 07:06:23",
-    "title": "收1596-回意见回执-凭原件在盘"
-   },
-   {
-    "key": "issue:1614",
-    "seq": null,
-    "no": 1614,
-    "kind": "issue",
-    "seat": null,
-    "at": "2026-12-04 07:06:58",
-    "title": "收1596-回意见回执-凭原件在盘"
-   },
    {
     "key": "claim:1596",
     "seq": null,
@@ -3340,6 +3322,24 @@
     "seat": "宰相",
     "at": "2026-12-04 07:27:43",
     "title": "回执-回1615一-服务暂时不可用是业务后台internal-preview兜底话非数字人视频服务-视频面板已走通第一步-钉具体接口请ZZ查日志三样-白名单与反馈按钮另根-work"
+   },
+   {
+    "key": "chg:389",
+    "seq": 389,
+    "no": 1613,
+    "kind": "done",
+    "seat": "宰相",
+    "at": "2026-12-04 07:34:27",
+    "title": "收1596-回意见回执-凭原件在盘"
+   },
+   {
+    "key": "claim:1613",
+    "seq": null,
+    "no": 1613,
+    "kind": "claim",
+    "seat": "宰相",
+    "at": "2026-12-04 07:34:27",
+    "title": "收1596-回意见回执-凭原件在盘"
    }
   ],
   "pile": {
@@ -3362,5 +3362,5 @@
   },
   "urgent": []
  },
- "eventsHash": "8f59434e1fbe0de6979b58a3baf3fb56514786d763359f8182aacb4900beeee4"
+ "eventsHash": "5297dd9cc127257b560b063f8130dba50b07a5b61e68bf2d2d5ae2825ab0070a"
 }
