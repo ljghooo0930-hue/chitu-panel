@@ -180,3 +180,33 @@ fatal: could not read Username for 'https://github.com': No such file or directo
 ### 提示词复核
 
 `[regex]::Matches` 对 `prompts.md` 的中英文最终动作分别检出 10 处，两个旧动作短语合计 0 处。`git diff --exit-code FETCH_HEAD -- studio.js workbench-contract.js court-sprite-measurements.json` 退出 0。
+
+## fix5b 停工回执（2026-12-04）
+
+### 已验
+
+- `git diff --name-only d8af0658 96f1636b` 无输出。`git rev-parse backup/local-d8af0658-fix5` 返回 `d8af0658dc58ddf703de56f634ccec8466cf3027`，该备份仅本地创建。
+- `git reset --hard 96f1636b` 成功。紧接着 `git rev-parse HEAD` 返回 `96f1636b6d3d45e4208f4bd822539a8859e95e70`，`git status --porcelain` 无输出。改回执前 `git ls-remote origin refs/heads/codex/panel-batch1-page` 返回同一提交。
+- `Get-ChildItem ..\model-refs -File | Get-FileHash` 核得红旗袍定版 `media-generation-4k-v-0-05c1f409-0fa8-48ad-aef5-2c38f60db139.webp` 的 SHA-256 为 `604e7c3f046481a7270ef3cfdae76bd5a40f2609191b873db8fa12274817c34e`，符合 fix4 基准。
+- 内置 imagegen 调用一次，输入为红旗袍定版照和 `96f1636b` 版 `prompts.md` 的 crawl 分镜，要求透明底。内置接口未暴露推理档位参数，当前会话的 high 档无法独立核验。
+- 探针调用后 `git status --porcelain` 无输出。`Get-Item sprites\court-model-qipao-crawl.webp` 显示原文件 15710 字节，末次写入 04:40:41。无新帧落盘。
+
+工具原始返回
+
+```text
+image generation failed: http 400 Bad Request: Some("{\n  \"error\": {\n    \"message\": \"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID 81bf8ac6-a55a-412b-8273-15a4fc7eac76. safety_violations=[sexual].\",\n    \"type\": \"image_generation_user_error\",\n    \"param\": null,\n    \"code\": \"moderation_blocked\",\n    \"moderation_details\": {\n      \"moderation_stage\": \"output\",\n      \"categories\": [\n        \"sexual\"\n      ]\n    }\n  }\n}")
+```
+
+### 未完成
+
+- 0/60 张，余 60 张，即下文十位各六个分镜，包含红旗袍 crawl。按探针失败停手，未触发套餐限额。
+- 新帧对照、校准、contract 和 measurements 登记、9 张同框图及本轮校准测试均未执行。
+- 沿用 fix3/fix4 记录。分支无 `panel-features.js`，`studio.js` 全文 `renderProfile` 命中 0 次，本轮未碰守卫文件。Chrome `verify_page.py` 退出 0 及既有校准 3/3 沿用上轮已验结论。
+
+### 交付与自决记录
+
+本轮文件清单仅含 `result/receipt.md`。回执提交号用 `git log -1 --format=%H -- result/receipt.md` 查，分支尖用 `git ls-remote origin refs/heads/codex/panel-batch1-page` 查。
+
+- 定了什么：沿用原回执的十位六帧分镜清单，并追加本轮探针证据。
+- 为什么：分镜以对齐后的 `prompts.md` 为准，旧清单保留 fix4 的验证依据。
+- 判错了代价是什么：如果既有清单与基线有差异，按 `96f1636b:prompts.md` 校正清单后再执行，当前没有新帧需要返工。
