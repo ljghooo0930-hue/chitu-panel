@@ -498,6 +498,8 @@
     }
     if(image?.naturalWidth) {
       surface.translate(anchor.x,anchor.y);
+      // 朝堂页：在干工位加轻微身体起伏（呼吸式浮动，约 ±0.011h），静帧截图也能看出在动；大屏页不加。
+      if(!screenMode && active && time && !away) surface.translate(0,Math.sin(time/430+seat.x*2.7+seat.z*1.3)*h*.011);
       if(x>0) surface.scale(-1,1);
       surface.filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][seat.variant];
       // 朝堂页：空闲工位压暗，与在干的提亮＋打字＋光束一眼分开（大屏页不走这条）。
@@ -511,27 +513,44 @@
         }
       }
       if(active && time && !away && patrolFrame.chat?.id!==seat.name && (image===choice || image===deskOn)) {
-        const center=anchor.x+(x>0?-1:1)*w*.0275;
-        typing.push({seat:seat.name,left:center-w*.064,top:anchor.y-h*.67,right:center+w*.064,bottom:anchor.y-h*.59});
-        const taps=[0,.007,-.005,.004];
+        // 手与键盘在朝服在干图里的真实位置（各服同一构图，已逐张核对原图）：图面 x 0.24–0.44、y 0.40–0.49，
+        // 换算到锚点坐标为 x[-0.26w,-0.06w]、y[-0.60h,-0.51h]。旧窗（x[-0.035w,0.09w]、y[-0.67h,-0.59h]）
+        // 压在袍子与桌沿上、根本没罩住手，错位又只有最大 0.007w（约 1–2px）——两条叠加，截图里看不出动。
+        // 朝堂页对朝服图改用对准手的新窗＋大错位（最大 0.085w，约 5–8px）；大屏页与非朝服图保持旧窗旧幅度，行为不变。
+        // 210ms 一步、4 步一轮：任意间隔 2 秒的两帧步数必差 1–2 步，错位必不同。
+        const uniformPose=image===choice && Boolean(uniform?.naturalWidth);
+        const bigTaps=uniformPose && !screenMode;
+        const center=bigTaps ? anchor.x+(x>0?1:-1)*w*.16 : anchor.x+(x>0?-1:1)*w*.0275;
+        if(bigTaps) typing.push({seat:seat.name,left:center-w*.11,top:anchor.y-h*.615,right:center+w*.11,bottom:anchor.y-h*.50});
+        else typing.push({seat:seat.name,left:center-w*.064,top:anchor.y-h*.67,right:center+w*.064,bottom:anchor.y-h*.59});
+        const taps=bigTaps ? [0,.085,-.064,.045] : [0,.007,-.005,.004];
         const shift=taps[Math.floor(time/210+seat.x*7+220)%taps.length];
         // Animate the hands over the keyboard while anchoring the desk and monitor.
         surface.save();
         surface.beginPath();
-        surface.moveTo(w*-.025,-h*.64);
-        surface.lineTo(w*.075,-h*.67);
-        surface.lineTo(w*.09,-h*.61);
-        surface.lineTo(w*-.035,-h*.59);
+        if(bigTaps){
+          surface.moveTo(w*-.27,-h*.615);
+          surface.lineTo(w*-.05,-h*.615);
+          surface.lineTo(w*-.05,-h*.50);
+          surface.lineTo(w*-.27,-h*.50);
+        }else{
+          surface.moveTo(w*-.025,-h*.64);
+          surface.lineTo(w*.075,-h*.67);
+          surface.lineTo(w*.09,-h*.61);
+          surface.lineTo(w*-.035,-h*.59);
+        }
         surface.closePath();
         surface.clip();
-        surface.drawImage(image,-w/2+shift*w,-h-Math.abs(shift)*h*.56,w,h);
+        surface.drawImage(image,-w/2+shift*w,-h-Math.abs(shift)*h*(bigTaps?1.1:.56),w,h);
         surface.restore();
       }
       surface.filter="none";
       if(active && !away){
+        // 朝堂页：光束呼吸闪烁（透明度 0.24↔0.50，周期约 3.3s），静帧截图也能分辨；大屏页保持原静态光束（0.37）。
+        const glowA=!screenMode && time ? .37+.13*Math.sin(time/520+seat.x*3.1+seat.z) : .37;
         const beam=surface.createRadialGradient(-w*.12,-h*.56,0,-w*.12,-h*.56,w*.38);
-        beam.addColorStop(0,"#affff25e");
-        beam.addColorStop(1,"#affff200");
+        beam.addColorStop(0,"rgba(175,255,242,"+glowA.toFixed(3)+")");
+        beam.addColorStop(1,"rgba(175,255,242,0)");
         surface.fillStyle=beam;
         surface.fillRect(-w*.50,-h*.82,w*.82,h*.50);
       }
