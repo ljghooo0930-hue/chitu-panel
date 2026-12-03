@@ -23,3 +23,9 @@
 | court-runner-run-b.webp | 跑腿 | 抱信奔跑 B | 237 × 364 | 可见高 356 px，底边距 4 px |
 | court-runner-handoff.webp | 跑腿 | 递信 | 201 × 376 | 可见高 368 px，底边距 4 px |
 | court-runner-return.webp | 跑腿 | 空手跑回 | 251 × 360 | 可见高 352 px，底边距 4 px |
+| court-rest-back-tap.webp | 全体休息 | 捶背 | 145 × 364 | 可见高 356 px，底边距 4 px |
+| court-rest-stretch.webp | 全体休息 | 伸懒腰 | 142 × 397 | 可见高 389 px，底边距 4 px |
+| court-rest-neck.webp | 全体休息 | 扭脖子 | 138 × 360 | 可见高 352 px，底边距 4 px |
+| court-rest-tea.webp | 全体休息 | 喝茶 | 164 × 376 | 可见高 368 px，底边距 4 px |
+| court-rest-wrists.webp | 全体休息 | 甩手 | 154 × 375 | 可见高 367 px，底边距 4 px |
+| court-rest-yawn.webp | 全体休息 | 打哈欠 | 143 × 370 | 可见高 362 px，底边距 4 px |
