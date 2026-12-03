@@ -1,0 +1,17 @@
+{
+  "name": "chitu-workbench-batch1",
+  "version": "0.2.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "build:court": "node build-court.mjs"
+  },
+  "devDependencies": {
+    "three": "0.180.0",
+    "esbuild": "0.25.11"
+  }
+}

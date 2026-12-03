@@ -1,0 +1,14 @@
+[Unit]
+Description=Chitu Watchdog Workbench
+
+[Service]
+Type=simple
+WorkingDirectory=%h/workspace/chitu-workbench
+ExecStart=/usr/bin/node server.mjs
+Environment=CHITU_CONFIG=%h/workspace/chitu-workbench/config.local.json
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

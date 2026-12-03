@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>赤兔 · 首页</title>
+  <link rel="stylesheet" href="./theme.css?v=927dea8429">
+  <link rel="stylesheet" href="./home.css?v=9594679189">
+  <script src="./gate-clock.js?v=9da020d7bd" data-gate="entry"></script>
+  <script src="./role-registry.js?v=77f5178d78" defer></script>
+  <script src="./workbench-contract.js?v=83ae4600f1" defer></script>
+  <script src="./live.js?v=acc958fc42" defer></script>
+  <script src="./home.js?v=3de4cfbf5b" defer></script>
+</head>
+<body class="home-page">
+<div class="home" data-home>
+<header class="topbar lacquer">
+  <div class="brand"><strong class="song gilt">赤兔</strong><span class="today" data-today>—</span></div>
+  <span class="updated" data-updated role="status">正在读账</span>
+  <nav class="entries" aria-label="入口">
+    <a class="gate-link primary" href="./court" data-link="court">进朝堂 →</a>
+    <a class="gate-link" href="./roster" data-link="roster">名册</a>
+    <a class="gate-link" href="./screen" data-link="screen" target="_blank" rel="noopener">大屏 ↗</a>
+    <a class="gate-link" href="./live" data-link="live">实时值班表</a>
+  </nav>
+</header>
+<section class="bigs" aria-label="三块大数">
+  <button type="button" class="big lacquer" data-big="working"><span class="big-label">在干</span><span class="big-num song gilt" data-num>—</span><span class="big-note" data-note></span></button>
+  <button type="button" class="big lacquer" data-big="done"><span class="big-label">今天干成</span><span class="big-num song gilt" data-num>—</span><span class="big-note" data-note></span></button>
+  <button type="button" class="big lacquer" data-big="stuck"><span class="big-label">卡住</span><span class="big-num song" data-num>—</span><span class="big-note" data-note></span></button>
+</section>
+<details class="drawer lacquer" data-ledger>
+  <summary><span class="song">台账</span><span class="drawer-hint" data-ledger-hint>待办、在办、近 24 小时卡点、重复待裁</span></summary>
+  <div class="ledger-grid" data-ledger-grid></div>
+</details>
+<div class="mid">
+  <section class="panel lacquer working" aria-labelledby="h-working">
+    <header><h2 id="h-working" class="song">在干</h2><span class="steps" aria-hidden="true">进度</span><span class="age-head" aria-hidden="true">已干</span></header>
+    <ol class="work-list" data-working></ol>
+    <details class="more" data-working-more hidden><summary></summary><ol class="work-list" data-working-rest></ol></details>
+  </section>
+  <section class="panel lacquer stuck" aria-labelledby="h-stuck">
+    <header><h2 id="h-stuck" class="song">卡住</h2></header>
+    <div class="alerts" data-alerts hidden></div>
+    <div class="slips" data-stuck></div>
+  </section>
+</div>
+<div class="low">
+  <section class="panel lacquer timeline" aria-labelledby="h-done">
+    <header><h2 id="h-done" class="song">今天干成</h2><span class="axis-note" data-axis-note></span></header>
+    <div class="axis" data-axis></div>
+  </section>
+  <section class="panel lacquer machine" data-machine aria-labelledby="h-machine">
+    <header><h2 id="h-machine" class="song">机房</h2></header>
+    <p class="machine-line" data-machine-line>—</p>
+    <div class="machine-detail" data-machine-detail hidden></div>
+  </section>
+</div>
+<dialog class="records lacquer" data-records aria-labelledby="records-title">
+  <header><h2 id="records-title" class="song gilt" data-records-title></h2><button type="button" class="bronze" data-close aria-label="关闭">×</button></header>
+  <ol data-records-list></ol>
+</dialog>
+</div>
+</body>
+</html>

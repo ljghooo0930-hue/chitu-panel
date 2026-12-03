@@ -1,0 +1,8 @@
+[Unit]
+Description=Chitu Tokyo read-only telemetry
+[Service]
+Environment=CHITU_CONFIG=%h/workspace/chitu-workbench/config.local.json
+Type=oneshot
+ExecStart=/usr/bin/node %h/workspace/chitu-workbench/deploy/tokyo-probe.mjs
+TimeoutStartSec=30
+NoNewPrivileges=yes

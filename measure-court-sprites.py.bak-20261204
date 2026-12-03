@@ -1,0 +1,68 @@
+
+from pathlib import Path
+from PIL import Image
+import json,sys,statistics,hashlib
+base=Path(sys.argv[1]);assets=base/"public/assets"
+def mask(im): return im.getchannel("A").point(lambda a:255 if a>=96 else 0)
+def crop(asset,frames):
+ im=Image.open(assets/(asset+".webp")).convert("RGBA")
+ width=im.width//frames
+ return [im.crop((width*i,0,width*(i+1),im.height)) for i in range(frames)]
+def shoe_parts(im):
+ a=mask(im); _,top,_,bottom=a.getbbox()
+ occupied=[]
+ for x in range(a.width):
+  if a.crop((x,bottom-9,x+1,bottom)).getbbox():occupied.append(x)
+ runs=[]
+ for x in occupied:
+  if not runs or x>runs[-1][-1]+1:runs.append([x])
+  else:runs[-1].append(x)
+ return top,bottom,[(r[0]+r[-1])/2 for r in runs if len(r)>=4]
+walking={}
+for role,stature,asset in [("emperor",1.75,"court-royal-side"),("guard",1.75,"court-guard-walk"),("attendant",1.68,"court-attendant-walk-left")]:
+ measurement=[shoe_parts(frame) for frame in crop(asset,4)]
+ contact=[(max(feet)-min(feet))*stature/(bottom-top) for idx,(top,bottom,feet) in enumerate(measurement) if idx in [0,2] and len(feet)>1]
+ assert contact,role
+ walking[role]={"asset":asset,"heightM":stature,"frameFeet":[feet for _,_,feet in measurement],
+  "visibleHeights":[bottom-top for top,bottom,_ in measurement],"contactMeters":contact,
+  "cycleMeters":round(statistics.median(contact)*2,4)}
+checked={}
+frames_by_name={
+ "court-royal-back":4,"court-royal-stairs":4,"court-royal-side":4,"court-turns":3,
+ "court-attendant-red-stairs":4,"court-attendant-white-stairs":4,
+ "court-attendant-red-dance":4,"court-attendant-white-dance":4,
+ "court-handoff-side":4,"court-handoff-back":4,"court-handoff-front":4,
+ "court-guard-walk":4,"court-guard-front":4,"court-guard-back":4,"court-guard-idle":3,
+ "court-emperor-walk":4,"court-attendant-walk-left":4,"court-attendant-walk-right":4,
+ "court-women-poses":4,"court-emperor-poses":4,"court-officer-poses":2,"court-dance-steps":4,"court-troupe-poses":4
+}
+for name,count in frames_by_name.items():
+ fs=[]
+ for cell in crop(name,count):
+  a=mask(cell);box=a.getbbox()
+  if not box: raise ValueError((name,"empty"))
+  cut=cell.crop(box)
+  height=368
+  cut=cut.resize((round(cut.width*height/cut.height),height),Image.Resampling.LANCZOS)
+  am=mask(cut)
+  feet=am.crop((0,height-12,cut.width,height)).getbbox()
+  foot=(feet[0]+feet[2])/2
+  fs.append((cut,foot))
+ width=round(max(max(foot,f.width-foot) for f,foot in fs)*2)+16
+ out=Image.new("RGBA",(width*count,376))
+ for idx,(frame,foot) in enumerate(fs):
+  out.alpha_composite(frame,(round(idx*width+width/2-foot),4))
+ target=assets/(name+"-calibrated.webp")
+ out.save(target,quality=92,method=4)
+ done=[]
+ for cell in crop(name+"-calibrated",count):
+  a=mask(cell); _,top,_,bottom=a.getbbox()
+  sole=a.crop((0,bottom-12,width,bottom)).getbbox()
+  done.append({"height":bottom-top,"bottomGap":cell.height-bottom,"footX":round((sole[0]+sole[2])/2,1)})
+ assert max(f["height"] for f in done)/min(f["height"] for f in done)<=1.03
+ assert max(f["bottomGap"] for f in done)-min(f["bottomGap"] for f in done)<=2
+ assert (max(f["footX"] for f in done)-min(f["footX"] for f in done))/width<=.05,(name,done)
+ checked[name]={"file":target.name,"cells":count,"cellWidth":width,"poses":done,"sha256":hashlib.sha256(target.read_bytes()).hexdigest()}
+(base/"court-sprite-measurements.json").write_text(json.dumps({"walking":walking,"atlases":checked},ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+print({role:entry["cycleMeters"] for role,entry in walking.items()})
+

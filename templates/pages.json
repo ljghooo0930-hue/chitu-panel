@@ -1,0 +1,35 @@
+{
+  "home": {
+    "title": "赤兔 · 首页",
+    "styles": ["theme.css","home.css"],
+    "blocking": ["gate-clock.js#entry"],
+    "scripts": ["role-registry.js","workbench-contract.js","live.js","home.js"],
+    "bodyAttributes": " class=\"home-page\""
+  },
+  "court": {
+    "title": "赤兔 · 朝堂",
+    "styles": ["theme.css","court.css"],
+    "blocking": ["gate-clock.js#visit"],
+    "scripts": ["role-registry.js","workbench-contract.js","live.js","court-animation.js","face-switch.js","studio.js","panel-dispatch.js","panel-features.js"],
+    "bodyAttributes": " class=\"court-page-body\""
+  },
+  "roster": {
+    "title": "赤兔 · 名册",
+    "styles": ["theme.css","roster.css"],
+    "blocking": ["gate-clock.js#visit"],
+    "scripts": ["role-registry.js","workbench-contract.js","live.js","roster.js"],
+    "bodyAttributes": " class=\"roster-page\""
+  },
+  "live": {
+    "title": "赤兔 · 实时值班表",
+    "styles": ["theme.css","live.css"],
+    "scripts": ["duty.js"],
+    "bodyAttributes": " class=\"live-page\""
+  },
+  "gate": {
+    "title": "赤兔 · 宫门",
+    "styles": ["theme.css","gate.css"],
+    "scripts": ["gate-clock.js","gate.js"],
+    "bodyAttributes": " class=\"gate-page\""
+  }
+}

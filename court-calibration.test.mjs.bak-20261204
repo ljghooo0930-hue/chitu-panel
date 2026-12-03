@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import measured from "./court-sprite-measurements.json" with {type:"json"};
+import contract from "./public/workbench-contract.js";
+
+test("已准入图集逐帧满足高度、底边、脚位门槛并核对内容指纹",async ()=>{
+  for(const [name,atlas] of Object.entries(measured.atlases)){
+    assert.equal(contract.assets.file(name),atlas.file);
+    const bytes=await readFile(new URL("./public/assets/"+atlas.file,import.meta.url));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"),atlas.sha256,name);
+    assert.equal(atlas.poses.length,atlas.cells);
+    const range=key=>{const xs=atlas.poses.map(p=>p[key]);return Math.max(...xs)-Math.min(...xs);};
+    assert.ok(range("height")/Math.min(...atlas.poses.map(p=>p.height))<=.03,name);
+    assert.ok(range("bottomGap")<=2,name);
+    assert.ok(range("footX")/atlas.cellWidth<=.05,name);
+  }
+});
+test("步幅源于侧向触地帧的鞋底跨距",()=>{
+  for(const record of Object.values(measured.walking)){
+    const order=record.contactMeters.slice().sort((a,b)=>a-b);
+    const lo=order[Math.floor((order.length-1)/2)],hi=order[Math.floor(order.length/2)];
+    assert.ok(order.length>0 && record.frameFeet.length===4);
+    assert.equal(record.cycleMeters,Math.round((lo+hi)*1e4)/1e4);
+  }
+});

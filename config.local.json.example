@@ -1,0 +1,24 @@
+{
+  "basePath": "",
+  "refreshSeconds": 30,
+  "sources": {
+    "ledger": "data/dispatch.md",
+    "echo": "data/echo.md",
+    "alerts": "data/alerts.md",
+    "slots": "data/slots.json",
+    "registry": "data/registry.json",
+    "duplicates": "data/duplicates.json"
+  },
+  "operations": {
+    "originals": {
+      "tokyo-fast-memory": "state/tokyo-host-fast.state",
+      "tokyo-session-probe": "state/tokyo-sessions.log",
+      "waiting-registry": "data/waiting-registry.md",
+      "registry-md": "data/registry.md",
+      "tokyo-memory": "state/tokyo-host-metrics.state"
+    }
+  },
+  "probe": {
+    "inventory": "config/tokyo-probe.json"
+  }
+}

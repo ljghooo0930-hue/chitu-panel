@@ -1,0 +1,48 @@
+{
+  "host": "127.0.0.1",
+  "port": 4173,
+  "refreshSeconds": 30,
+  "operations": {
+    "feeds": {},
+    "originals": {
+      "tokyo-memory": "state/tokyo-host-metrics.state",
+      "tokyo-fast-memory": "state/tokyo-host-fast.state",
+      "waiting-registry": "data/waiting-registry.md",
+      "registry-md": "data/registry.md",
+      "tokyo-session-probe": "state/tokyo-sessions.log"
+    },
+    "memoryThresholdsMiB": [
+      1536,
+      800,
+      400
+    ],
+    "waitingEscalationMinutes": [
+      5,
+      15,
+      30,
+      30
+    ]
+  },
+  "sources": {
+    "ledger": "data/dispatch.md",
+    "echo": "data/echo.md",
+    "alerts": "data/alerts.md",
+    "slots": "data/slots.json",
+    "registry": "data/registry.json",
+    "duplicates": "data/duplicates.json"
+  },
+  "basePath": "",
+  "probe": {
+    "inventory": "config/tokyo-probe.json"
+  },
+  "freshnessSeconds": {
+    "echo": 900,
+    "slots": 900,
+    "roles": 60,
+    "sessions": 60,
+    "memory": 120,
+    "gates": 60,
+    "waiting": 60,
+    "release": 60
+  }
+}
