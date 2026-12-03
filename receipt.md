@@ -46,3 +46,46 @@
 | 以切换时刻为起点，在接下来 20 分钟插值 | 调试参数与四个时段边界共用同一口径，包含跨午夜 | 若后续改用提前 20 分钟起渐变，只需调整插值起点并重跑时段测试 |
 | 红旗袍样片的桌下动作采用整理线缆，人员反应采用屏幕闪动时轻抖 | 保留桌边下跪、低姿前移、反应、起身和归队的调度节点 | 后续调整剧情表现时需更换该动作和反应帧 |
 | 用内置 ImageGen 直接出图；同人或同场面成组出图，再按独立透明轮廓裁切 | 维持连帧造型，减少逐帧之间的差异；没有外部付费订单 | 一组若衣纹或姿势不连贯，需要局部补帧 |
+
+# 返修阶段回执（半成品）
+
+分支 `codex/panel-batch1-page`，本段基线为 `f4dac3bad67a6d8ecdee1f1333589a0b9a180df0`。本回执随本次清道夫素材补丁提交。
+
+## 已验
+
+| 文件（`sprites/`） | 重缩后可见高 |
+| --- | ---: |
+| court-sweeper-idle.webp | 239 px |
+| court-sweeper-walk.webp | 230 px |
+| court-sweeper-extract.webp | 221 px |
+| court-sweeper-bag.webp | 222 px |
+| court-sweeper-return.webp | 230 px |
+
+选择按原姿态的相对高度重缩，保留 4 px 底边距。更新 `sprites-manifest.md` 中对应五行。用 `py -X utf8 -` 执行 Pillow 重缩及读回断言，按 alpha ≥ 24 测量，5 帧通过，0 帧失败。可复测命令在克隆根目录运行：
+
+```powershell
+py -c "from pathlib import Path; from PIL import Image; paths=sorted(Path('sprites').glob('court-sweeper-*.webp')); assert len(paths)==5; exec('for p in paths:\n i=Image.open(p).convert(\'RGBA\'); _,top,_,bottom=i.getchannel(\'A\').point(lambda a:255*(a>=24)).getbbox(); print(p.name,bottom-top,i.height-bottom); assert 221<=bottom-top<=239 and i.height-bottom==4')"
+```
+
+对比图使用现行侍卫和皇帝站姿校准图集首格，透明边界裁切后用原始像素尺度按顶部对齐。
+
+- `sprites-comparisons/sweeper.png` 清道夫与现行人物。
+- `sprites-comparisons/chief.png` 幕僚长与现行人物。三者素材均为 368 px，略高及场景门框、御座关系待验。
+- `sprites-comparisons/hairui.png` 海瑞阅卷姿态与现行人物。图中为动作高度，站高待验。
+- `sprites-comparisons/runner.png` 跑腿递信姿态与现行人物。
+- `sprites-comparisons/qipao.png` 红旗袍到桌前姿态与现行人物。定版身高待验。
+
+在原工作目录运行 `py -X utf8 -u verify_page.py`，Chrome 退出码 0。朝堂及大屏各通过八个时刻的昼夜光影、独立名牌层、幕僚长点按与弹层、工位人在岗及在干/休息/离线状态夹具。朝堂送信人员离位时显示空桌。脚本执行中页面持续响应。脚本覆盖幕僚长点按，角色移动待验。另运行 `node --check studio.js` 及 `git diff --check`，均退出码 0。
+
+## 未验
+
+- ① 新补 0/54 帧。当前 Windows 用户的 `~/workspace/imagine_media/` 未找到，按定版文件名在用户目录复查未定位。
+- ② 红旗袍原样片 0/6 帧完成定版对照，长相、服装、身高比例均待核。桌下帧仍为旧版，待定版源文件。
+- ③ 还缺其余九位模特的逐人同框图，十位自然身高差及场景门框、御座比例待验。
+- ④ 指定的 `~/workspace/chitu-workbench/measure-court-sprites.py` 未定位。找到的同名副本接收旧工作台根目录，固定读取 `public/assets` 的旧图集并缩至 368 px，无法直接按本批的动作和身高口径处理。正式校准执行 0 帧，通过 0、失败 0，现有 47 帧均未跑正式脚本。新增 54 帧待源图，5 张重缩帧仅完成上述本地像素复测。无新增 `-calibrated` 文件、workbench-contract 登记或 court-calibration 测试结果。
+
+## 守卫声明
+
+- `panel-features.js` 未动，基线跟踪文件清单未列该路径。
+- `studio.js` 未动，检查全文未找到 `renderProfile`。
+- 签名守卫相关代码未动。分支跟踪内容的 `git grep -il -E 'signature|hmac|签名|timingSafeEqual'` 无命中，守卫具体入口及保留状态待定位复核。
