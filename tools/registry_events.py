@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""赤兔面板 live.json 的 events 段（1578，照施工图 1506 柱 1）。
+
+只读登记处 sqlite（登记表、状态变更），算出：
+  cursor       状态变更最大序号（页面按它去重；首次加载只记游标不补放）
+  issueCursor  登记表最大号（issue/claim 事件不在状态变更里，页面去重用 key）
+  recent       最近 30 分钟事件 [{key, seq, no, kind, seat, at, title}]
+  pile         {席位: {count, oldestAt}}，未认领、指名给该席的信
+  urgent       [{no, seat, at}]，30 分钟内新发号、重要且紧急、还没认领
+
+kind：
+  done    状态变更 新状态=完成（seat=变更行的认领槽）
+  claim   登记表 认领时刻落在窗口里（认领不进状态变更表，只能从这里取）
+  issue   登记表 发号时刻落在窗口里
+  reject  状态变更进了「作废/重复件作废」；或新发号的信标题含「打回/驳回/封驳/退回」（seat=收件人，即被打回的一方）
+seat 取认领槽；没有就从信正文「收件：」行解析；解析不出、写「任一空槽」、或收件不是已知席位的记 null（页面不上桌）。
+
+用法：
+  registry_events.py --db 登记表.sqlite --inbox /root/handover            # 打印 events JSON
+  registry_events.py --db … --inbox … --merge /tmp/live.json.new          # 合进 live.json（原子替换）
+  --now "2026-12-04 04:30:00"  指定北京时间（测试用）
+时间一律北京时间字符串 "YYYY-MM-DD HH:MM:SS"，与登记处一致。
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import sqlite3
+import sys
+import tempfile
+
+WINDOW_MIN = 30
+REJECT_WORDS = ("打回", "驳回", "封驳", "退回")
+VOID_STATES = ("作废", "重复件作废")
+FIXED_SEATS = {"宰相", "纪委", "老板", "CL", "CO", "ZZ", "主聊天", "work"}
+FMT = "%Y-%m-%d %H:%M:%S"
+BJ = dt.timezone(dt.timedelta(hours=8))
+RECIPIENT = re.compile(r"^\s*(?:-\s*)?收件\s*[：:]\s*(.*)$")
+
+
+def beijing_now():
+    return dt.datetime.now(BJ).strftime(FMT)
+
+
+def is_reject_title(title):
+    return any(w in (title or "") for w in REJECT_WORDS)
+
+
+def parse_recipient(text, known):
+    """「收件：」行 → 席位名或 None。"""
+    seg = re.split(r"抄|发件", text, maxsplit=1)[0]
+    if "任一" in seg:
+        return None
+    name = re.split(r"[（(，,。；;、\s]", seg.strip(), maxsplit=1)[0].strip()
+    return name if name in known else None
+
+
+def recipient_of(inbox, filename, known, cache):
+    if filename in cache:
+        return cache[filename]
+    seat = None
+    try:
+        with open(os.path.join(inbox, filename), encoding="utf-8") as fh:
+            for i, line in enumerate(fh):
+                if i >= 40:
+                    break
+                m = RECIPIENT.match(line)
+                if m:
+                    seat = parse_recipient(m.group(1), known)
+                    break
+    except OSError:
+        seat = None
+    cache[filename] = seat
+    return seat
+
+
+def is_receipt(row):
+    # 回执行（回某号且标题带「回执」）永远停在已发号（1407），不算谁桌上的待收信。
+    return row["回"] is not None and "回执" in (row["标题"] or "")
+
+
+def compute(db_path, inbox, now=None):
+    now = now or beijing_now()
+    since = (dt.datetime.strptime(now, FMT) - dt.timedelta(minutes=WINDOW_MIN)).strftime(FMT)
+    con = sqlite3.connect("file:" + db_path + "?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = {r["号"]: r for r in con.execute("select * from 登记表")}
+        changes = list(con.execute("select * from 状态变更 where 修改时刻>=? and 修改时刻<=? order by 序号", (since, now)))
+        cursor = con.execute("select coalesce(max(序号),0) from 状态变更").fetchone()[0]
+    finally:
+        con.close()
+    known = FIXED_SEATS | {r["认领槽"] for r in rows.values() if r["认领槽"]}
+    cache = {}
+
+    def seat_of(row):
+        return row["认领槽"] or recipient_of(inbox, row["文件名"], known, cache)
+
+    recent = []
+    for c in changes:
+        row = rows.get(c["号"])
+        if c["新状态"] == "完成":
+            kind = "done"
+        elif c["新状态"] in VOID_STATES:
+            kind = "reject"
+        else:
+            continue
+        recent.append({"key": "chg:%d" % c["序号"], "seq": c["序号"], "no": c["号"], "kind": kind,
+                       "seat": c["认领槽"] or (seat_of(row) if row else None), "at": c["修改时刻"],
+                       "title": row["标题"] if row else ""})
+    for no, r in rows.items():
+        if since <= (r["发号时刻"] or "") <= now:
+            kind = "reject" if is_reject_title(r["标题"]) and not is_receipt(r) else "issue"
+            seat = recipient_of(inbox, r["文件名"], known, cache) if kind == "reject" else seat_of(r)
+            recent.append({"key": "issue:%d" % no, "seq": None, "no": no, "kind": kind,
+                           "seat": seat, "at": r["发号时刻"], "title": r["标题"]})
+        if r["认领时刻"] and since <= r["认领时刻"] <= now:
+            recent.append({"key": "claim:%d" % no, "seq": None, "no": no, "kind": "claim",
+                           "seat": r["认领槽"], "at": r["认领时刻"], "title": r["标题"]})
+    recent.sort(key=lambda e: (e["at"], e["key"]))
+
+    pile, urgent = {}, []
+    for no, r in sorted(rows.items()):
+        if r["状态"] != "已发号" or is_receipt(r):
+            continue
+        seat = recipient_of(inbox, r["文件名"], known, cache)
+        if seat:
+            p = pile.setdefault(seat, {"count": 0, "oldestAt": r["发号时刻"]})
+            p["count"] += 1
+            p["oldestAt"] = min(p["oldestAt"], r["发号时刻"])
+        if r["象限"] == "重要且紧急" and since <= (r["发号时刻"] or "") <= now:
+            urgent.append({"no": no, "seat": seat, "at": r["发号时刻"]})
+    return {"generatedAt": now, "windowMinutes": WINDOW_MIN, "cursor": cursor,
+            "issueCursor": max(rows) if rows else 0, "recent": recent, "pile": pile, "urgent": urgent}
+
+
+def merge_into(path, events):
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    data["events"] = events
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix=".events-")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--inbox", required=True)
+    ap.add_argument("--now")
+    ap.add_argument("--merge")
+    a = ap.parse_args(argv)
+    events = compute(a.db, a.inbox, a.now)
+    if a.merge:
+        merge_into(a.merge, events)
+    else:
+        json.dump(events, sys.stdout, ensure_ascii=False, indent=1)
+        sys.stdout.write("\n")
+
+
+if __name__ == "__main__":
+    main()
