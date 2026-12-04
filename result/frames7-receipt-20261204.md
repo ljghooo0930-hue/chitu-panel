@@ -37,3 +37,5 @@
 - ② ol-kneel 的 request id 在试产阶段未落盘留档，无法补记；该帧本身为试产过关成品，字节/alpha/残留绿均已实测（见表）。
 - ③ sprites/ 下 3 张 flight-attendant 的 webp 文件（approach/kneel/leave-line）是旧遗留未跟踪文件，与登记源图（PNG）无关，本单未动、未入库。
 - 未验：模特队在面板上的接线展示（上架开关等）不在本单范围，未验。
+
+入库提交：814a95f（本行由收尾提交补记；分支最终尖以 ls-remote 实测为准，见回执）
