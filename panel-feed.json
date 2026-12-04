@@ -1,0 +1,60 @@
+{
+ "as_of": "2026-12-04T17:54:44.622459Z",
+ "source": "本机主账(jw)只读；无第二本账；不从框面/信号拼凑",
+ "six_states": {
+  "PENDING_CLAIM": 0,
+  "CLAIMED_NOT_STARTED": 0,
+  "IN_PROGRESS": 0,
+  "BLOCKED": 0,
+  "PENDING_VERIFY": 0,
+  "VERIFIED": 1
+ },
+ "hard_counts": {
+  "total": 1,
+  "claimed": 0,
+  "in_progress": 0,
+  "pending_verify": 0,
+  "blocked": 0,
+  "available": 1
+ },
+ "stale_count": 1,
+ "notification_failed_count": 0,
+ "tickets": [
+  {
+   "ticket_no": "PILOT-001",
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "main_state": "VERIFIED",
+   "ledger_status": "VERIFIED",
+   "restricted_access": false,
+   "abnormal": false,
+   "claimant": "local-worker-1",
+   "progress": null,
+   "wait_seconds": {
+    "S1": 112.584079,
+    "S2": 265.195962,
+    "S3": null,
+    "S4": 460.145109
+   },
+   "wait_origin": "2026-12-04T16:42:15.186372Z",
+   "evidence": {
+    "start": "/home/hatch/workspace/chitu-ledger-service/evidence/PILOT-001/start-evidence.md",
+    "completion": "/home/hatch/workspace/chitu-ledger-service/evidence/PILOT-001/completion-evidence.md",
+    "ready": true
+   },
+   "verify_owner": "local-verifier-1",
+   "verify_deadline": "2026-12-04T17:44:59.361308Z",
+   "resolve_deadline": null,
+   "lease_expiry": "2026-12-04T17:17:34.071575Z",
+   "heartbeat_at": "2026-12-04T17:14:34.071575Z",
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "last_update_at": "2026-12-04T17:22:39.506430Z",
+   "stale": true
+  }
+ ]
+}
