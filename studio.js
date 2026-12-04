@@ -212,7 +212,16 @@
     const image=modelImages.get(file),calib=modelCalib.frames[file];
     if(!image?.naturalWidth || !calib)return;
     const point=window.courtProjectGround(projection,x,z);
-    const scale=personHeight(modelCalib.heightM,z)/calib.height;
+    // 姿势比例：直立帧图内高＝身高，按身高归一；跪/爬/起身帧图内高不是身高，
+    // 标定带 fitH/fitW（该姿势真实高/宽上限，米）时按高、宽两向取小缩放——
+    // 否则爬姿会被拉成 1.70m 高、数米长横跨桌子（2026-12-05 老板亲抓）。
+    let scale=personHeight(modelCalib.heightM,z)/calib.height;
+    if(calib.fitH || calib.fitW){
+      const perMeter=personHeight(1,z);
+      scale=Math.min(
+        calib.fitH ? perMeter*calib.fitH/calib.height : Infinity,
+        calib.fitW && calib.width ? perMeter*calib.fitW/calib.width : Infinity);
+    }
     const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
     obstacles.push(spriteBox(point.x,point.y,w,h));
     atDepth(z,()=>{
