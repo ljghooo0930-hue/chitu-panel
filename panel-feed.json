@@ -1,21 +1,21 @@
 {
- "as_of": "2026-12-04T18:10:27.988553Z",
+ "as_of": "2026-12-04T18:15:20.344143Z",
  "source": "本机主账(jw)只读；无第二本账；不从框面/信号拼凑",
  "six_states": {
   "PENDING_CLAIM": 0,
   "CLAIMED_NOT_STARTED": 0,
-  "IN_PROGRESS": 2,
+  "IN_PROGRESS": 0,
   "BLOCKED": 0,
   "PENDING_VERIFY": 0,
-  "VERIFIED": 3
+  "VERIFIED": 5
  },
  "hard_counts": {
   "total": 5,
   "claimed": 0,
-  "in_progress": 2,
+  "in_progress": 0,
   "pending_verify": 0,
   "blocked": 0,
-  "available": 3
+  "available": 5
  },
  "stale_count": 1,
  "notification_failed_count": 0,
@@ -98,8 +98,8 @@
     "SWITCH-BASE"
    ],
    "depends_on_unmet": [],
-   "main_state": "IN_PROGRESS",
-   "ledger_status": "IN_PROGRESS",
+   "main_state": "VERIFIED",
+   "ledger_status": "VERIFIED",
    "restricted_access": false,
    "abnormal": false,
    "claimant": "local-worker-1",
@@ -108,16 +108,16 @@
     "S1": 25.213839,
     "S2": 455.310961,
     "S3": null,
-    "S4": null
+    "S4": 0.19475
    },
    "wait_origin": "2026-12-04T18:00:22.555926Z",
    "evidence": {
     "start": "ev-main.md",
-    "completion": null,
-    "ready": false
+    "completion": "done-main.md",
+    "ready": true
    },
-   "verify_owner": null,
-   "verify_deadline": null,
+   "verify_owner": "local-verifier-1",
+   "verify_deadline": "2026-12-04T18:44:34.470542Z",
    "resolve_deadline": null,
    "lease_expiry": "2026-12-04T18:11:44.834168Z",
    "heartbeat_at": "2026-12-04T18:08:44.834168Z",
@@ -127,15 +127,15 @@
     "last_report_at": "未知"
    },
    "notification_failed": false,
-   "last_update_at": "2026-12-04T18:08:44.834195Z",
+   "last_update_at": "2026-12-04T18:14:34.665302Z",
    "stale": false
   },
   {
    "ticket_no": "SWITCH-NOPROG",
    "depends_on": [],
    "depends_on_unmet": [],
-   "main_state": "IN_PROGRESS",
-   "ledger_status": "IN_PROGRESS",
+   "main_state": "VERIFIED",
+   "ledger_status": "VERIFIED",
    "restricted_access": false,
    "abnormal": false,
    "claimant": "local-worker-1",
@@ -144,16 +144,16 @@
     "S1": 454.698792,
     "S2": 455.022523,
     "S3": null,
-    "S4": null
+    "S4": 0.15176
    },
    "wait_origin": "2026-12-04T18:00:23.950748Z",
    "evidence": {
     "start": "ev-noprog.md",
-    "completion": null,
-    "ready": false
+    "completion": "done-noprog.md",
+    "ready": true
    },
-   "verify_owner": null,
-   "verify_deadline": null,
+   "verify_owner": "local-verifier-1",
+   "verify_deadline": "2026-12-04T18:44:34.795248Z",
    "resolve_deadline": null,
    "lease_expiry": "2026-12-04T18:11:14.571685Z",
    "heartbeat_at": "2026-12-04T18:08:14.571685Z",
@@ -163,7 +163,7 @@
     "last_report_at": "未知"
    },
    "notification_failed": false,
-   "last_update_at": "2026-12-04T18:08:14.571705Z",
+   "last_update_at": "2026-12-04T18:14:34.947020Z",
    "stale": false
   },
   {
