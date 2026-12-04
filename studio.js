@@ -237,7 +237,7 @@
   ].map(actor=>({...actor,tone:"unknown",job:""}));
   const attendants=[{x:-6.05,z:-5.18,image:leftAttendant},{x:6.05,z:-5.18,image:rightAttendant}];
   const patrol=actors[1];
-  const {createHallPatrol,roleRoute,roleTravel,chiefAudienceRoute,seatRoute,formationDepartureDelays,walk:trackWalk,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR,sweeperPlan,sampleSweeper,SWEEPER_HOME}=window.courtWorkerMotion;
+  const {createHallPatrol,roleRoute,roleTravel,chiefAudienceRoute,seatRoute,modelFlagPoint,modelServicePoint,formationDepartureDelays,walk:trackWalk,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR,sweeperPlan,sampleSweeper,SWEEPER_HOME}=window.courtWorkerMotion;
   const patrolMotion=createHallPatrol();
   const yorkieTrail=createYorkieTrail();
   // 区域表逐帧自查：浏览器里跑多久就查多久，计数挂在 window.chituZoneAudit（10 分钟实跑凭据从这里取）。
@@ -246,11 +246,8 @@
   const zoneAudit=createZoneAudit();
   window.chituZoneAudit=zoneAudit;
   // 两队在幡旗下方的地面等候。席位工作状态只在点按钮时用于发起一轮。
-  const MODEL_HOME_Z=-3.55;
-  const modelHome=index=>{
-    const side=index<5?-1:1;
-    return {x:side*(8.4+(index%5)*1.34),z:MODEL_HOME_Z};
-  };
+  const modelHome=modelFlagPoint;
+  const MODEL_HOME_Z=modelHome(0).z;
   const serviceModels=window.chituModelWire?.MODEL_IDS || [];
   let latestModelWorkers=[],batchTargets=null;
   const modelImages=new Map();
@@ -278,11 +275,8 @@
   const modelStationSeat=id=>seats.find(item=>item.name===id)
     || wbStations.find(item=>item.name===id)
     || localStations.find(item=>item.name===id);
-  const modelStation=id=>{
-    const seat=modelStationSeat(id);
-    // depth 一并带出：接线层拿它推导陪站姿态档位（低位 crawl、标准 kneel）。
-    return seat ? {x:seat.x+(seat.x>0?.78:-.78),z:seat.z+1.17,depth:seat.group?.depth} : {x:0,z:MODEL_HOME_Z};
-  };
+  const modelDocks=new Map();
+  const modelStation=id=>modelDocks.get(id) || {x:0,z:MODEL_HOME_Z};
   let modelState=null,deskServiceFrames=[];
   const modelRoutes=new Map();
   function modelRouteFor(id,modelId){
@@ -291,7 +285,7 @@
     const key=[home.x,home.z,front.x,front.z].join(",");
     let plan=modelRoutes.get(id);
     if(!plan || plan.key!==key){
-      const routes=seatRoute(home,front,{desks:[...deskZones,...localDeskBoxes]});
+      const routes=seatRoute(home,front,{desks:[...deskZones,...localDeskBoxes],collisionStep:.035});
       plan={...routes,key};
       modelRoutes.set(id,plan);
     }
@@ -317,9 +311,14 @@
     window.setModelTeamEnabled=flag=>modelWire.setEnabled(flag);
     window.setModelTeamSeats=rows=>{
       const list=(rows || []).map(row=>(typeof row==="string" ? {id:row} : row));
+      const occupiedDesks=[...deskZones,...localDeskBoxes];
       const working=list.filter(row=>{
         const seat=row && modelStationSeat(row.id);
-        return row?.tone==="run" && seat && seat.z>=-3.25 && Math.abs(seat.x)<20;
+        if(row?.tone!=="run" || !seat || seat.z<-3.25 || Math.abs(seat.x)>=20)return false;
+        const point=modelServicePoint(seat,occupiedDesks);
+        if(!point)return false;
+        modelDocks.set(row.id,point);
+        return true;
       })
         .sort((a,b)=>(Number(a.started) || 0)-(Number(b.started) || 0));
       // 工位几何随名单透传：行里没带 depth 时按 id 回查三组工位补齐，
@@ -365,7 +364,7 @@
   }
   function drawDeskService(surface,seat,front,atlas,modelId,service,elapsed){
     const point=window.courtProjectGround(projection,front.x,front.z);
-    const sign=seat.x>0?-1:1;
+    const sign=front.x>=seat.x?-1:1;
     const action=elapsed<3400?service:service==="理线"?"擦鞋":"理线";
     const height=personHeight(.73,front.z);
     const frameWidth=atlas.naturalWidth/4;
@@ -3093,6 +3092,7 @@
       live.textContent="当前没有正在干活的工位";
       return;
     }
+    modelRoutes.clear();
     modelTeamOn=true;
     window.setModelTeamEnabled?.(true);
     renderWorkList(workSource);
