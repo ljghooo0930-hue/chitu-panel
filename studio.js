@@ -22,7 +22,7 @@
   const fullscreenButton=wall.querySelector('[data-camera="fullscreen"]');
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   const colors={run:"#6af4cd",idle:"#a6b9d1",wait:"#c49afc",late:"#ff829f",unknown:"#a6b9d1"};
-  const seatLabels={run:"在跑",idle:"空闲",wait:"等待",late:"异常",unknown:"未确认"};
+  const seatLabels={run:"在干",idle:"空闲",wait:"等待",late:"异常",unknown:"未确认"};
   const imageNames=window.chituContract.assets.names.map(name=>"./assets/"+window.chituContract.assets.file(name));
   const scene=window.courtSceneCalibration;
   const room={
@@ -145,7 +145,7 @@
     localStations=picked.map((row,index)=>{
       const rowIndex=Math.floor(index/LOCAL_ZONE.cols), inRow=index%LOCAL_ZONE.cols;
       const rowCount=Math.min(LOCAL_ZONE.cols,picked.length-rowIndex*LOCAL_ZONE.cols);
-      return {name:row.key,lineName:row.name,
+      return {name:row.key,lineName:row.name,label:row.name,
         x:LOCAL_ZONE.cx+(inRow-(rowCount-1)/2)*LOCAL_ZONE.step,
         z:LOCAL_ZONE.rows[rowIndex] ?? LOCAL_ZONE.rows[LOCAL_ZONE.rows.length-1],
         group:{...localGroupBase,deskVariation:index%3},
@@ -286,7 +286,7 @@
     }
   }
   let patrolFrame=patrolMotion.tick(0);
-  const displayName=person=>person.group ? courtName(person.name) : person.label;
+  const displayName=person=>person.group ? (courtName(person.name) ?? person.label ?? person.name) : person.label;
   const workingGroups=()=>new Set(seats.filter(isWorking).map(seat=>seat.group));
   const visibleGroups=()=>{
     const inUse=workingGroups();
@@ -776,6 +776,44 @@
     buttons.set(chief,button);
   }
 
+  // 本机组与 WB 组工位补点击（2026-12-05 线5审计问题 7）：这两组的工位不在合同
+  // seats 里，原先 hitboxes 只建 seats＋actors，两组桌子点不开卡。现在给它们的
+  // 在干工位同建命中框与按钮（render 里按 tone==="run" 收框），点开出与合同席位
+  // 同款的卡：组别/身份/当前任务照 live.json 实有字段给，已干时长这类 live.json
+  // 拿不到的就留空不编（started 恒 Infinity，卡上自然不显）。
+  const stationButtonSet=new Set();
+  function makeStationButton(station){
+    const button=document.createElement("button");
+    button.type="button";
+    button.setAttribute("aria-label",displayName(station));
+    button.setAttribute("aria-expanded","false");
+    button.hidden=true;
+    button.addEventListener("click",()=>toggle(station));
+    button.addEventListener("focus",()=>{
+      if(![...hitboxes,patrolHit].filter(Boolean).some(item=>item.seat===station && item.x>0 && item.x<size.width && item.y>0 && item.y<size.height)){
+        camera.target=station;
+        camera.zoom=Math.max(1.2,camera.zoom);
+        requestDraw(true);
+      }
+    });
+    positions.append(button);
+    buttons.set(station,button);
+    stationButtonSet.add(station);
+    return button;
+  }
+  for(const station of wbStations) makeStationButton(station);
+  // 本机工位随每轮 live.json 重建对象：按钮按在场名单对账，新到的建、消失的撤。
+  function syncLocalButtons(){
+    for(const station of [...stationButtonSet]){
+      if(wbStations.includes(station) || localStations.includes(station))continue;
+      buttons.get(station)?.remove();
+      buttons.delete(station);
+      stationButtonSet.delete(station);
+      if(selected===station)select(null);
+    }
+    for(const station of localStations) if(!stationButtonSet.has(station)) makeStationButton(station);
+  }
+
   function select(seat,announce=false) {
     selected=seat;
     tip.hidden=!seat;
@@ -792,7 +830,7 @@
     if(seat) {
       seatState.hidden=false; seatJob.hidden=false;
       seatName.textContent=displayName(seat);
-      seatTeam.textContent=seat.group ? [seat.group.office || seat.group.title,seat.group.engine,"席位 "+seat.name].filter(Boolean).join(" · ") : "";
+      seatTeam.textContent=seat.group ? [seat.group.office || seat.group.title,seat.group.engine,"席位 "+(seat.lineName || seat.name)].filter(Boolean).join(" · ") : "";
       seatTeam.hidden=!seat.group;
       const dress=seat.group?.dress;
       seatDress.hidden=!dress;
@@ -889,16 +927,33 @@
     updatePatrol();
     workSource=detail.source;
     renderWorkList(workSource);
-    if(selected?.group && !visibleSeat(selected,visibleGroups())) select(null);
+    if(selected?.group && seats.includes(selected) && !visibleSeat(selected,visibleGroups())) select(null);
     else if(selected) select(selected);
     else requestDraw(true);
   });
 
   // —— 朝堂席位真状态：改吃实时值班表 live.json（与值班表页同一份真数，每分钟更新），
   // 不再只听派单台账那份槽位账（那份全报空闲）。live.json 席位名 → 朝堂工位名；
-  // work-new 在现行朝堂里没有常设工位，不接（见回执映射表）；WO 接云端 Work Buddy
+  // work-new 已补常设工位（2026-12-05 线5审计问题 4：合同东京组第七席，见
+  // workbench-contract.js）；WO 接云端 Work Buddy
   // 的调度助理席、小叶 Codex#1..#6 直对同名工位（2026-12-05 接真数据，老板亲裁）。
-  const liveSeatMap=Object.freeze({work:"主会话","work3-new":"work3-new",work4:"work4","work4-new":"work4-new",work5:"work5","专席":"专席",CO:"CO#1",WO:"调度助理","小叶 Codex#1":"小叶 Codex#1","小叶 Codex#2":"小叶 Codex#2","小叶 Codex#3":"小叶 Codex#3","小叶 Codex#4":"小叶 Codex#4","小叶 Codex#5":"小叶 Codex#5","小叶 Codex#6":"小叶 Codex#6","嘉豪 Codex#1":"JH#1","嘉豪 Codex#2":"JH#2","嘉豪 Codex#3":"JH#3","嘉豪 Codex#4":"JH#4","嘉豪 Codex#5":"JH#5","嘉豪 Codex#6":"JH#6",ZZ:"亲妈 1"});
+  const liveSeatMap=Object.freeze({work:"主会话","work-new":"work-new","work3-new":"work3-new",work4:"work4","work4-new":"work4-new",work5:"work5","专席":"专席",CO:"CO#1",WO:"调度助理","小叶 Codex#1":"小叶 Codex#1","小叶 Codex#2":"小叶 Codex#2","小叶 Codex#3":"小叶 Codex#3","小叶 Codex#4":"小叶 Codex#4","小叶 Codex#5":"小叶 Codex#5","小叶 Codex#6":"小叶 Codex#6","嘉豪 Codex#1":"JH#1","嘉豪 Codex#2":"JH#2","嘉豪 Codex#3":"JH#3","嘉豪 Codex#4":"JH#4","嘉豪 Codex#5":"JH#5","嘉豪 Codex#6":"JH#6",ZZ:"亲妈 1"});
+  // live.json 过期殿面标记（2026-12-05 线5审计问题 5，与角柱甲10 同口径）：
+  // 席位状态吃 live.json，它超 10 分钟没更新时页面整份拒绝、静默回退台账口径，
+  // 满殿冻在旧状态还看不出。现在殿面正上方挂「数据过期」红标（样式与文案同
+  // 角柱 pf-stale-badge），数据新鲜时不显；从没读到过一份时不挂（无数据≠过期
+  // 数据，角柱同口径）。30 秒独立重判：供数链断后不等下一次刷新也自己冒出来。
+  const liveStaleBadge=document.createElement("div");
+  liveStaleBadge.className="pf-stale-badge";
+  liveStaleBadge.textContent="数据过期";
+  liveStaleBadge.style.cssText="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:30;background:#b3261e;color:#fff;border-radius:4px;padding:2px 12px;font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none";
+  liveStaleBadge.hidden=true;
+  wall.appendChild(liveStaleBadge);
+  let liveDataEpoch=0;
+  function updateLiveStaleBadge(){
+    liveStaleBadge.hidden=!(liveDataEpoch>0 && Date.now()/1000-liveDataEpoch>600);
+  }
+  setInterval(updateLiveStaleBadge,30000);
   let liveSeats=null, liveWorkingCount=null, wbSeats=null;
   function applyLiveSeats(){
     if(!liveSeats)return;
@@ -920,6 +975,9 @@
       const response=await fetch("./live.json",{cache:"no-store",signal:AbortSignal.timeout(8000)});
       if(!response.ok)throw new Error("live.json");
       const data=await response.json();
+      // 殿面过期标记按最近一份 live.json 的生成时刻判（哪怕这份本身已过期被拒，
+      // 标记也要照它的年纪挂出来，见 updateLiveStaleBadge）。
+      if(Number.isFinite(data.generatedEpoch))liveDataEpoch=data.generatedEpoch;
       // 生成时间超过 10 分钟视为过期：不拿旧数顶替，保持台账口径。
       if(!Number.isFinite(data.generatedEpoch) || Date.now()/1000-data.generatedEpoch>600)throw new Error("live.json stale");
       const next=new Map();
@@ -949,7 +1007,7 @@
         if(/^wb[1-8]$/.test(String(row.name || ""))){
           const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
           wbNext.set(row.name,{tone,task:tone==="run"?(row.task || ""):"",
-            plain:tone==="run"?(row.plain || row.task || ""):""});
+            plain:tone==="run"?(row.plain || row.task || ""):"",status:row.status || ""});
           continue;
         }
         const name=liveSeatMap[String(row.name || "").split("（")[0]];
@@ -967,6 +1025,13 @@
       else next.set(TANGBOHU_SEAT,{tone:"idle",job:"",jobRaw:"",status:"空闲",queue:[]});
       wbSeats=wbNext;
       layoutLocalStations(localNext);
+      // 本机工位对象每轮重建：已点开的卡按席位名换到新对象上，免得卡停在旧
+      // 对象上数据冻住、命中框也对不上；按钮名单随之对账（问题 7）。
+      if(selected && !seats.includes(selected) && !actors.includes(selected) && selected!==chief && !wbStations.includes(selected)){
+        const fresh=localStations.find(station=>station.name===selected.name);
+        if(fresh)selected=fresh;
+      }
+      syncLocalButtons();
       liveSeats=next;
       liveWorkingCount=totalWorking;
       applyLiveSeats();
@@ -976,6 +1041,7 @@
       if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+totalWorking;
       if(selected)select(selected);else requestDraw(true);
     }catch(error){/* live.json 读不到或过期：保持台账口径 */}
+    updateLiveStaleBadge();
     setTimeout(refreshLiveSeats,30000);
   }
   if(!screenMode)refreshLiveSeats();
@@ -1740,11 +1806,14 @@
     const left=projection(first.x-1.05,first.z).x;
     const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
     // 组牌全场统一一行、同高（纪委 2026-12-04 定）：此处照旧两行是漏网，一并收成一行。
-    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["张小龙团队 · 8 席"],left,bottom,font));
+    // 席数读工位数据（线9审计 S10）：不许写死，工位增减牌子跟着变。
+    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["张小龙团队 · "+wbStations.length+" 席"],left,bottom,font));
     for(const station of wbStations){
-      const state=wbSeats?.get(station.name) || {tone:"idle",task:"",plain:""};
+      const state=wbSeats?.get(station.name) || {tone:"idle",task:"",plain:"",status:""};
       station.tone=state.tone;
       station.job=state.plain || "";
+      station.jobRaw=state.task || "";
+      station.status=state.status || "";
       atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
       if(state.tone==="run" && !awaySeats.has(station)){
         // 工位名牌跟工位席同一落点：钉在桌前正下方固定距离（0.13 米）。
@@ -1762,7 +1831,14 @@
   function localDisplayName(station){
     let text=station.lineName.replace(/^桥-/,"");
     if(station.job && !station.lineName.includes(station.job.slice(0,6))) text+=" · "+station.job.slice(0,8);
-    return text.length>10 ? text.slice(0,10) : text;
+    if(text.length<=10)return text;
+    // 硬截断不许留半截（线9审计 S7：曾截出「新纪委-协调线·把「」这种悬空开引号）：
+    // 截完先剥尾巴上的标点/引号/分隔符；若截断点落在「·」后的残段且残段只剩
+    // 一个字，整段回退到分隔符之前，名牌只留读得通的前半。
+    let cut=text.slice(0,10).replace(/[「『（(“"·、，：；。·\-\s]+$/,"");
+    const sep=cut.lastIndexOf("·");
+    if(sep>0 && cut.length-sep-1<=1)cut=cut.slice(0,sep);
+    return cut || text.slice(0,10).replace(/\s+$/,"");
   }
   function drawLocalTeam(surface,time){
     if(!localStations.length)return;
@@ -2041,11 +2117,14 @@
     if(!first)return;
     const desk=drawFurniture(first,traffic,0,false);
     const point=projection(first.x,first.z+.64);
-    const count=group.rows.reduce((sum,value)=>sum+value,0) || group.liveNames.length;
+    // 组牌席数数真席位（含 extraSeats 补席，如东京组 work-new），与殿上实际摆的桌子对齐。
+    const count=seats.filter(seat=>seat.group===group).length;
     const font=nameFont("team",personHeight(profiles.officer,first.z))*GROUP_PLAQUE_SCALE;
     // 组牌全场统一一行、同高（一行牌现行 27.7–29.7px 为基准）：定衙署名的只留衙署名＋席数
     // （英文行撤下），其余照旧标题＋数。
-    const lines=[group.office ? group.office+" · "+count+" 席" : group.title+" · "+count];
+    // 组牌尾巴全场统一「· N 席」（线9审计 S5）：有衙署名的用衙署名、没有的用组名，
+    // 尾巴一律带「席」，不许同级牌子两种半格式。
+    const lines=[(group.office || group.title)+" · "+count+" 席"];
     // 例外（纪委 2026-12-04 定，海瑞解挡修法甲）：集贤院的牌不挂首座——首座桌上方正压着
     // 海瑞封驳案的画面空间（牌曾盖住海瑞全身 74%），故 contract 给集贤院标了 plaqueDx，
     // 牌锚点东移 1.1m 挂到二座上方，与海瑞留 16px 净空；人和座一律不动，其余组照旧挂首座。
@@ -2361,6 +2440,7 @@
     const shown=new Set(hitboxes.map(hit=>hit.seat));
     for(const seat of seats) buttons.get(seat).hidden=!shown.has(seat);
     buttons.get(chief).hidden=!shown.has(chief);
+    for(const station of stationButtonSet) buttons.get(station).hidden=!shown.has(station);
     if(key===positionKey) return;
     positionKey=key;
     for(const hit of hitboxes) placeHit(hit);
@@ -2433,6 +2513,9 @@
     if(!hasCourt3D())drawAttendants();
     const activeGroups=visibleGroups();
     for(const seat of seats) if(visibleSeat(seat,activeGroups)) hitboxes.push(drawFurniture(seat,ctx,0,false));
+    // 本机组与 WB 组：在干工位同建命中框，桌子点得开卡（问题 7）。
+    for(const station of wbStations) if(station.tone==="run") hitboxes.push(drawFurniture(station,ctx,0,false));
+    for(const station of localStations) if(station.tone==="run") hitboxes.push(drawFurniture(station,ctx,0,false));
     for(const actor of actors) if(actor!==patrol) hitboxes.push(drawActor(actor,traffic,0,false));
     const chiefHit=drawChief(traffic,0,false);
     if(chiefHit)hitboxes.push(chiefHit);
@@ -2469,18 +2552,21 @@
     const working=model.working ? model.working.length : "暂无";
     const stuckList=model.stuck;
     const longest=stuckList?.find(item=>Number.isFinite(item.since));
-    const stuck=stuckList ? stuckList.length : "暂无";
-    const done=model.doneToday ? model.doneToday.length : "暂无";
+    const staleSecs=model.staleSections || [];
+    const stuckStale=staleSecs.includes("waiting") || staleSecs.includes("roles");
+    const doneStale=staleSecs.includes("release");
+    const stuck=stuckList ? stuckList.length+(stuckStale?"（数据过期）":"") : "暂无";
+    const done=model.doneToday ? model.doneToday.length+(doneStale?"（数据过期）":"") : "暂无";
     return {lines:["在干 "+working,"卡住 "+stuck,"今天干成 "+done],
       strip:"在干 "+working+" · 卡住 "+stuck+(longest?"（最久 "+L.span(model.now-longest.since)+"，等"+longest.who+"）":"")+" · 今天干成 "+done};
   }
   function renderTabletDetail(model){
     const L=window.chituLive;
-    const block=(title,items,empty)=>{
+    const block=(title,items,empty,stale)=>{
       const wrap=document.createElement("section");
-      const h=document.createElement("h3");h.textContent=title;wrap.append(h);
+      const h=document.createElement("h3");h.textContent=title+(stale?" · 数据过期":"");wrap.append(h);
       if(!items){const p=document.createElement("p");p.textContent="数据读不到";wrap.append(p);return wrap;}
-      if(!items.length){const p=document.createElement("p");p.textContent=empty;wrap.append(p);return wrap;}
+      if(!items.length){const p=document.createElement("p");p.textContent=stale?empty+"（数据过期）":empty;wrap.append(p);return wrap;}
       const ol=document.createElement("ol");
       for(const item of items){
         const li=document.createElement("li");
@@ -2491,10 +2577,11 @@
       }
       wrap.append(ol);return wrap;
     };
+    const staleSecs=model.staleSections || [];
     tabletBody.replaceChildren(
-      block("警报（2 小时内）",model.alerts.map(a=>({text:a.where+" · "+L.span(model.now-a.since)+"前",ref:a.ref})),"没有"),
-      block("卡住",model.stuck?.map(s=>({text:s.where+" · 等"+s.who+" · "+(Number.isFinite(s.since)?L.span(model.now-s.since):"时长未登记"),ref:s.ref})),"没有"),
-      block("今天干成",model.doneToday?.map(d=>({text:L.clock(d.at)+" "+d.title,ref:d.ref})),"今天还没有")
+      block("警报（2 小时内）",model.alerts.map(a=>({text:a.where+" · "+L.span(model.now-a.since)+"前"+(a.stale?" · 数据过期":""),ref:a.ref})),"没有",staleSecs.includes("sessions") || staleSecs.includes("memory")),
+      block("卡住",model.stuck?.map(s=>({text:s.where+" · 等"+s.who+" · "+(Number.isFinite(s.since)?L.span(model.now-s.since):"时长未登记"),ref:s.ref})),"没有",staleSecs.includes("waiting") || staleSecs.includes("roles")),
+      block("今天干成",model.doneToday?.map(d=>({text:L.clock(d.at)+" "+d.title,ref:d.ref})),"今天还没有",staleSecs.includes("release"))
     );
   }
   let lastDone=null;
@@ -2559,7 +2646,7 @@
   }
   const soundButton=wall.querySelector("[data-sound]");
   const soundOn=()=>{try{return localStorage.getItem("chitu.sound")==="on";}catch{return false;}};
-  function syncSound(){soundButton?.setAttribute("aria-pressed",String(soundOn()));if(soundButton)soundButton.title=soundOn()?"钟声：开":"钟声（默认关）";}
+  function syncSound(){soundButton?.setAttribute("aria-pressed",String(soundOn()));if(soundButton)soundButton.title=soundOn()?"声音总开关：开（全场声音都过它）":"声音总开关（全场声音：背景音乐、事件音、模特队声音都过它，默认关；上朝人声除外）";}
   soundButton?.addEventListener("click",()=>{try{localStorage.setItem("chitu.sound",soundOn()?"off":"on");}catch{}syncSound();try{window.chituBgm?.refresh?.();}catch{}if(soundOn())chime();});
   syncSound();
   // 模特队开关（页面按钮，2026-12-04 晚老板令）：点开＝模特队按既有规则上殿陪站，
