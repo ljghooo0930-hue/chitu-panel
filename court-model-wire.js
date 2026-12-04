@@ -122,11 +122,20 @@
     let lastEvents = [];           // 本次 advance 真正播放的声音
     let lastAttempts = [];         // 本次 advance 尝试播放的声音（含被门禁拦下的）
     let walkHandles = new Map();   // assignment -> walk audio handle
+    let pendingSounds = [];        // 错峰排程中的声音 {at, kind, path, loop, assignment}
+
+    // 跪下三声错峰（口径：先衣料声、到达声与呻吟紧随；全审线6问题 5）。
+    const STANDBY_STAGGER = Object.freeze({ kneel: 0, arrive: 150, moan: 400 });
+    // 行走循环错峰与上限（全审线6问题 8）：同刻多条循环错开起播、同时
+    // 最多三条，超出的静默走位，不许叠到爆音。
+    const WALK_STAGGER_MS = 130;
+    const MAX_WALK_LOOPS = 3;
+    const WALK_PHASES = Object.freeze(["leave-line", "approach", "return"]);
 
     const soundOn = () => { try { return storage.getItem("chitu.sound") === "on"; } catch { return false; } };
     const canPlay = () => enabled && unlocked && soundOn();
 
-    function play(kind, path, loop, assignment) {
+    function attemptPlay(kind, path, loop, assignment) {
       lastAttempts.push({ kind, path });
       if (!canPlay()) return null;
       const handle = audioFactory(path, !!loop);
@@ -135,31 +144,91 @@
       return handle;
     }
 
+    // 延时起播：delay<=0 立即响；否则排进 pendingSounds，由 advance 到点冲刷。
+    function scheduleSound(kind, path, loop, assignment, delayMs, time) {
+      if (!(delayMs > 0)) {
+        const handle = attemptPlay(kind, path, loop, assignment);
+        if (handle && loop) walkHandles.set(assignment, handle);
+        return handle;
+      }
+      pendingSounds.push({ at: time + delayMs, kind, path, loop: !!loop, assignment });
+      return null;
+    }
+
+    function dropPending(assignment) {
+      if (assignment) pendingSounds = pendingSounds.filter(p => p.assignment !== assignment);
+      else pendingSounds = [];
+    }
+
+    function flushPending(time) {
+      if (!pendingSounds.length) return;
+      const due = [];
+      pendingSounds = pendingSounds.filter(p => {
+        if (p.at <= time) { due.push(p); return false; }
+        return true;
+      });
+      for (const p of due) {
+        if (p.assignment && assignments.get(p.assignment.workerId) !== p.assignment) continue; // 人已回队
+        const handle = attemptPlay(p.kind, p.path, p.loop, p.assignment);
+        if (handle && p.loop) walkHandles.set(p.assignment, handle);
+      }
+    }
+
+    function activeWalkCount() {
+      let n = walkHandles.size;
+      for (const p of pendingSounds) if (p.loop) n++;
+      return n;
+    }
+
     function stopWalk(assignment) {
       const handle = walkHandles.get(assignment);
       if (handle) { handle.stop(); walkHandles.delete(assignment); }
     }
 
+    // 起一条行走循环：已在响/已排程的不重起；到上限不再叠；起播时刻按
+    // 当前在响＋排程中的循环数错开。
+    function startWalk(a, time) {
+      if (walkHandles.get(a)) return;
+      if (pendingSounds.some(p => p.loop && p.assignment === a)) return;
+      const count = activeWalkCount();
+      if (count >= MAX_WALK_LOOPS) return;
+      scheduleSound("walk", SOUND.walk, true, a, count * WALK_STAGGER_MS, time);
+    }
+
     function enterPhase(a, phase, time) {
       stopWalk(a);
+      dropPending(a);
       a.phase = phase;
       a.phaseStart = time;
-      if (phase === "leave-line" || phase === "approach") {
-        const handle = play("walk", SOUND.walk, true, a);
-        if (handle) walkHandles.set(a, handle);
+      if (WALK_PHASES.includes(phase)) {
+        startWalk(a, time); // 去程与回程同口径：行走中循环（全审线6问题 4）
       } else if (phase === "standby") {
-        play("arrive", SOUND.arrive, false, a);
-        play("kneel", SOUND.kneel, false, a);
+        scheduleSound("kneel", SOUND.kneel, false, a, STANDBY_STAGGER.kneel, time);
+        scheduleSound("arrive", SOUND.arrive, false, a, STANDBY_STAGGER.arrive, time);
         const index = Math.min(SOUND.moans.length - 1, Math.max(0, Math.floor(rng() * SOUND.moans.length)));
-        play("moan", SOUND.moans[index], false, a);
+        scheduleSound("moan", SOUND.moans[index], false, a, STANDBY_STAGGER.moan, time);
       } else if (phase === "rise") {
-        play("leave", SOUND.leave, false, a);
+        attemptPlay("leave", SOUND.leave, false, a);
       }
     }
 
     function release(a) {
       stopWalk(a);
+      dropPending(a);
       assignments.delete(a.workerId);
+    }
+
+    // 声音门禁对齐（全审线6问题 7）：总开关关掉时行走循环立即停，不等
+    // 相位切换；重新打开时正在走位的补起循环。advance 每轮对齐一次，
+    // 开关一切换下一轮即生效；refresh() 是同一对齐的显式入口。
+    function enforceSoundGate(time) {
+      if (!canPlay()) {
+        for (const a of assignments.values()) stopWalk(a);
+        return;
+      }
+      for (const a of assignments.values()) {
+        if (WALK_PHASES.includes(a.phase)) startWalk(a, time);
+      }
     }
 
     function refill(time) {
@@ -216,8 +285,11 @@
         working = [];
         pendingCompletes.clear();
         walkHandles.clear();
+        pendingSounds = [];
         return render();
       }
+
+      flushPending(time);
 
       // 显式完工信号
       for (const id of pendingCompletes) {
@@ -248,6 +320,7 @@
       }
 
       refill(time);
+      enforceSoundGate(time);
       return render();
     }
 
@@ -262,8 +335,18 @@
           working = [];
           pendingCompletes.clear();
           walkHandles.clear();
+          pendingSounds = [];
         }
         return advance(time);
+      },
+
+      /** 声音总开关切换时调（与 chituBgm.refresh 同口径）：关→行走循环
+       * 立即停；开→正在走位的补起循环。 */
+      refresh(time = now()) {
+        lastEvents = [];
+        lastAttempts = [];
+        if (enabled) enforceSoundGate(time);
+        return render();
       },
       isEnabled: () => enabled,
 

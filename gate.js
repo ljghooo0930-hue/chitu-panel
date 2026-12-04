@@ -46,10 +46,21 @@
   if(freeze!==null){frame(freeze);addEventListener("resize",()=>frame(freeze));return;}
   let start=performance.now(), skipped=false, done=false;
   const soundOn=()=>{try{return localStorage.getItem("chitu.sound")==="on";}catch{return false;}};
+  // 开门声上下文恢复兜底（全审线6问题 3/10，与朝堂共用上下文同根）：
+  // creak 靠定时器触发、建上下文时没有用户手势，常态被浏览器挂起且
+  // 无人恢复＝开关开着也无声。上下文留住复用，首次手势一到就 resume，
+  // 已排程的门声随之补响。
+  let gateCtx=null;
+  function resumeGate(){
+    if(gateCtx && gateCtx.state==="suspended"){try{const p=gateCtx.resume();if(p&&p.catch)p.catch(()=>{});}catch{}}
+  }
+  addEventListener("pointerdown",resumeGate);
+  addEventListener("keydown",resumeGate);
   function creak(){
     // 低沉木门声：一段带通噪声＋一声闷响，音量很低。
     try{
-      const ctx=new AudioContext(), t=ctx.currentTime+.02, len=1.1;
+      const ctx=gateCtx ||= new AudioContext(), t=ctx.currentTime+.02, len=1.1;
+      if(ctx.state==="suspended"){const p=ctx.resume();if(p&&p.catch)p.catch(()=>{});}
       const buffer=ctx.createBuffer(1,ctx.sampleRate*len,ctx.sampleRate), data=buffer.getChannelData(0);
       for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,1.5);
       const src=ctx.createBufferSource();src.buffer=buffer;

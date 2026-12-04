@@ -22,6 +22,23 @@
   var unlocked = false;
   var clips = {}, lastPlayed = {};
 
+  // 完工声互斥（全审线6问题 2）：同一件完工有两条管线会响——本模块的
+  // complete 磬声（live.json 事件流）与 studio.js 的编钟 ringBell（台账
+  // 「今天干成」计数）。两边共用这枚令牌：短窗口内先 claim 的先响，后到
+  // 的 claim 失败、吞掉不响，一件完工只出一声。窗口 2500ms，与本模块
+  // 自身防抖同口径（两条供数链的到达差通常在此之内）。studio.js 的
+  // ringBell 敲钟前调 chituSfx.claimDone()；本模块 play("complete") 在
+  // 真正起播前也先 claim——被开关/未解锁/文件损坏拦下的不 claim，不许
+  // 一声没响还把另一条管线堵死。
+  var DONE_CLAIM_WINDOW_MS = 2500;
+  var doneClaimAt = 0;
+  function claimDone() {
+    var now = Date.now();
+    if (doneClaimAt && now - doneClaimAt < DONE_CLAIM_WINDOW_MS) return false;
+    doneClaimAt = now;
+    return true;
+  }
+
   function soundOn() {
     try { return localStorage.getItem("chitu.sound") === "on"; } catch (e) { return false; }
   }
@@ -48,6 +65,7 @@
       if (lastPlayed[name] && now - lastPlayed[name] < DEBOUNCE_MS) return false;
       var a = clip(name);
       if (a.dataset.failed) return false;
+      if (name === "complete" && !claimDone()) return false; // 编钟先响过：吞掉
       lastPlayed[name] = now;
       try { a.currentTime = 0; } catch (e) { }
       var p = a.play();
@@ -84,6 +102,7 @@
     notify: notify,
     classify: classify,
     soundOn: soundOn,
+    claimDone: claimDone,
     ready: function () { return unlocked; }
   });
 
