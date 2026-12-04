@@ -38,9 +38,15 @@ class Fixture:
     def change(self, seq, no, new, slot, at, old="已认领"):
         self.con.execute("insert into 状态变更 values(?,?,?,?,?,?,?)", (seq, no, old, new, slot, "{}", at))
 
-    def run(self, now=NOW):
+    def sweep(self, text):
+        path = os.path.join(self.dir, "sweep-log.jsonl")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return path
+
+    def run(self, now=NOW, sweep=None):
         self.con.commit()
-        return RE.compute(self.db, self.dir, now)
+        return RE.compute(self.db, self.dir, now, sweep)
 
 
 class RegistryEventsTest(unittest.TestCase):
@@ -55,7 +61,7 @@ class RegistryEventsTest(unittest.TestCase):
         ev = self.f.run()
         done = [e for e in ev["recent"] if e["kind"] == "done"]
         self.assertEqual(done, [{"key": "chg:10", "seq": 10, "no": 2, "kind": "done", "seat": "work4",
-                                 "at": "2026-12-04 04:50:00", "title": "某令"}])
+                                 "at": "2026-12-04 04:50:00", "title": "某令", "closes": None}])
         self.assertEqual(ev["cursor"], 10)
 
     def test_window_is_30_minutes(self):
@@ -107,7 +113,8 @@ class RegistryEventsTest(unittest.TestCase):
         ev = self.f.run()
         seats = {e["no"]: e["seat"] for e in ev["recent"] if e["kind"] == "issue"}
         self.assertEqual([seats[n] for n in (10, 11, 12, 13)], [None, None, None, None])
-        self.assertEqual(ev["pile"], {})
+        # 补件 1：收件解析不出的信进中央公案桶，不凭空消失。
+        self.assertEqual(ev["pile"], {"公案": {"count": 4, "oldestAt": "2026-12-04 04:50:00"}})
 
     def test_recipient_before_cc_only(self):
         self.f.letter(14, "令-甲", "2026-12-04 04:50:00", "宰相；抄 work4")  # 1581：宰相桌只算行动件，标题带「令」
@@ -150,7 +157,88 @@ class RegistryEventsTest(unittest.TestCase):
         RE.main(["--db", self.f.db, "--inbox", self.f.dir, "--now", NOW, "--merge", live])
         data = json.load(open(live, encoding="utf-8"))
         self.assertEqual((data["seats"], data["seatsHash"]), ([{"name": "work4"}], "h"))
-        self.assertEqual(sorted(data["events"]), ["cursor", "generatedAt", "issueCursor", "pile", "recent", "urgent", "windowMinutes"])
+        self.assertEqual(sorted(data["events"]), ["cursor", "generatedAt", "issueCursor", "pile",
+                                                 "recent", "rejectToday", "urgent", "windowMinutes"])
+
+
+class SweepTest(unittest.TestCase):
+    """扫除记录写入端：sweep-log.jsonl 只取 30 分钟窗口内、白名单席位的行拼进 recent。"""
+    NOW = "2026-12-04 05:00:00"
+
+    def setUp(self):
+        self.f = Fixture()
+        self.f.letter(1, "旧令", "2026-12-01 10:00:00", "work4", state="完成", slot="work4",
+                      claimed="2026-12-01 10:05:00")
+
+    def sweep_run(self, text, now=None):
+        return self.f.run(now or self.NOW, self.f.sweep(text))
+
+    def test_sweep_in_window_exact_shape(self):
+        ev = self.sweep_run(
+            '{"id": "sw-20261204-045000-01", "seat": "work4", "count": 12,'
+            ' "at": "2026-12-04 04:50:00", "title": "清道夫清理 work4 清出 12 项"}\n')
+        sw = [e for e in ev["recent"] if e["kind"] == "sweep"]
+        self.assertEqual(sw, [{"key": "sweep:sw-20261204-045000-01", "seq": None, "no": None,
+                               "kind": "sweep", "seat": "work4", "at": "2026-12-04 04:50:00",
+                               "title": "清道夫清理 work4 清出 12 项", "count": 12}])
+
+    def test_sweep_window_edges(self):
+        ev = self.sweep_run("\n".join([
+            '{"id": "s1", "seat": "work4", "count": 1, "at": "2026-12-04 04:29:59",'
+            ' "title": "清道夫清理 work4 清出 1 项"}',
+            '{"id": "s2", "seat": "work4", "count": 1, "at": "2026-12-04 04:30:00",'
+            ' "title": "清道夫清理 work4 清出 1 项"}',
+            '{"id": "s3", "seat": "work4", "count": 1, "at": "2026-12-04 05:00:00",'
+            ' "title": "清道夫清理 work4 清出 1 项"}',
+            '{"id": "s4", "seat": "work4", "count": 1, "at": "2026-12-04 05:00:01",'
+            ' "title": "清道夫清理 work4 清出 1 项"}',
+        ]) + "\n")
+        keys = {e["key"] for e in ev["recent"] if e["kind"] == "sweep"}
+        self.assertEqual(keys, {"sweep:s2", "sweep:s3"})
+
+    def test_sweep_same_id_emitted_once(self):
+        ev = self.sweep_run("\n".join([
+            '{"id": "dup", "seat": "work4", "count": 3, "at": "2026-12-04 04:40:00",'
+            ' "title": "清道夫清理 work4 清出 3 项"}',
+            '{"id": "dup", "seat": "work4", "count": 3, "at": "2026-12-04 04:41:00",'
+            ' "title": "清道夫清理 work4 清出 3 项"}',
+        ]) + "\n")
+        self.assertEqual([e for e in ev["recent"] if e["key"] == "sweep:dup"],
+                         [{"key": "sweep:dup", "seq": None, "no": None, "kind": "sweep",
+                           "seat": "work4", "at": "2026-12-04 04:40:00",
+                           "title": "清道夫清理 work4 清出 3 项", "count": 3}])
+
+    def test_sweep_bad_rows_skipped_without_crashing(self):
+        ev = self.sweep_run("\n".join([
+            '{"id": "bad-seat", "seat": "work-new", "count": 5, "at": "2026-12-04 04:45:00",'
+            ' "title": "清道夫清理 work-new 清出 5 项"}',
+            '{"seat": "work4", "count": 2, "at": "2026-12-04 04:45:00",'
+            ' "title": "清道夫清理 work4 清出 2 项"}',
+            'not json at all',
+            '{"id": "no-count", "seat": "work4", "at": "2026-12-04 04:40:00",'
+            ' "title": "清道夫清理 work4 清出 4 项"}',
+        ]) + "\n")
+        sw = [e for e in ev["recent"] if e["kind"] == "sweep"]
+        self.assertEqual(sw, [{"key": "sweep:no-count", "seq": None, "no": None, "kind": "sweep",
+                               "seat": "work4", "at": "2026-12-04 04:40:00",
+                               "title": "清道夫清理 work4 清出 4 项"}])
+
+    def test_sweep_leaves_other_outputs_untouched(self):
+        self.f.letter(2, "某令", "2026-12-04 03:00:00", "work4", state="完成", slot="work4",
+                      claimed="2026-12-04 03:10:00")
+        self.f.change(10, 2, "完成", "work4", "2026-12-04 04:50:00")
+        base = self.f.run()
+        ev = self.sweep_run(
+            '{"id": "sw1", "seat": "work4", "count": 7, "at": "2026-12-04 04:55:00",'
+            ' "title": "清道夫清理 work4 清出 7 项"}\n')
+        for k in ("cursor", "issueCursor", "pile", "urgent", "rejectToday"):
+            self.assertEqual(ev[k], base[k], k)
+        self.assertEqual([e for e in ev["recent"] if e["kind"] != "sweep"], base["recent"])
+        self.assertEqual([e["key"] for e in ev["recent"] if e["kind"] == "sweep"], ["sweep:sw1"])
+
+    def test_sweep_missing_file_no_crash(self):
+        ev = self.f.run(sweep=os.path.join(self.f.dir, "no-such-sweep.jsonl"))
+        self.assertEqual([e for e in ev["recent"] if e["kind"] == "sweep"], [])
 
 
 if __name__ == "__main__":
