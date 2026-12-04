@@ -1,21 +1,21 @@
 {
- "as_of": "2026-12-04T17:54:44.622459Z",
+ "as_of": "2026-12-04T18:02:07.610630Z",
  "source": "本机主账(jw)只读；无第二本账；不从框面/信号拼凑",
  "six_states": {
-  "PENDING_CLAIM": 0,
-  "CLAIMED_NOT_STARTED": 0,
-  "IN_PROGRESS": 0,
+  "PENDING_CLAIM": 2,
+  "CLAIMED_NOT_STARTED": 1,
+  "IN_PROGRESS": 1,
   "BLOCKED": 0,
   "PENDING_VERIFY": 0,
   "VERIFIED": 1
  },
  "hard_counts": {
-  "total": 1,
-  "claimed": 0,
-  "in_progress": 0,
+  "total": 5,
+  "claimed": 1,
+  "in_progress": 1,
   "pending_verify": 0,
   "blocked": 0,
-  "available": 1
+  "available": 3
  },
  "stale_count": 1,
  "notification_failed_count": 0,
@@ -55,6 +55,154 @@
    "notification_failed": false,
    "last_update_at": "2026-12-04T17:22:39.506430Z",
    "stale": true
+  },
+  {
+   "ticket_no": "SWITCH-BASE",
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "main_state": "IN_PROGRESS",
+   "ledger_status": "IN_PROGRESS",
+   "restricted_access": false,
+   "abnormal": false,
+   "claimant": "local-worker-1",
+   "progress": null,
+   "wait_seconds": {
+    "S1": 38.787758,
+    "S2": 39.547742,
+    "S3": null,
+    "S4": 65.844505
+   },
+   "wait_origin": "2026-12-04T18:00:20.990734Z",
+   "evidence": {
+    "start": "ev-base.md",
+    "completion": "done-base.md",
+    "ready": true
+   },
+   "verify_owner": "local-verifier-1",
+   "verify_deadline": "2026-12-04T18:31:01.766125Z",
+   "resolve_deadline": null,
+   "lease_expiry": "2026-12-04T18:04:01.459372Z",
+   "heartbeat_at": "2026-12-04T18:01:01.459372Z",
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "last_update_at": "2026-12-04T18:01:02.040282Z",
+   "stale": false
+  },
+  {
+   "ticket_no": "SWITCH-MAIN",
+   "depends_on": [
+    "SWITCH-BASE"
+   ],
+   "depends_on_unmet": [
+    "SWITCH-BASE"
+   ],
+   "main_state": "CLAIMED_NOT_STARTED",
+   "ledger_status": "CLAIMED_NOT_STARTED",
+   "restricted_access": false,
+   "abnormal": false,
+   "claimant": "local-worker-1",
+   "progress": null,
+   "wait_seconds": {
+    "S1": 25.213839,
+    "S2": 105.054704,
+    "S3": null,
+    "S4": null
+   },
+   "wait_origin": "2026-12-04T18:00:22.555926Z",
+   "evidence": {
+    "start": null,
+    "completion": null,
+    "ready": false
+   },
+   "verify_owner": null,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "lease_expiry": "2026-12-04T18:03:47.769765Z",
+   "heartbeat_at": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "last_update_at": "2026-12-04T18:00:47.769812Z",
+   "stale": false
+  },
+  {
+   "ticket_no": "SWITCH-NOPROG",
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "restricted_access": false,
+   "abnormal": false,
+   "claimant": null,
+   "progress": null,
+   "wait_seconds": {
+    "S1": 103.659882,
+    "S2": 103.659882,
+    "S3": null,
+    "S4": null
+   },
+   "wait_origin": "2026-12-04T18:00:23.950748Z",
+   "evidence": {
+    "start": null,
+    "completion": null,
+    "ready": false
+   },
+   "verify_owner": null,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "last_update_at": "2026-12-04T18:00:23.950748Z",
+   "stale": false
+  },
+  {
+   "ticket_no": "SWITCH-IDLE",
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "restricted_access": false,
+   "abnormal": false,
+   "claimant": null,
+   "progress": null,
+   "wait_seconds": {
+    "S1": 101.55214,
+    "S2": 101.55214,
+    "S3": null,
+    "S4": null
+   },
+   "wait_origin": "2026-12-04T18:00:26.058490Z",
+   "evidence": {
+    "start": null,
+    "completion": null,
+    "ready": false
+   },
+   "verify_owner": null,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "last_update_at": "2026-12-04T18:00:26.058490Z",
+   "stale": false
   }
  ]
 }
