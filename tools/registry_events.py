@@ -4,9 +4,13 @@
 只读登记处 sqlite（登记表、状态变更），算出：
   cursor       状态变更最大序号（页面按它去重；首次加载只记游标不补放）
   issueCursor  登记表最大号（issue/claim 事件不在状态变更里，页面去重用 key）
-  recent       最近 30 分钟事件 [{key, seq, no, kind, seat, at, title}]
-  pile         {席位: {count, oldestAt}}，未认领、指名给该席的信（宰相桌只算要宰相办的原件，见 needs_claim_by_report_seat）
+  recent       最近 30 分钟事件 [{key, seq, no, kind, seat, at, title}]；done 事件另带 closes
+               （被翻完成的那封是回执时＝它关的原件号，原件翻完成＝null，补件 2）；
+               issue 事件认得出老板直派时另带 fromBoss=true（补件 4）
+  pile         {席位: {count, oldestAt}}，未认领、指名给该席的信（宰相桌只算要宰相办的原件，见 needs_claim_by_report_seat）；
+               收件人解析不出的信另进 pile["公案"] 桶（同 {count, oldestAt} 形状），面板画到中央公案上（第二批补件 1）
   urgent       [{no, seat, at}]，30 分钟内新发号、重要且紧急、还没认领
+  rejectToday  {day, count}，当日（北京自然日）封驳总数：状态变更进作废＋新发号标题带封驳词（补件 3）
 
 kind：
   done    状态变更 新状态=完成（seat=变更行的认领槽）
@@ -103,6 +107,12 @@ def is_receipt(row):
     return row["回"] is not None and "回执" in (row["标题"] or "")
 
 
+def is_boss_direct(row):
+    """能认出老板直派的信（补件 4）：登记表「发件」就是老板本人，
+    或标题明写「老板原话」（宰相转达老板原话的派单）。认不出不标，不猜。"""
+    return row["发件"] == "老板" or "老板原话" in (row["标题"] or "")
+
+
 def compute(db_path, inbox, now=None):
     now = now or beijing_now()
     since = (dt.datetime.strptime(now, FMT) - dt.timedelta(minutes=WINDOW_MIN)).strftime(FMT)
@@ -112,6 +122,11 @@ def compute(db_path, inbox, now=None):
         rows = {r["号"]: r for r in con.execute("select * from 登记表")}
         changes = list(con.execute("select * from 状态变更 where 修改时刻>=? and 修改时刻<=? order by 序号", (since, now)))
         cursor = con.execute("select coalesce(max(序号),0) from 状态变更").fetchone()[0]
+        # 补件 3：当日封驳计数要全天口径，30 分钟窗口给不了，单独按自然日查状态变更。
+        day_start = now[:10] + " 00:00:00"
+        day_voids = con.execute(
+            "select count(*) from 状态变更 where 修改时刻>=? and 修改时刻<=? and 新状态 in (%s)"
+            % ",".join("?" * len(VOID_STATES)), (day_start, now, *VOID_STATES)).fetchone()[0]
     finally:
         con.close()
     known = FIXED_SEATS | {r["认领槽"] for r in rows.values() if r["认领槽"]}
@@ -129,15 +144,23 @@ def compute(db_path, inbox, now=None):
             kind = "reject"
         else:
             continue
-        recent.append({"key": "chg:%d" % c["序号"], "seq": c["序号"], "no": c["号"], "kind": kind,
-                       "seat": c["认领槽"] or (seat_of(row) if row else None), "at": c["修改时刻"],
-                       "title": row["标题"] if row else ""})
+        event = {"key": "chg:%d" % c["序号"], "seq": c["序号"], "no": c["号"], "kind": kind,
+                 "seat": c["认领槽"] or (seat_of(row) if row else None), "at": c["修改时刻"],
+                 "title": row["标题"] if row else ""}
+        if kind == "done":
+            # 补件 2：被翻完成的那封若是回执（登记表「回」非空），带上它关的原件号；
+            # 原件翻完成 closes=null。面板据此判原件/回执，不再靠标题猜。
+            event["closes"] = row["回"] if row else None
+        recent.append(event)
     for no, r in rows.items():
         if since <= (r["发号时刻"] or "") <= now:
             kind = "reject" if is_reject_title(r["标题"]) and not is_receipt(r) else "issue"
             seat = recipient_of(inbox, r["文件名"], known, cache) if kind == "reject" else seat_of(r)
-            recent.append({"key": "issue:%d" % no, "seq": None, "no": no, "kind": kind,
-                           "seat": seat, "at": r["发号时刻"], "title": r["标题"]})
+            event = {"key": "issue:%d" % no, "seq": None, "no": no, "kind": kind,
+                     "seat": seat, "at": r["发号时刻"], "title": r["标题"]}
+            if kind == "issue" and is_boss_direct(r):
+                event["fromBoss"] = True
+            recent.append(event)
         if r["认领时刻"] and since <= r["认领时刻"] <= now:
             recent.append({"key": "claim:%d" % no, "seq": None, "no": no, "kind": "claim",
                            "seat": r["认领槽"], "at": r["认领时刻"], "title": r["标题"]})
@@ -148,15 +171,26 @@ def compute(db_path, inbox, now=None):
         if r["状态"] != "已发号" or is_receipt(r):
             continue
         seat = recipient_of(inbox, r["文件名"], known, cache)
-        piles = bool(seat) and (seat != REPORT_SEAT or needs_claim_by_report_seat(r, head_lines(inbox, r["文件名"], cache)))
-        if piles:
+        if seat is None:
+            # 收件人解析不出（写「任一空槽」、收件名不在已知席位里）：进中央公案桶，
+            # 不许凭空消失（第二批补件 1，纪委已裁）。
+            p = pile.setdefault("公案", {"count": 0, "oldestAt": r["发号时刻"]})
+            p["count"] += 1
+            p["oldestAt"] = min(p["oldestAt"], r["发号时刻"])
+        elif seat != REPORT_SEAT or needs_claim_by_report_seat(r, head_lines(inbox, r["文件名"], cache)):
             p = pile.setdefault(seat, {"count": 0, "oldestAt": r["发号时刻"]})
             p["count"] += 1
             p["oldestAt"] = min(p["oldestAt"], r["发号时刻"])
         if r["象限"] == "重要且紧急" and since <= (r["发号时刻"] or "") <= now:
             urgent.append({"no": no, "seat": seat, "at": r["发号时刻"]})
+    # 补件 3：当日封驳＝今日状态变更进作废 ＋ 今日新发号标题带封驳词（非回执），
+    # 与 recent 里 reject 事件同口径、只是窗口放全天。
+    reject_today = day_voids + sum(
+        1 for r in rows.values()
+        if day_start <= (r["发号时刻"] or "") <= now and is_reject_title(r["标题"]) and not is_receipt(r))
     return {"generatedAt": now, "windowMinutes": WINDOW_MIN, "cursor": cursor,
-            "issueCursor": max(rows) if rows else 0, "recent": recent, "pile": pile, "urgent": urgent}
+            "issueCursor": max(rows) if rows else 0, "recent": recent, "pile": pile, "urgent": urgent,
+            "rejectToday": {"day": now[:10], "count": reject_today}}
 
 
 def merge_into(path, events):
