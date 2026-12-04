@@ -163,7 +163,7 @@
   ].map(actor=>({...actor,tone:"unknown",job:""}));
   const attendants=[{x:-6.05,z:-5.18,image:leftAttendant},{x:6.05,z:-5.18,image:rightAttendant}];
   const patrol=actors[1];
-  const {createHallPatrol,roleRoute,roleTravel,seatRoute,walk:trackWalk,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR,sweeperPlan,sampleSweeper,SWEEPER_HOME}=window.courtWorkerMotion;
+  const {createHallPatrol,roleRoute,roleTravel,seatRoute,formationDepartureDelays,walk:trackWalk,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR,sweeperPlan,sampleSweeper,SWEEPER_HOME}=window.courtWorkerMotion;
   const patrolMotion=createHallPatrol();
   const yorkieTrail=createYorkieTrail();
   // 区域表逐帧自查：浏览器里跑多久就查多久，计数挂在 window.chituZoneAudit（10 分钟实跑凭据从这里取）。
@@ -350,10 +350,10 @@
     "扭脖子":t=>Math.sin(t/700)*.035,"喝茶":t=>Math.sin(t/1500)*.015,
     "甩手":t=>Math.sin(t/120)*.03,"打哈欠":t=>Math.sin(t/1800)*.025};
   let restSessions=0;
-  function startSeatWalk(person,target,{holdMs=0,speed=1.1,kind="tap",action=null}={}){
+  function startSeatWalk(person,target,{holdMs=0,speed=1.1,kind="tap",action=null,startedAt=null}={}){
     if(!person || !target || seatWalks.has(person))return false;
     const routes=seatRoute({x:person.x,z:person.z+1.05},target,{desks:deskZones});
-    seatWalks.set(person,{person,routes,started:performance.now(),phase:"out",kind,action,
+    seatWalks.set(person,{person,routes,started:startedAt ?? performance.now(),phase:"out",kind,action,
       outDur:routes.out.length/speed*1000,backDur:routes.back.length/speed*1000,
       holdMs,holdUntil:0,backAt:0,pose:null,
       standPose:{...routes.out.points.at(-1),walking:false,frame:0,direction:"front"}});
@@ -369,7 +369,10 @@
     for(const [person,walk] of seatWalks){
       if(walk.phase==="out"){
         const elapsed=time-walk.started;
-        if(elapsed>=walk.outDur){walk.phase="hold";walk.holdUntil=walk.holdMs===Infinity?Infinity:time+walk.holdMs;walk.pose=walk.standPose;}
+        // 出发次序未到（上朝按路线长度排出发）：人还坐在座位上，pose 留空——
+        // 家具图照常画本人、桌子不空，到点那帧自动换成行走姿态离座。
+        if(elapsed<0)walk.pose=null;
+        else if(elapsed>=walk.outDur){walk.phase="hold";walk.holdUntil=walk.holdMs===Infinity?Infinity:time+walk.holdMs;walk.pose=walk.standPose;}
         else walk.pose=trackWalk(walk.routes.out,elapsed/1000,walk.outDur/1000,"guard");
       }else if(walk.phase==="hold"){
         if(time>=walk.holdUntil){walk.phase="back";walk.backAt=time;}
@@ -474,7 +477,10 @@
     const cast=castWalks.get(name);
     return cast?.pose ? {...cast.pose,phase:cast.pose.walking?"out":"court"} : null;
   }
-  function startCastWalks(time){
+  // 只建记录、算时长，不落 started——出发时刻由 beginScene 按全场出发次序统一排
+  // （最远的先走，见 formationDepartureDelays），排好再逐个填 started。
+  function prepareCastWalks(){
+    const plans=[];
     const fronts=new Map(COURT_FRONT_ROW.map(spot=>[spot.key,spot]));
     const guards=new Map(COURT_GUARD_ROW.map(spot=>[spot.key,spot]));
     const addCast=(key,home,spot,kind)=>{
@@ -483,9 +489,11 @@
       if(existing && existing.phase!=="back")return;
       const from=existing?.pose ? {x:existing.pose.x,z:existing.pose.z} : home;
       const routes=kind==="seat" ? seatRoute(from,spot,{desks:deskZones}) : roleRoute(from,spot,kind);
-      castWalks.set(key,{key,routes,home,spot,kind,started:time,phase:"out",backAt:0,pose:null,
+      const cast={key,routes,home,spot,kind,started:0,phase:"out",backAt:0,pose:null,
         outDur:routes.out.length/1.7*1000,backDur:routes.back.length/1.7*1000,
-        standPose:{...spot,walking:false,frame:0,direction:"back"}});
+        standPose:{...spot,walking:false,frame:0,direction:"back"}};
+      castWalks.set(key,cast);
+      plans.push({cast,duration:cast.outDur/1000});
     };
     for(const actor of actors){
       const spot=fronts.get(actor.name) || guards.get(actor.name);
@@ -497,13 +505,16 @@
     const houndSeat=seats.find(isWorking);
     addCast("雪纳瑞",houndSeat ? {x:houndSeat.x+1,z:houndSeat.z+.43}
       : {x:patrolFrame.lead.x,z:patrolFrame.lead.z},guards.get("雪纳瑞"),"seat");
+    return plans;
   }
   function tickCastWalks(time){
     if(!time){for(const cast of castWalks.values())cast.pose=null;return;}
     for(const [key,cast] of castWalks){
       if(cast.phase==="out"){
         const elapsed=time-cast.started;
-        if(elapsed>=cast.outDur){cast.phase="hold";cast.pose=cast.standPose;}
+        // 出发次序未到：在本位站定待命（面向龙椅），不许凭空消失、也不许提前走。
+        if(elapsed<0)cast.pose={x:cast.home.x,z:cast.home.z,walking:false,frame:0,direction:"back"};
+        else if(elapsed>=cast.outDur){cast.phase="hold";cast.pose=cast.standPose;}
         else cast.pose=trackWalk(cast.routes.out,elapsed/1000,cast.outDur/1000,"guard");
       }else if(cast.phase==="hold"){
         cast.pose=cast.standPose;
@@ -594,11 +605,21 @@
       });
     }else{
       const byPerson=new Map(assignCourtRanks(people).map(r=>[r.person.name,r.spot]));
+      // 出发次序（2026-12-05 纪委裁）：席位与 cast 一起算路线时长，最远的先走、
+      // 最近的后走，全员同一时刻到列（formationDepartureDelays）。唐伯虎席位在东侧
+      // （老板圈定）单趟 19.2 秒超阈值，靠次序消化——步速 1.7 不动、阈值不放宽。
+      const seatPlans=[];
       for(const person of sceneState.members){
         const spot=byPerson.get(person.name);
-        if(spot)startSeatWalk(person,spot,{holdMs:Infinity,speed:1.7,kind:"court"});
+        if(!spot)continue;
+        const routes=seatRoute({x:person.x,z:person.z+1.05},spot,{desks:deskZones});
+        seatPlans.push({person,spot,duration:routes.out.length/1.7});
       }
-      startCastWalks(time);
+      const castPlans=prepareCastWalks();
+      const delays=formationDepartureDelays([...seatPlans.map(p=>p.duration),...castPlans.map(p=>p.duration)]);
+      seatPlans.forEach((plan,i)=>startSeatWalk(plan.person,plan.spot,
+        {holdMs:Infinity,speed:1.7,kind:"court",startedAt:time+delays[i]*1000}));
+      castPlans.forEach((plan,j)=>{plan.cast.started=time+delays[seatPlans.length+j]*1000;});
     }
   }
   function endScene(){
@@ -2528,9 +2549,26 @@
   });
   syncModelButton();
   let audio;
-  function chime(){
+  // 共用上下文恢复兜底（全审线6问题 3）：上下文若在无用户手势时被数据
+  // 回调先建成，会停在 suspended 且从不自愈——编钟/磬/鼓整页哑。起播前
+  // 先 resume，再挂两个恢复点：首次手势（pointerdown/keydown）与页面
+  // 回到前台（visibilitychange），挂起的上下文一有机会就拉回来。
+  function audioCtx(){
     try{
       audio ||= new AudioContext();
+      if(audio.state==="suspended"){const p=audio.resume();if(p&&p.catch)p.catch(()=>{});}
+    }catch{}
+    return audio;
+  }
+  function resumeAudio(){
+    if(audio && audio.state==="suspended"){try{const p=audio.resume();if(p&&p.catch)p.catch(()=>{});}catch{}}
+  }
+  window.addEventListener("pointerdown",resumeAudio);
+  window.addEventListener("keydown",resumeAudio);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeAudio();});
+  function chime(){
+    try{
+      audioCtx();
       const t=audio.currentTime+.02;
       // 编钟式的钟声：几个非谐和泛音，各自指数衰减。
       for(const [ratio,gain,decay] of [[1,.32,3.2],[2.76,.14,1.8],[5.4,.07,1.1],[8.93,.035,.7]]){
@@ -2544,14 +2582,16 @@
   function ringBell(){
     bellAt=performance.now();
     wall.dataset.bell=String(Date.now());
-    if(soundOn())chime();
+    // 完工声互斥（全审线6问题 2）：与 court-sfx 的 complete 磬声共用令牌，
+    // 先响的赢，后到的吞掉——灯亮与 dataset 标记照旧，只拦钟声本身。
+    if(soundOn() && window.chituSfx?.claimDone?.() !== false)chime();
     requestDraw(true);
   }
 
   // 磬（第 4 条完成交接）：石磬声——高音泛音、快起慢落，与编钟的低音分开。受声效开关管（调用处判）。
   function qing(){
     try{
-      audio ||= new AudioContext();
+      audioCtx();
       const t=audio.currentTime+.02;
       for(const [ratio,gain,decay] of [[1,.20,1.6],[2.4,.09,.9],[4.1,.045,.5]]){
         const osc=audio.createOscillator(),amp=audio.createGain();
@@ -2564,7 +2604,7 @@
   // 急促鼓点（第 11 条急件）：三连低鼓，短促。受声效开关管（调用处判）。
   function drum(){
     try{
-      audio ||= new AudioContext();
+      audioCtx();
       const t0=audio.currentTime+.02;
       for(let i=0;i<3;i++){
         const t=t0+i*.16;
