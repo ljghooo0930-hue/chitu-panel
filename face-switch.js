@@ -30,7 +30,12 @@
       ";z-index:80;background:rgba(38,28,12,.92);color:#f3e2ac;border:1px solid #d8b34a;" +
       "border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)";
     btn.addEventListener("click", function () { location.href = targetUrl(!isScreen); });
-    document.body.appendChild(btn);
+    var actions = document.querySelector(".court-view .office-camera");
+    if (!isScreen && actions) {
+      btn.removeAttribute("style");
+      btn.className = "court-tool";
+      actions.appendChild(btn);
+    } else document.body.appendChild(btn);
   }
   if (document.body) mountButton();
   else document.addEventListener("DOMContentLoaded", mountButton);

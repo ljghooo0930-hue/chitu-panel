@@ -302,14 +302,22 @@
     btn.type = "button";
     btn.textContent = "点人派活";
     btn.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:50;padding:8px 14px";
-    document.body.appendChild(btn);
+    var actions = document.querySelector(".court-view .office-camera");
+    if (actions) {
+      btn.removeAttribute("style");
+      btn.className = "court-tool";
+      actions.appendChild(btn);
+    } else document.body.appendChild(btn);
     var modal = document.createElement("div");
     modal.hidden = true;
     modal.style.cssText = "position:fixed;left:10px;bottom:56px;z-index:50;width:min(430px,92vw);max-height:70vh;overflow:auto;background:#fff;color:#222;border:1px solid #999;border-radius:8px;padding:12px;box-shadow:0 4px 18px rgba(0,0,0,.3)";
     document.body.appendChild(modal);
     btn.addEventListener("click", function () {
       modal.hidden = !modal.hidden;
-      if (!modal.hidden) renderPicker(modal);
+      if (!modal.hidden) {
+        btn.closest("details")?.removeAttribute("open");
+        renderPicker(modal);
+      }
     });
   }
 

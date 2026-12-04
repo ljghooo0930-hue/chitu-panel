@@ -65,9 +65,9 @@ body.court-page-body{margin:0;background:#1c120d;overflow:hidden}
 .office-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* 大屏：朝堂全屏＋底部一条写实木牌 */
 body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page .office-home,body.screen-page .office-camera{display:none!important}
-.screen-strip{flex:none;padding:6px 10px 8px;background:#140904}
+.screen-strip{flex:none;padding:5px 10px;background:#140904;text-align:center}
 .strip-board{display:block;text-align:center}
-.strip-text{display:block;font-weight:700;font-size:clamp(22px,2.2vw,40px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.strip-text{display:block;font-weight:700;font-size:clamp(16px,1.65vw,30px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   background:linear-gradient(180deg,#fff0c4 0%,#f2c873 40%,#c48a35 72%,#f6d48a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 1px 0 rgba(20,6,1,.95))}
 @media (max-width:700px){.office-camera{gap:6px}.bronze{width:34px;height:34px}}
@@ -148,9 +148,9 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
 .court-dock .decision-head strong{font:inherit}
 .court-dock .dock-head:hover,.court-dock .decision-head:hover{background:#38271f}
 .court-dock .dock-head:focus-visible{outline:2px solid var(--court-paper);outline-offset:-4px}
-.court-dock .decision-panel,.court-dock .court-tablet,.court-page .court-dock .tablet-detail,.court-dock .office-tip{position:static}
+.court-dock .decision-panel,.court-dock .court-tablet,.court-page .court-dock .tablet-detail{position:static}
 .court-dock .decision-panel{background:none;border:0;overflow:visible}
-.court-dock :is(.tablet-detail,.decision-body,.office-tip,.dock-paper){
+.court-dock :is(.tablet-detail,.decision-body,.dock-paper){
   box-sizing:border-box;width:100%;max-height:56vh;overflow:auto;overflow-wrap:anywhere;
 }
 .court-dock .dock-paper,.court-dock .decision-body{
@@ -286,3 +286,30 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
 .court-dock .decision-panel[data-memorial="D"] .decision-meta{
   justify-content:center;
 }
+
+.court-annex{position:absolute;z-index:5;transform:translate(-50%,-50%);padding:8px 15px;
+  border:1px solid #b58a50;border-radius:4px;background:#24150ee8;color:#ffe2ae;
+  white-space:nowrap;text-decoration:none;box-shadow:0 2px 10px #11090699}
+.court-annex:is(:hover,:focus-visible){background:#422818;outline:1px solid #e7bb75}
+
+/* 朝堂的常驻入口与点开后的控制区。 */
+.court-entry,.court-tool{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  min-height:32px;padding:5px 12px;border:1px solid #b58a508c;border-radius:5px;background:#211711e8;
+  color:#fae3b6;font:600 14px/1.35 var(--sans,system-ui);text-decoration:none;cursor:pointer;white-space:nowrap}
+.court-entry:is(:hover,:focus-visible),.court-tool:is(:hover,:focus-visible){background:#463025;outline:1px solid #e7bb75}
+.court-dock[data-expanded="false"] > :not([data-report-toggle]){display:none!important}
+.court-view{position:absolute;z-index:6;top:10px;right:12px}
+.court-view > summary{list-style:none;display:flex;width:max-content;margin-left:auto}
+.court-view > summary::-webkit-details-marker{display:none}
+.court-view[open] .office-camera{position:static;transform:none;display:flex;flex-wrap:wrap;justify-content:flex-end;
+  gap:6px;width:min(290px,calc(100vw - 24px));padding:9px;margin-top:6px;border:1px solid #b58a508c;
+  background:#211711ef;border-radius:6px}
+.court-page-body:not(.screen-page) .court-live-freshness:not([hidden]){
+  top:17px!important;left:102px!important;transform:none!important;min-width:7px;width:7px;height:7px;
+  overflow:hidden;padding:0!important;border-radius:50%!important;font-size:0!important;pointer-events:none}
+.court-dock :is(.dock-head,.decision-head){width:max-content;max-width:100%}
+.screen-page :is(.court-view,[data-report-toggle]){display:none!important}
+
+.office-tip{box-sizing:border-box;z-index:7;max-height:min(50vh,420px);overflow:auto}
+.office-tip.out-of-view{visibility:hidden;pointer-events:none}
+.office-tip-link{position:absolute;z-index:6;height:1px;background:#e5c18b;transform-origin:left;pointer-events:none}

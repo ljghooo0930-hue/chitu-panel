@@ -114,6 +114,10 @@
     const now = o.now || (() => Date.now());
     const rng = o.rng || Math.random;
     const durations = Object.assign({}, DEFAULT_DURATIONS, o.durations || {});
+    const performers=o.performers || MODEL_IDS;
+    const durationFor=o.durationFor || (()=>undefined);
+    const serviceMode=Boolean(o.performers);
+    const serviced=new Set();
     const onRender = typeof o.onRender === "function" ? o.onRender : () => {};
 
     let enabled = false;   // 老板专属开关，默认关
@@ -215,13 +219,14 @@
       dropPending(a);
       a.phase = phase;
       a.phaseStart = time;
+      a.span=durationFor(a,phase) ?? durations[phase];
       if (WALK_PHASES.includes(phase)) {
         startWalk(a, time); // 去程与回程同口径：行走中循环（全审线6问题 4）
       } else if (phase === "standby") {
         scheduleSound("kneel", SOUND.kneel, false, a, STANDBY_STAGGER.kneel, time);
         scheduleSound("arrive", SOUND.arrive, false, a, STANDBY_STAGGER.arrive, time);
         const index = Math.min(SOUND.moans.length - 1, Math.max(0, Math.floor(rng() * SOUND.moans.length)));
-        scheduleSound("moan", SOUND.moans[index], false, a, STANDBY_STAGGER.moan, time);
+        if(!serviceMode)scheduleSound("moan", SOUND.moans[index], false, a, STANDBY_STAGGER.moan, time);
       } else if (phase === "rise") {
         attemptPlay("leave", SOUND.leave, false, a);
       }
@@ -230,6 +235,7 @@
     function release(a) {
       stopWalk(a);
       dropPending(a);
+      if(serviceMode && working.includes(a.workerId))serviced.add(a.workerId);
       assignments.delete(a.workerId);
     }
 
@@ -249,7 +255,9 @@
     function refill(time) {
       const busy = new Set([...assignments.values()].map(a => a.modelId));
       for (const workerId of queue.slice()) {
-        const free = MODEL_IDS.find(id => !busy.has(id));
+        const available=performers.filter(id=>!busy.has(id));
+        const candidate=o.randomAssignment?Math.min(available.length-1,Math.floor(rng()*available.length)):0;
+        const free=available[candidate];
         if (!free) break;
         queue.shift();
         busy.add(free);
@@ -258,6 +266,7 @@
           modelId: free,
           phase: "leave-line",
           phaseStart: time,
+          service:performers.indexOf(free)%2===0?"理线":"擦鞋",
           // 姿态档位：名单行带了几何就用名单的，否则问 stationFor 要工位对象推导。
           standbyFrame: standbyFrameFor(workerId,
             stationClasses.has(workerId) ? stationClasses.get(workerId) : stationFor(workerId))
@@ -276,6 +285,7 @@
           modelId: a.modelId,
           frame,
           phase: a.phase,
+          service:a.service,
           asset: assetFile(a.modelId, frame),
           x: station.x,
           z: station.z
@@ -296,6 +306,7 @@
       lastEvents = [];
       lastAttempts = [];
       if (!enabled) {
+        serviced.clear();
         for (const a of assignments.values()) stopWalk(a);
         assignments = new Map();
         queue = [];
@@ -318,19 +329,23 @@
       // 不再干活的席位：起身回队
       for (const a of [...assignments.values()]) {
         if (!working.includes(a.workerId) && a.phase !== "rise" && a.phase !== "return") {
-          enterPhase(a, "rise", time);
+          if(serviceMode && ["leave-line","approach"].includes(a.phase)){
+            a.returnFromApproach=a.phase==="approach"?Math.min(a.span ?? 0,Math.max(0,time-a.phaseStart)):0;
+            enterPhase(a,"return",time);
+          }else enterPhase(a, "rise", time);
         }
       }
 
       // 帧链推进：时间跳过多个阶段时按各阶段实际起点连续推进，不丢帧
       for (const a of [...assignments.values()]) {
         for (let guard = 0; guard <= PHASES.length; guard++) {
-          const span = durations[a.phase];
+          const span = a.span;
           if (span === undefined) break; // 陪站期间无声，等完工信号
           if (time - a.phaseStart < span) break;
           const at = a.phaseStart + span;
           if (a.phase === "leave-line") enterPhase(a, "approach", at);
           else if (a.phase === "approach") enterPhase(a, "standby", at);
+          else if (a.phase === "standby") enterPhase(a,"rise",at);
           else if (a.phase === "rise") enterPhase(a, "return", at);
           else if (a.phase === "return") { release(a); break; }
         }
@@ -387,9 +402,10 @@
           if (entry != null && typeof entry === "object") stationClasses.set(id, stationClassOf(entry));
         }
         working = ids;
+        for(const id of serviced)if(!ids.includes(id))serviced.delete(id);
         queue = queue.filter(id => ids.includes(id));
         for (const id of ids) {
-          if (!assignments.has(id) && !queue.includes(id)) queue.push(id);
+          if (!assignments.has(id) && !queue.includes(id) && !serviced.has(id)) queue.push(id);
         }
         return advance(time); // 关闭态由 advance 统一清空，不留残影
       },
