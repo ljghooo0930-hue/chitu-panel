@@ -56,3 +56,218 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
   background:linear-gradient(180deg,#fff0c4 0%,#f2c873 40%,#c48a35 72%,#f6d48a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 1px 0 rgba(20,6,1,.95))}
 @media (max-width:700px){.office-camera{gap:6px}.bronze{width:34px;height:34px}}
+
+/* —— 停靠信息柱＋待裁奏折（2026-12-04 移植自老板选定的设计源：角落信息柱布局＋等你定 D 款深漆金字）—— */
+:where(.court-dock,.court-tablet,.tablet-detail,.decision-panel){
+  --court-lacquer:#261b17;
+  --court-red:#6c302a;
+  --court-paper:#f3ebdc;
+  --court-ink:#30241b;
+  --court-rule:#d8c9b2;
+  --court-serif:var(--song,SimSun,serif);
+}
+.court-dock .tablet-board{
+  box-sizing:border-box;display:block;padding:12px 15px;
+  border:1px solid #97754d;border-top:5px solid #78382b;border-radius:3px;
+  background:var(--court-lacquer);color:#f0d49d;
+  box-shadow:inset 0 0 0 5px var(--court-lacquer),inset 0 0 0 6px #725937,0 6px 18px #150b0bb0;
+}
+.court-dock .tablet-lines{gap:5px;padding:0}
+.court-dock .tablet-lines span{font-size:16px}
+.court-dock .tablet-lines span+span{border-top:1px solid #5d4833;padding-top:5px}
+.court-dock .tablet-detail{border:1px solid var(--court-rule);border-top:4px solid var(--court-red);border-radius:3px}
+
+.decision-panel{
+  box-sizing:border-box;position:fixed;right:10px;top:8px;z-index:61;width:min(430px,calc(100vw - 20px));
+  overflow:hidden;border:1px solid #97754d;border-radius:3px;
+  background:var(--court-paper);color:var(--court-ink);box-shadow:0 10px 26px #150b0b99;
+  font:14px/1.55 system-ui,sans-serif;
+}
+.decision-head{
+  display:flex;width:100%;align-items:center;gap:10px;padding:10px 15px;border:0;border-top:4px solid #9e7547;
+  background:var(--court-lacquer);color:var(--court-paper);text-align:left;cursor:pointer;
+}
+.decision-head:hover{background:#38271f}
+.decision-head strong{font:700 21px/1.2 var(--court-serif)}
+.decision-head::after{
+  content:"";width:7px;height:7px;margin-inline:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);
+  margin-inline-start:auto;
+}
+.decision-head[aria-expanded="true"]::after{transform:rotate(225deg)}
+.decision-head span{min-width:1.6em;padding:0 4px;border:1px solid #9e7547;border-radius:2px;color:#f0d49d;text-align:center;font:600 13px/1.45 system-ui,sans-serif}
+.decision-body{max-height:62vh;overflow:auto;padding:0 15px;scrollbar-color:#a28a70 var(--court-paper)}
+.decision-body article{padding:12px 0;overflow-wrap:anywhere}
+.decision-body article+article{border-top:1px solid var(--court-rule)}
+.decision-meta{color:var(--court-red);font-weight:700}
+.decision-body p{margin:5px 0}
+.decision-advice{margin:7px 0 9px;padding:6px 9px;border-inline-start:2px solid #8c4b36;background:#eae0cd;color:#51392d}
+.decision-actions{display:flex;gap:6px;flex-wrap:wrap}
+.decision-actions:empty,.decision-status:empty{display:none}
+.decision-actions button{padding:5px 9px;border:1px solid #ad8e68;border-radius:2px;background:transparent;color:var(--court-red);font:inherit;cursor:pointer}
+.decision-actions button:hover:not(:disabled){background:var(--court-red);color:var(--court-paper)}
+.decision-actions button:disabled{opacity:.55;cursor:default}
+.decision-status{margin-top:5px;color:#665443}
+.decision-head:focus-visible{outline:2px solid var(--court-paper);outline-offset:-4px}
+.decision-actions button:focus-visible{outline:2px solid var(--court-red);outline-offset:2px}
+
+/* 朝堂信息列由内容决定高度，长列表在列内滚动。 */
+.court-dock{
+  position:absolute;z-index:5;top:10px;left:10px;
+  width:min(320px,calc(100% - 20px));max-height:calc(100% - 78px);
+  overflow:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+  pointer-events:none;
+}
+.court-dock > *{flex:none;max-width:100%;pointer-events:auto}
+.court-dock [hidden]{display:none!important}
+.court-dock > :is(details,.decision-panel){width:fit-content}
+.court-dock > details[open],.court-dock > .decision-panel:has(.decision-head[aria-expanded="true"]){width:100%}
+.court-dock .dock-head,.court-dock .decision-head{
+  box-sizing:border-box;display:flex;align-items:center;gap:8px;
+  width:132px;min-height:34px;padding:5px 9px;
+  border:1px solid #97754d;border-radius:3px;
+  background:var(--court-lacquer);color:#f0d49d;
+  font:700 15px/1.3 var(--court-serif);text-align:left;cursor:pointer;list-style:none;
+}
+.court-dock .dock-head::-webkit-details-marker{display:none}
+.court-dock .decision-head strong{font:inherit}
+.court-dock .dock-head:hover,.court-dock .decision-head:hover{background:#38271f}
+.court-dock .dock-head:focus-visible{outline:2px solid var(--court-paper);outline-offset:-4px}
+.court-dock .decision-panel,.court-dock .court-tablet,.court-page .court-dock .tablet-detail,.court-dock .office-tip{position:static}
+.court-dock .decision-panel{background:none;border:0;overflow:visible}
+.court-dock :is(.tablet-detail,.decision-body,.office-tip,.dock-paper){
+  box-sizing:border-box;width:100%;max-height:56vh;overflow:auto;overflow-wrap:anywhere;
+}
+.court-dock .dock-paper,.court-dock .decision-body{
+  padding:8px 12px;border:1px solid var(--court-rule);border-radius:3px;
+  background:var(--court-paper);color:var(--court-ink);
+  font:14px/1.55 system-ui,sans-serif;
+}
+.court-dock .dock-summary{border-bottom:0}
+.court-dock .dock-summary:empty,.court-dock .dock-paper:empty,.court-dock .decision-body:empty{display:none}
+.court-dock .tablet-board{min-width:0}
+.court-dock .dock-badge{margin-inline-start:auto;margin-inline-end:6px}
+.court-dock .strip-text{font-size:16px;white-space:normal;overflow-wrap:anywhere}
+
+/* 展开的待裁奏折（D：深漆金字）。收起时仍使用停靠列原有入口。 */
+.court-dock .decision-panel[data-memorial] .decision-body:not([hidden],:empty){
+  --memorial-ink:#3b241b;
+  --memorial-accent:#792d27;
+  --memorial-rule:#a6554e;
+  --memorial-sheet:#f5ebd5;
+  --memorial-fold:linear-gradient(90deg,transparent 48.5%,#58382217 50%,#fff9e7aa 50.4%,transparent 52%);
+  --memorial-grain:repeating-linear-gradient(114deg,#6e472206 0 1px,transparent 1px 5px);
+  position:relative;
+  margin-top:5px;
+  padding:5px 23px;
+  border:1px solid #c6a67b;
+  border-radius:2px;
+  background:
+    linear-gradient(90deg,transparent 13px,var(--memorial-rule) 13px 14px,transparent 14px calc(100% - 14px),var(--memorial-rule) calc(100% - 14px) calc(100% - 13px),transparent calc(100% - 13px)),
+    var(--memorial-fold),var(--memorial-grain),var(--memorial-sheet);
+  color:var(--memorial-ink);
+  font:15px/1.5 var(--court-serif);
+  box-shadow:inset 0 0 0 3px #6c331516,inset 5px 0 #8c30253b;
+  scrollbar-color:var(--memorial-rule) var(--memorial-sheet);
+}
+.court-dock .decision-panel[data-memorial] article{
+  position:relative;
+  padding:13px 0 12px;
+}
+.court-dock .decision-panel[data-memorial] article+article{
+  border-top:1px solid var(--memorial-rule);
+}
+.court-dock .decision-panel[data-memorial] :is(.memorial-waiter,.memorial-advice){
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.court-dock .decision-panel[data-memorial] .decision-meta{
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  color:var(--memorial-ink);
+  font-size:18px;
+  line-height:1.4;
+  letter-spacing:.015em;
+}
+.court-dock .decision-panel[data-memorial] :is(.memorial-number,.memorial-duration){
+  flex:none;
+  color:var(--memorial-accent);
+  font-size:13px;
+}
+.court-dock .decision-panel[data-memorial] .memorial-number{
+  padding-right:7px;
+  border-right:1px solid var(--memorial-rule);
+}
+.court-dock .decision-panel[data-memorial] .memorial-advice{
+  color:var(--memorial-accent);
+  margin-top:4px;
+}
+.court-dock .decision-panel[data-memorial] .memorial-detail{
+  margin-top:5px;
+}
+.court-dock .decision-panel[data-memorial] .memorial-detail summary{
+  width:fit-content;
+  color:var(--memorial-accent);
+  font-size:13px;
+  cursor:pointer;
+}
+.court-dock .decision-panel[data-memorial] .memorial-detail p{
+  margin:5px 0;
+}
+.court-dock .decision-panel[data-memorial] .decision-actions{
+  margin-top:5px;
+}
+.court-dock .decision-panel[data-memorial] .decision-actions button{
+  padding:2px 7px;
+  border-color:var(--memorial-rule);
+  color:var(--memorial-accent);
+  font-size:12px;
+}
+.court-dock .decision-panel[data-memorial] .decision-actions button:hover:not(:disabled){
+  background:var(--memorial-accent);
+  color:var(--memorial-sheet);
+}
+.court-dock .decision-panel[data-memorial] :is(.decision-actions button,.memorial-detail summary):focus-visible{
+  outline:2px solid var(--memorial-accent);
+  outline-offset:2px;
+}
+.court-dock .decision-panel[data-memorial] .decision-status{
+  color:var(--memorial-accent);
+}
+.court-dock .decision-panel:is([data-memorial="A"],[data-memorial="D"]) .decision-actions{
+  padding-right:30px;
+}
+.court-dock .decision-panel:is([data-memorial="A"],[data-memorial="D"]) article::after{
+  content:"奏" / "";
+  position:absolute;
+  right:1px;
+  bottom:13px;
+  display:grid;
+  place-items:center;
+  width:20px;
+  height:20px;
+  border:1px solid #a5382e;
+  outline:1px solid #a5382e;
+  outline-offset:2px;
+  background:#a5382e;
+  color:#fff0d3;
+  font:700 14px/1 KaiTi,serif;
+  transform:rotate(-4deg);
+  pointer-events:none;
+}
+
+/* D：暖金题签与殿内深漆牌同色，朱印落在右下。 */
+.court-dock .decision-panel[data-memorial="D"] .decision-body:not([hidden],:empty){
+  --memorial-sheet:#261b17;
+  --memorial-ink:#fae0a5;
+  --memorial-accent:#e4c58a;
+  --memorial-rule:#937047;
+  border-color:#b99458;
+  background:var(--memorial-grain),linear-gradient(145deg,#38271f,#211612 68%,#2b1d16);
+  box-shadow:inset 0 0 0 3px #251915,inset 0 0 0 4px #916e45;
+}
+.court-dock .decision-panel[data-memorial="D"] .decision-meta{
+  justify-content:center;
+}

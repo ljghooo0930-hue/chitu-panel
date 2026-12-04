@@ -59,13 +59,13 @@
   function ledger(m){
     const grid=$("[data-ledger-grid]");
     const c=m.ledger;
-    const items=[["pending","待办"],["running","在办"],["alerts","近 24 小时卡点"],["duplicates","重复待裁"]];
+    const items=[["pending","待办"],["running","在办"],["alerts","近 24 小时超时报警"],["duplicates","重复待裁"]];
     grid.replaceChildren(...items.map(([key,label])=>{
       const node=linked("div","",m.ledgerAudits?.[key]);
       node.append(el("b","",c && c[key]!==null && c[key]!==undefined?String(c[key]):"暂无"),el("small","",label));
       return node;
     }));
-    $("[data-ledger-hint]").textContent=c?"待办 "+(c.pending ?? "暂无")+" · 在办 "+(c.running ?? "暂无")+" · 近 24 小时卡点 "+(c.alerts ?? "暂无")+" · 重复待裁 "+(c.duplicates ?? "暂无"):"台账读不到";
+    $("[data-ledger-hint]").textContent=c?"待办 "+(c.pending ?? "暂无")+" · 在办 "+(c.running ?? "暂无")+" · 近 24 小时超时报警 "+(c.alerts ?? "暂无")+" · 重复待裁 "+(c.duplicates ?? "暂无"):"台账读不到";
   }
   function workRow(m,w){
     const li=el("li","work-row");
