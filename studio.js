@@ -1018,10 +1018,8 @@
       const drawn=roleSprite(surface,image,HAIRUI_POST,{stature:profiles.officer*(profiles.seatedRatio/.72),frames:1});
       if(drawn)drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:HAIRUI_POST.z,standing:personHeight(profiles.officer,HAIRUI_POST.z)});
     }
-    const count=rejectTodayCount();
-    const signPoint=projection(4.66,-2.60);
-    const font=nameFont("team",personHeight(profiles.officer,-2.60));
-    atDepth(-2.58,()=>drawTeamPlaque(surface,["今日封驳 "+count+" 件"],signPoint.x,signPoint.y,font));
+    // 封驳牌已撤（老板 2026-12-05 裁：海瑞就是封驳，不需要特意给他立一块牌）——
+    // 殿上不再画「今日封驳 N 件」牌；计数本身保留（联动状态 rejectToday 仍在供数）。
   }
 
   function advanceLinkage(stamp,moving){
@@ -1244,6 +1242,9 @@
   //   两块叠住时不挪地方，景深靠后、级别低的那块淡到 30%。全场一种字体、一种描边。
   const NAME_FONT="'Noto Serif CJK SC','Source Han Serif SC','Songti SC','STSong','SimSun',serif";
   const NAME_LEVELS={team:{k:.22,weight:700},role:{k:.20,weight:600},seat:{k:.17,weight:400}};
+  // 组牌整体收一档（老板 2026-12-05 令）：组牌字号统一乘此系数，牌身随字号按比例同收
+  // （约收三成），全场组牌一处改、处处同小，仍一行同高；功能牌（封驳/急递匣/清出）不在此列。
+  const GROUP_PLAQUE_SCALE=.7;
   let nameplates=[];
   function nameFont(level,personPx){
     const zoom=camera.zoom;
@@ -1569,7 +1570,7 @@
   // 在干＝在干合成图＋打字＋光束＋名牌（写人话版任务名），空闲＝休息合成图＋朝堂页压暗、不挂名牌。
   function drawWBTeam(surface,time){
     const first=wbStations[0];
-    const font=nameFont("team",personHeight(profiles.officer,first.z));
+    const font=nameFont("team",personHeight(profiles.officer,first.z))*GROUP_PLAQUE_SCALE;
     const anchor=projection(first.x,first.z);
     const left=projection(first.x-1.05,first.z).x;
     const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
@@ -1601,7 +1602,7 @@
   function drawLocalTeam(surface,time){
     if(!localStations.length)return;
     const first=localStations.reduce((a,b)=>(b.z<a.z || (b.z===a.z && b.x<a.x))?b:a);
-    const font=nameFont("team",personHeight(profiles.officer,first.z));
+    const font=nameFont("team",personHeight(profiles.officer,first.z))*GROUP_PLAQUE_SCALE;
     const anchor=projection(first.x,first.z);
     const left=projection(first.x-1.05,first.z).x;
     const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
@@ -1874,16 +1875,20 @@
     const desk=drawFurniture(first,traffic,0,false);
     const point=projection(first.x,first.z+.64);
     const count=group.rows.reduce((sum,value)=>sum+value,0) || group.liveNames.length;
-    const font=nameFont("team",personHeight(profiles.officer,first.z));
+    const font=nameFont("team",personHeight(profiles.officer,first.z))*GROUP_PLAQUE_SCALE;
     // 组牌全场统一一行、同高（一行牌现行 27.7–29.7px 为基准）：定衙署名的只留衙署名＋席数
     // （英文行撤下），其余照旧标题＋数。
     const lines=[group.office ? group.office+" · "+count+" 席" : group.title+" · "+count];
     // 例外（纪委 2026-12-04 定，海瑞解挡修法甲）：集贤院的牌不挂首座——首座桌上方正压着
     // 海瑞封驳案的画面空间（牌曾盖住海瑞全身 74%），故 contract 给集贤院标了 plaqueDx，
     // 牌锚点东移 1.1m 挂到二座上方，与海瑞留 16px 净空；人和座一律不动，其余组照旧挂首座。
+    // 补丁（纪委 2026-12-05 验收特写亲抓）：东移后牌右下角又压住海瑞封驳牌一角（两牌横向
+    // 叠 100px、纵向只隔 17px），故 contract 再标 plaqueDy，牌整体上移 0.55m：与封驳牌
+    // 拉开约 35px 纵向净空、与海瑞名牌仍留 12px 以上；横向一字不动，海瑞 16px 净空不变。
     const plaqueShift=group.plaqueDx ? projection(first.x,first.z).scale*group.plaqueDx : 0;
+    const plaqueLift=group.plaqueDy ? projection(first.x,first.z).scale*group.plaqueDy : 0;
     const left=desk.x-desk.width/.54/2+plaqueShift;
-    const bottom=point.y-desk.height/.57-Math.max(4,font*.35);
+    const bottom=point.y-desk.height/.57-Math.max(4,font*.35)-plaqueLift;
     atDepth(first.z-.06,()=>drawTeamPlaque(surface,lines,left,bottom,font));
   }
 

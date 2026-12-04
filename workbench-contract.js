@@ -23,7 +23,7 @@
     {title:"本地 Codex",x:-7.15,z:-.96,width:8.4,depth:6.1,rows:[3,3],spacing:2.21,prefix:"亲妈 ",legacy:["z","zz#","zz"]},
     {title:"小老婆队",office:"文思院",engine:"Codex · 小老婆",x:-7.15,z:5.08,width:8.4,depth:6.1,rows:[3,2],spacing:2.21,prefix:"小老婆队#"},
     {title:"云端 Work Buddy",x:-15.85,z:3.62,width:9.2,depth:2.62,rows:[],liveNames:["调度助理"]},
-    {title:"美国 Codex",office:"集贤院",engine:"Codex · US",x:6.55,z:-2.31,width:8.4,depth:3.94,rows:[3,3],prefix:"CO#",legacy:["c","co"],plaqueDx:1.1},
+    {title:"美国 Codex",office:"集贤院",engine:"Codex · US",x:6.55,z:-2.31,width:8.4,depth:3.94,rows:[3,3],prefix:"CO#",legacy:["c","co"],plaqueDx:1.1,plaqueDy:0.55},
     {title:"小叶 Codex",x:15.85,z:-2.31,width:9.2,depth:3.94,rows:[3,3],prefix:"小叶 Codex#"},
     {title:"嘉豪 Codex",x:6.55,z:1.46,width:8.4,depth:3.94,rows:[3,3],prefix:"JH#",legacy:["j","嘉豪美国 Codex#"]},
     {title:"里昂 Codex",x:15.85,z:1.46,width:9.2,depth:3.94,rows:[3,3],prefix:"LEON#"},
