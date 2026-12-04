@@ -301,6 +301,45 @@
     } catch (e) { /* 同上 */ }
   }
 
+  // ---------- 供数过期标记（甲10 口径：generated_at 超 10 分钟即过期） ----------
+  // 角柱这些数读 panel-features 静态供数：链一断，页面会静默落回旧数甚至 0，
+  // 看不出过期。数字照旧显示，但供数超过 10 分钟没刷新时，相关模块条头必须
+  // 挂一个看得见的「数据过期」标记，不许拿旧数装新鲜；数据新鲜时无标记。
+  // 只动角柱显示层，不动供数链本身。
+  var STALE_AFTER_MS = 10 * 60 * 1000;
+  function featuresStale() {
+    if (!features || !features.generated_at) return false;
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(features.generated_at));
+    if (!m) return false;
+    // generated_at 是服务端 CST 墙钟字符串，按本地墙钟解析（同一时区口径）。
+    var t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+    if (isNaN(t)) return false;
+    return Date.now() - t > STALE_AFTER_MS;
+  }
+  function markStaleHead(head, stale) {
+    if (!head) return;
+    var badge = null;
+    for (var i = 0; i < head.children.length; i++) {
+      if (head.children[i].className === "pf-stale-badge") { badge = head.children[i]; break; }
+    }
+    if (!stale) { if (badge) badge.hidden = true; return; }
+    if (!badge) {
+      badge = el("span", "background:#b3261e;color:#fff;border-radius:4px;padding:0 6px;margin-left:8px;font-size:12px;font-weight:700;white-space:nowrap", "数据过期");
+      badge.className = "pf-stale-badge";
+      head.appendChild(badge);
+    }
+    badge.hidden = false;
+  }
+  function applyStaleMarks() {
+    try {
+      if (!dock) return; // 只动角柱（dock）显示层
+      var stale = featuresStale();
+      var heads = dock.querySelectorAll("summary.dock-head");
+      for (var i = 0; i < heads.length; i++) markStaleHead(heads[i], stale);
+      if (zone) markStaleHead(zone.querySelector(".decision-head"), stale);
+    } catch (e) { /* 标记失败不许影响面板 */ }
+  }
+
   // ---------- ⑥ 点人看履历（注入工位牌） ----------
   function stuckSentence(stuck) {
     if (!stuck) return "";
@@ -386,6 +425,7 @@
       }
     } catch (e) { /* 静默 */ }
     renderBigjob(); renderDoneStrip(); renderMoney(); renderDecisions(); renderGongan(); renderProfile();
+    applyStaleMarks();
   }
   function load() {
     fetch("./api/panel-features", { cache: "no-store" })
@@ -416,6 +456,9 @@
     }
     load();
     setInterval(load, 60000);
+    // 链断时 load 一直失败、applyFeatures 不再跑：过期标记靠这条独立重判
+    // 也要能自己冒出来，不能等下一份供数到达才判。
+    setInterval(applyStaleMarks, 30000);
     var tip = document.querySelector("[data-seat-tip]");
     if (tip) {
       var obs = new MutationObserver(function () { renderProfile(); });
