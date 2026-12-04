@@ -13,3 +13,7 @@
 | boyfriend-shirt-crawl.png | 0 | 第一轮前停止，缺帧 | 无 | — |
 | boyfriend-shirt-rise.png | 0 | 第一轮前停止，缺帧 | 无 | — |
 | boyfriend-shirt-return.png | 0 | 第一轮前停止，缺帧 | 无 | — |
+
+## 交付记录
+
+缺口交货单首次提交为 a6355c044188d1d085c9b536dbfc2183453304ea。首次推送后用 git ls-remote 核验，远端分支 jw/frames7-20261204 当时指向同一提交。
