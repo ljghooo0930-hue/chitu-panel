@@ -4,11 +4,14 @@
  * 只做接线：帧素材、标定数值、图片本体一律不碰；声音文件只在集成树 public/assets/
  * 落位，本文件只写路径引用。受现行声音总开关 chitu.sound 管，首次交互前不播、失败静默。
  *
- * 姿态映射（按帧义自定）：
- *   kneel  = 跪坐陪站，标准工位（默认）
- *   crawl  = 伏低陪站，低矮/桌案下工位
- *   本接线不读取工位几何，按 workerId 稳定哈希分流：偶 → kneel，奇 → crawl；
- *   同一工位始终同一姿态，且两种既有帧都用上。
+ * 姿态映射（按工位几何分，2026-12-05 线5审计问题 2 定版）：
+ *   kneel  = 跪坐陪站，高位/标准工位
+ *   crawl  = 伏低陪站，低位工位
+ *   工位档位只从席位数据推导：席位所属组在合同里的 depth（工位进深，与全场
+ *   桌宽/桌距分档同一刀，见 studio.js deskZones）<5 ＝低位 → crawl；≥5 ＝
+ *   标准 → kneel。数据来源两条：sync 名单行自带 depth/low，或 stationFor
+ *   回调返回的工位对象带 depth。不许再按 workerId 哈希分派——同一工位的
+ *   姿态必须能从它的席位数据当场算出来。
  *
  * 帧链：leave-line → approach → (kneel|crawl) 陪站 → rise → return → 回队
  */
@@ -70,12 +73,23 @@
     }
   }
 
-  // 稳定哈希：偶 → kneel，奇 → crawl。
-  function standbyFrameFor(workerId) {
-    let sum = 0;
-    const id = String(workerId);
-    for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
-    return sum % 2 === 0 ? "kneel" : "crawl";
+  // 工位档位推导：入参可以是 sync 名单行、stationFor 返回的工位对象，或
+  // 直接的 depth 数值/"low"|"standard" 字串。认不出档位时按标准位算。
+  function stationClassOf(info) {
+    if (info == null) return "standard";
+    if (typeof info === "string") return info === "low" ? "low" : "standard";
+    if (typeof info === "number") return info < 5 ? "low" : "standard";
+    if (typeof info === "boolean") return info ? "low" : "standard";
+    if (typeof info.low === "boolean") return info.low ? "low" : "standard";
+    if (typeof info.stationClass === "string") return info.stationClass === "low" ? "low" : "standard";
+    if (typeof info.depth === "number") return info.depth < 5 ? "low" : "standard";
+    if (info.group && typeof info.group.depth === "number") return info.group.depth < 5 ? "low" : "standard";
+    return "standard";
+  }
+
+  // 陪站姿态只看工位档位：低位 crawl、标准 kneel。workerId 本身不参与计算。
+  function standbyFrameFor(workerId, info) {
+    return stationClassOf(info) === "low" ? "crawl" : "kneel";
   }
 
   const defaultAssetFile = (modelId, frame) =>
@@ -86,7 +100,7 @@
    * @param {object}  [o.storage]             读取 chitu.sound 的存储（默认 localStorage）
    * @param {function}[o.audioFactory]        (path, loop) => {play(), stop()}
    * @param {function}[o.assetFile]           (modelId, frame) => 图片文件名（默认走 -calibrated.webp 口径）
-   * @param {function}[o.stationFor]          (workerId) => {x,z} 工位坐标
+   * @param {function}[o.stationFor]          (workerId) => {x,z,depth?} 工位坐标；带 depth 时兼作姿态档位来源
    * @param {function}[o.now]                 毫秒时钟
    * @param {function}[o.rng]                 [0,1) 随机源，用于六版呻吟抽取
    * @param {object}  [o.durations]           各移动帧时长
@@ -118,6 +132,7 @@
     let assignments = new Map();   // workerId -> assignment
     let queue = [];                // 等待中的 workerId（先开工在前）
     let working = [];              // 当前「正在干活」的席位，按开工先后
+    let stationClasses = new Map(); // workerId -> "low"|"standard"，由 sync 名单行携带的工位几何推导
     let pendingCompletes = new Set();
     let lastEvents = [];           // 本次 advance 真正播放的声音
     let lastAttempts = [];         // 本次 advance 尝试播放的声音（含被门禁拦下的）
@@ -243,7 +258,9 @@
           modelId: free,
           phase: "leave-line",
           phaseStart: time,
-          standbyFrame: standbyFrameFor(workerId)
+          // 姿态档位：名单行带了几何就用名单的，否则问 stationFor 要工位对象推导。
+          standbyFrame: standbyFrameFor(workerId,
+            stationClasses.has(workerId) ? stationClasses.get(workerId) : stationFor(workerId))
         };
         assignments.set(workerId, a);
         enterPhase(a, "leave-line", time);
@@ -357,11 +374,17 @@
       /**
        * 同步「正在干活」的席位，数组按开工先后排序。
        * 只有这些席位会配模特；多出的排队；同一席位只配一位。
+       * 条目可以是席位 id 字串，或 {id, depth|low|stationClass}——带工位几何
+       * 时姿态档位随名单一起进来（低位 crawl、标准 kneel），不带则回退到
+       * stationFor 的工位对象推导。
        */
       sync(workingIds, time = now()) {
         const ids = [];
-        for (const id of (workingIds || [])) {
-          if (id != null && !ids.includes(id)) ids.push(id);
+        for (const entry of (workingIds || [])) {
+          const id = entry != null && typeof entry === "object" ? entry.id : entry;
+          if (id == null || ids.includes(id)) continue;
+          ids.push(id);
+          if (entry != null && typeof entry === "object") stationClasses.set(id, stationClassOf(entry));
         }
         working = ids;
         queue = queue.filter(id => ids.includes(id));
@@ -397,7 +420,7 @@
     };
   }
 
-  const publicApi = Object.freeze({ MODEL_IDS, SOUND, PHASES, createModelWire, standbyFrameFor });
+  const publicApi = Object.freeze({ MODEL_IDS, SOUND, PHASES, createModelWire, standbyFrameFor, stationClassOf });
 
   // 浏览器全局桥：对齐 studio.js:1018 与 prompts.md:115 的页面接口约定。
   // 老板权限层调 setModelTeamEnabled；页面把 { id, tone, started } 工位喂给 setModelTeamSeats。
@@ -409,10 +432,11 @@
     window.setModelTeamSeats = seats => {
       const rows = (seats || []).map(s => (typeof s === "string" ? { id: s } : s));
       // 只按正在干活的工位一对一分配；睡觉、等信等非 run 工位不派。
+      // 工位几何（depth/low）随名单透传，姿态档位由接线层从席位数据推导。
       const working = rows
         .filter(s => s && s.id != null && s.tone === "run")
         .sort((a, b) => (Number(a.started) || 0) - (Number(b.started) || 0));
-      return instance.sync(working.map(s => s.id));
+      return instance.sync(working.map(s => ({ id: s.id, depth: s.depth, low: s.low })));
     };
     window.setModelTeamComplete = workerId => instance.complete(workerId);
   }

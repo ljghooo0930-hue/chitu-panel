@@ -194,9 +194,13 @@
       if(data){modelCalib.heightM=data.heightM || 1.70;modelCalib.frames=data.frames || {};modelCalibReady=true;requestDraw();}
     }).catch(()=>{});
   }
+  const modelStationSeat=id=>seats.find(item=>item.name===id)
+    || wbStations.find(item=>item.name===id)
+    || localStations.find(item=>item.name===id);
   const modelStation=id=>{
-    const seat=seats.find(item=>item.name===id) || wbStations.find(item=>item.name===id);
-    return seat ? {x:seat.x,z:seat.z+1.27} : {x:0,z:MODEL_HOME_Z};
+    const seat=modelStationSeat(id);
+    // depth 一并带出：接线层拿它推导陪站姿态档位（低位 crawl、标准 kneel）。
+    return seat ? {x:seat.x,z:seat.z+1.27,depth:seat.group?.depth} : {x:0,z:MODEL_HOME_Z};
   };
   let modelState=null;
   const modelWire=window.chituModelWire?.createModelWire({
@@ -214,7 +218,13 @@
       const list=(rows || []).map(row=>(typeof row==="string" ? {id:row} : row));
       const working=list.filter(row=>row && row.id!=null && row.tone==="run")
         .sort((a,b)=>(Number(a.started) || 0)-(Number(b.started) || 0));
-      return modelWire.sync(working.map(row=>row.id));
+      // 工位几何随名单透传：行里没带 depth 时按 id 回查三组工位补齐，
+      // 姿态档位（低位 crawl、标准 kneel）由接线层从席位数据推导。
+      return modelWire.sync(working.map(row=>({
+        id:row.id,
+        depth:row.depth ?? modelStationSeat(row.id)?.group?.depth,
+        low:row.low
+      })));
     };
     window.setModelTeamComplete=id=>modelWire.complete(id);
   }
@@ -915,9 +925,11 @@
       const next=new Map();
       const wbNext=new Map();
       const localNext=[], localSeen=new Map();
-      let working=0;
+      let working=0;      // 有合同工位且在干的席位数：只管席位姿态，不当头条
+      let totalWorking=0; // 头条口径：live.json 全场在干行数（各井真源之和；本机行＝桥/db 真值）
       let tbhJob=null;   // 唐伯虎名下在干的活（他那个对话的线，第一条在干的为准）
       for(const row of data.seats || []){
+        if(row.status==="在干")totalWorking++;
         // 本机 · 纪委助理线席位：单存一张表，画工位时照它定姿态与名牌（张小龙团队同款）。
         if(row.group===LOCAL_GROUP_NAME){
           const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
@@ -956,12 +968,12 @@
       wbSeats=wbNext;
       layoutLocalStations(localNext);
       liveSeats=next;
-      liveWorkingCount=working;
+      liveWorkingCount=totalWorking;
       applyLiveSeats();
       processEvents(data.events);
       updatePatrol();
       renderWorkList(workSource);
-      if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+working;
+      if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+totalWorking;
       if(selected)select(selected);else requestDraw(true);
     }catch(error){/* live.json 读不到或过期：保持台账口径 */}
     setTimeout(refreshLiveSeats,30000);
@@ -1302,7 +1314,18 @@
     workingCount=source?.state==="ok" ? seats.filter(isWorking).length : null;
     // 模特队接线：把「正在干活」的工位按开工先后喂给接线层。接线层只读数据、不写 DOM，
     // 不触发 MutationObserver，也不碰 renderKey / pfSig 防冻守卫。开关关着时自动不上场。
-    window.setModelTeamSeats?.(seats.filter(isWorking).map(seat=>({id:seat.name,tone:seat.tone,started:seat.started})));
+    // 名单三组合一（2026-12-05 线5审计问题 3）：合同席位之外，本机组与张小龙
+    // WB 组的在干工位一并纳入同一套配对/排队/返回。本机/WB 两组在 live.json 里
+    // 没有开工时刻，started 记 Infinity，组内先后照各自现行序（本机组＝落位序、
+    // WB＝席位序），不抢合同席位按 started 排出的先后。
+    // 每行带本组 depth：接线层据此推导陪站姿态（低位 crawl、标准 kneel）。
+    window.setModelTeamSeats?.([
+      ...seats.filter(isWorking).map(seat=>({id:seat.name,tone:seat.tone,started:seat.started,depth:seat.group?.depth})),
+      ...localStations.filter(station=>station.tone==="run")
+        .map(station=>({id:station.name,tone:"run",started:Infinity,depth:station.group?.depth})),
+      ...wbStations.filter(station=>wbSeats?.get(station.name)?.tone==="run")
+        .map(station=>({id:station.name,tone:"run",started:Infinity,depth:station.group?.depth}))
+    ]);
   }
   renderWorkList();
 
@@ -1749,7 +1772,9 @@
     const left=projection(first.x-1.05,first.z).x;
     const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
     // 组牌全场统一一行、同高（纪委 2026-12-04 定）：在干数并进同一行，不许再分两行。
-    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["本机助理线 · 在干 "+localWorking+" / "+localTotal+" 席"],left,bottom,font));
+    // 本机组不设分母：原「/ N 席」的 N 是心跳目录滚动文件数（done 保留 20 分钟＋人工
+    // 登记），不是编制数，随窗口涨落——撤掉，只报在干条数（桥/db 真值口径）。
+    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["本机助理线 · 在干 "+localWorking+" 条线"],left,bottom,font));
     for(const [index,station] of localStations.entries()){
       atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
       if(station.tone==="run" && !awaySeats.has(station)){
@@ -2474,9 +2499,13 @@
   }
   let lastDone=null;
   window.chituLive?.subscribe(model=>{
-    const {lines,strip}=tabletText(model);
-    // 朝堂牌匾的「在干」只认 live.json 的真数（卡住、今天干成照旧走台账模型）。
-    if(!screenMode && liveWorkingCount!==null)lines[0]="在干 "+liveWorkingCount;
+    let {lines,strip}=tabletText(model);
+    // 朝堂牌匾与横幅的「在干」只认 live.json 的真数：全场在干行数（各井真源之和，
+    // 本机行就是桥/db 真值）。全屏只许这一个在干总数；卡住、今天干成照旧走台账模型。
+    if(!screenMode && liveWorkingCount!==null){
+      lines[0]="在干 "+liveWorkingCount;
+      strip=strip.replace(/^在干 \S+/,"在干 "+liveWorkingCount);
+    }
     if(tabletLines)tabletLines.replaceChildren(...lines.map(text=>{const span=document.createElement("span");span.textContent=text;return span;}));
     const stripText=document.querySelector("[data-strip-text]");
     if(stripText)stripText.textContent=strip;
