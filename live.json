@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-04 15:11:33",
- "generatedEpoch": 1796368293,
+ "generatedAt": "2026-12-04 15:16:33",
+ "generatedEpoch": 1796368593,
  "probeError": null,
  "seats": [
   {
@@ -30,8 +30,8 @@
    "task": "",
    "plain": "",
    "queue": [],
-   "lastActive": "2026-12-04 14:12:58",
-   "lastActiveEpoch": 1796364778
+   "lastActive": "2026-12-04 15:12:58",
+   "lastActiveEpoch": 1796368378
   },
   {
    "name": "work4",
@@ -184,13 +184,52 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "09b9c7eee7374606f726d00ea5f1eaed21bead425a62c3535cb2be7fd4847006",
+ "seatsHash": "5de5d081ba9675c7860c0dde78f2bf70ecbae35ab0c3304b1492dc9aac22ca00",
  "events": {
-  "generatedAt": "2026-12-04 15:11:49",
+  "generatedAt": "2026-12-04 15:16:48",
   "windowMinutes": 30,
-  "cursor": 389,
-  "issueCursor": 1621,
-  "recent": [],
+  "cursor": 391,
+  "issueCursor": 1623,
+  "recent": [
+   {
+    "key": "chg:390",
+    "seq": 390,
+    "no": 1622,
+    "kind": "done",
+    "seat": "宰相线",
+    "at": "2026-12-04 15:12:20",
+    "title": "772 补登记（锦囊定位与分流标准交东京裁定，work 已完工、回执 776）",
+    "closes": null
+   },
+   {
+    "key": "issue:1622",
+    "seq": null,
+    "no": 1622,
+    "kind": "issue",
+    "seat": "work",
+    "at": "2026-12-04 15:12:20",
+    "title": "772 补登记（锦囊定位与分流标准交东京裁定，work 已完工、回执 776）"
+   },
+   {
+    "key": "chg:391",
+    "seq": 391,
+    "no": 1623,
+    "kind": "done",
+    "seat": "宰相线",
+    "at": "2026-12-04 15:12:29",
+    "title": "776 补登记（裁定回 772：锦囊定位与分流标准，CL 已完工）",
+    "closes": null
+   },
+   {
+    "key": "issue:1623",
+    "seq": null,
+    "no": 1623,
+    "kind": "issue",
+    "seat": "work",
+    "at": "2026-12-04 15:12:29",
+    "title": "776 补登记（裁定回 772：锦囊定位与分流标准，CL 已完工）"
+   }
+  ],
   "pile": {
    "公案": {
     "count": 73,
@@ -219,5 +258,5 @@
    "count": 5
   }
  },
- "eventsHash": "d9337b0b493d3ad2605756ced618e733418bb78aafca10d70cbf1e7f1d169de1"
+ "eventsHash": "5a91e82e7befca487c6dc3a704cd0740c525a4c7c3b6e832c03af222901be5fa"
 }
