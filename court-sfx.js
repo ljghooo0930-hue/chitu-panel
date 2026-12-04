@@ -25,7 +25,7 @@
   function soundOn() {
     try { return localStorage.getItem("chitu.sound") === "on"; } catch (e) { return false; }
   }
-  function unlock() { unlocked = true; }
+  function unlock() { unlocked = true; bgmRefresh(); }
   try {
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
@@ -85,5 +85,63 @@
     classify: classify,
     soundOn: soundOn,
     ready: function () { return unlocked; }
+  });
+
+  // —— 背景音乐（PILOT-001 接线）：上朝（court 场面）播 session、平日／退朝
+  // 播 ambient，循环。与事件声效同一把关口径：受同一个声音总开关
+  // chitu.sound 管（默认关、不许另立开关）、首次用户交互（unlock）之前
+  // 一律不出声；文件缺失/播放被拒一律静默。开关关时两首都停，页面行为
+  // 与接线前完全一致。studio.js 在场面开始/结束与声音开关切换时调
+  // chituBgm.setScene/refresh，本模块不反向依赖 studio。
+  var BGM_FILES = {
+    session: "./assets/court-bgm-session.mp3",
+    ambient: "./assets/court-bgm-ambient.mp3"
+  };
+  var bgmClips = {}, bgmFailed = {};
+  var bgmScene = "none"; // "court"＝上朝；其余（rest/none）＝平日／退朝
+
+  function bgmTrack() { return bgmScene === "court" ? "session" : "ambient"; }
+
+  function bgmClip(name) {
+    if (!bgmClips[name]) {
+      var a = new Audio(BGM_FILES[name]);
+      a.preload = "auto";
+      a.loop = true;
+      a.addEventListener("error", function () { bgmFailed[name] = true; });
+      bgmClips[name] = a;
+    }
+    return bgmClips[name];
+  }
+
+  function bgmRefresh() {
+    try {
+      var want = (unlocked && soundOn()) ? bgmTrack() : null;
+      Object.keys(BGM_FILES).forEach(function (name) {
+        if (name === want) {
+          if (bgmFailed[name]) return;
+          var a = bgmClip(name);
+          if (a.paused) { var p = a.play(); if (p && p.catch) p.catch(function () { }); }
+        } else if (bgmClips[name] && !bgmClips[name].paused) {
+          bgmClips[name].pause();
+        }
+      });
+      return want;
+    } catch (e) { return null; }
+  }
+
+  function bgmSetScene(name) {
+    bgmScene = name || "none";
+    return bgmRefresh();
+  }
+
+  // 起播时机并进上面现行 unlock()（首次 pointerdown/keydown 时一并
+  // bgmRefresh），不另挂监听；bgmRefresh 为同 IIFE 内的函数声明（提升
+  // 可用），真正触发时 BGM 状态早已初始化完毕。
+
+  window.chituBgm = Object.freeze({
+    setScene: bgmSetScene,
+    refresh: bgmRefresh,
+    track: bgmTrack,
+    scene: function () { return bgmScene; }
   });
 })();

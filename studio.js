@@ -118,6 +118,14 @@
   const LOCAL_GROUP_NAME="本机 · 纪委助理线";
   const LOCAL_ZONE={cx:11.6,step:2.0,cols:8,rows:[3.6,5.1],cap:16};
   const localGroupBase={title:"本机助理线",office:"本机助理线",engine:"纪委助理线",depth:3.94};
+  // 唐伯虎（视觉总监）：固定席位在 workbench-contract 里（画院一组一人）。他的状态不走
+  // 固定席位映射表——他的活就是他那个对话派出的本机线：桥按 chat_id 给线文件记归属、
+  // 生成器把 chatId 带进行里，refreshLiveSeats 按归属把他的线聚合到他本人席位上
+  // （有线在跑＝在干，没线＝空闲），不进本机动态工位，免得一人两处显形。
+  const TANGBOHU_SEAT="唐伯虎";
+  const TANGBOHU_CHAT_ID="46add347-10cb-4e4a-9d38-4e4522f37e11";
+  const TANGBOHU_CHAT_TITLES=new Set(["齐白石","唐伯虎"]);   // chatId 还没贯通到旧桥文件的过渡期兜底（对话改过名，两名都认）
+  const TANGBOHU_STAND_CALIB=Object.freeze({height:360,bottomGap:4,footX:96.7});
   let localStations=[], localWorking=0, localTotal=0, localDeskBoxes=[];
   function layoutLocalStations(rows){
     const sorted=[...rows].sort((a,b)=>((b.tone==="run")-(a.tone==="run")) || ((b.lastActive||0)-(a.lastActive||0)));
@@ -361,14 +369,43 @@
       x:w.pose?+w.pose.x.toFixed(2):null,z:w.pose?+w.pose.z.toFixed(2):null})));
     if(sig!==tickSeatWalks.sig){tickSeatWalks.sig=sig;wall.dataset.tapWalk=sig;}
   }
+  // 唐伯虎站立图是他本人整幅单帧（不是朝代官服图）：按他自己的标定锚脚位画——
+  // 身高定比例、footX 锚脚、bottomGap 贴地（与模特帧同一套画法），不走官服染色。
+  function drawTangbohuStanding(surface,pose,sway){
+    const image=asset("court-tangbohu-stand");
+    if(!image?.naturalWidth)return null;
+    const calib=TANGBOHU_STAND_CALIB;
+    const point=window.courtProjectGround(projection,pose.x,pose.z);
+    const scale=personHeight(profiles.officer,pose.z)/calib.height;
+    const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+    obstacles.push(spriteBox(point.x,point.y,w,h));
+    atDepth(pose.z,()=>{
+      surface.save();
+      surface.translate(point.x,point.y);
+      surface.fillStyle="#160b0660";
+      surface.beginPath();
+      surface.ellipse(0,-1,w*.27,h*.042,0,0,Math.PI*2);
+      surface.fill();
+      if(sway)surface.rotate(sway);
+      const mirror=pose.direction==="left";
+      if(mirror)surface.scale(-1,1);
+      const dx=mirror ? -(image.naturalWidth-calib.footX)*scale : -calib.footX*scale;
+      surface.drawImage(image,dx,-(image.naturalHeight-calib.bottomGap)*scale,w,h);
+      surface.restore();
+    });
+    return {point,height:h,width:w};
+  }
   function drawSeatWalker(person,walk,surface,time){
     const pose=walk.pose;
     if(!pose)return;
     const dynasty=person.group?.dress?.[1];
+    const tangbohuStand=!pose.walking && person.group?.persona==="tangbohu";
     let image,frames=1,frame=0;
     if(pose.walking){
       image=walkImage(dynasty,pose.direction);
       frames=4;frame=pose.frame||0;
+    }else if(tangbohuStand){
+      image=asset("court-tangbohu-stand");
     }else{
       image=(dynasty && asset("court-handoff-official-"+dynasty)) || walkSheet.front;
       if(image===walkSheet.front){frames=4;frame=0;}
@@ -378,7 +415,8 @@
     if(walk.kind==="rest" && walk.phase==="hold" && walk.action)sway=restActionSway[walk.action]?.(time) || 0;
     if(walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow")
       sway=Math.sin(Math.PI*clamp((time-sceneState.phaseAt)/1300,0,1))*.16;
-    const drawn=roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,tint:seatTintOf(person)});
+    const drawn=tangbohuStand ? drawTangbohuStanding(surface,pose,sway)
+      : roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,tint:seatTintOf(person)});
     if(!drawn)return;
     if(seats.includes(person))
       drawRoleName(displayName(person),drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:pose.z,standing:personHeight(profiles.officer,pose.z)});
@@ -428,6 +466,7 @@
   }
   function beginScene(name,time){
     sceneState.current=name;
+    try{window.chituBgm?.setScene?.(name);}catch{/* BGM 不在位静默（court-sfx.js） */}
     sceneState.phase="gather";
     sceneState.phaseAt=time;
     sceneState.members=sceneMembers();
@@ -451,6 +490,7 @@
   }
   function endScene(){
     sceneState.current="none";
+    try{window.chituBgm?.setScene?.("none");}catch{/* BGM 不在位静默（court-sfx.js） */}
     sceneState.phase="";
     sceneState.members=[];
     for(const actor of actors)resumeDuty(actor);
@@ -740,10 +780,16 @@
       const wbNext=new Map();
       const localNext=[], localSeen=new Map();
       let working=0;
+      let tbhJob=null;   // 唐伯虎名下在干的活（他那个对话的线，第一条在干的为准）
       for(const row of data.seats || []){
         // 本机 · 纪委助理线席位：单存一张表，画工位时照它定姿态与名牌（张小龙团队同款）。
         if(row.group===LOCAL_GROUP_NAME){
           const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
+          // 唐伯虎的线按对话归属认人：不落动态工位，聚合到他本人席位（见下）。
+          if(row.chatId===TANGBOHU_CHAT_ID || (!row.chatId && TANGBOHU_CHAT_TITLES.has(row.chat))){
+            if(tone==="run" && !tbhJob)tbhJob={job:row.plain || row.task || "",jobRaw:row.task || ""};
+            continue;
+          }
           const base=String(row.name || "本机线");
           const seen=localSeen.get(base) || 0; localSeen.set(base,seen+1);
           localNext.push({key:base+"#"+seen,name:base,tone,
@@ -768,6 +814,9 @@
           jobRaw:tone==="run"?(row.task || ""):"",status:row.status || "",
           queue:tone==="run" && Array.isArray(row.queue)?row.queue.filter(Boolean):[]});
       }
+      // 唐伯虎席位状态只认他那个对话的线：有线在跑＝在干，没线＝空闲（缺行也是没线）。
+      if(tbhJob){next.set(TANGBOHU_SEAT,{tone:"run",job:tbhJob.job,jobRaw:tbhJob.jobRaw,status:"在干",queue:[]});working++;}
+      else next.set(TANGBOHU_SEAT,{tone:"idle",job:"",jobRaw:"",status:"空闲",queue:[]});
       wbSeats=wbNext;
       layoutLocalStations(localNext);
       liveSeats=next;
@@ -1515,7 +1564,8 @@
     const anchor=projection(first.x,first.z);
     const left=projection(first.x-1.05,first.z).x;
     const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
-    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["张小龙团队","WorkBuddy · 8 席"],left,bottom,font));
+    // 组牌全场统一一行、同高（纪委 2026-12-04 定）：此处照旧两行是漏网，一并收成一行。
+    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["张小龙团队 · 8 席"],left,bottom,font));
     for(const station of wbStations){
       const state=wbSeats?.get(station.name) || {tone:"idle",task:"",plain:""};
       station.tone=state.tone;
@@ -1546,7 +1596,8 @@
     const anchor=projection(first.x,first.z);
     const left=projection(first.x-1.05,first.z).x;
     const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
-    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["本机助理线","纪委线 · 在干 "+localWorking+" / "+localTotal+" 席"],left,bottom,font));
+    // 组牌全场统一一行、同高（纪委 2026-12-04 定）：在干数并进同一行，不许再分两行。
+    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["本机助理线 · 在干 "+localWorking+" / "+localTotal+" 席"],left,bottom,font));
     for(const [index,station] of localStations.entries()){
       atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
       if(station.tone==="run" && !awaySeats.has(station)){
@@ -2292,7 +2343,7 @@
   const soundButton=wall.querySelector("[data-sound]");
   const soundOn=()=>{try{return localStorage.getItem("chitu.sound")==="on";}catch{return false;}};
   function syncSound(){soundButton?.setAttribute("aria-pressed",String(soundOn()));if(soundButton)soundButton.title=soundOn()?"钟声：开":"钟声（默认关）";}
-  soundButton?.addEventListener("click",()=>{try{localStorage.setItem("chitu.sound",soundOn()?"off":"on");}catch{}syncSound();if(soundOn())chime();});
+  soundButton?.addEventListener("click",()=>{try{localStorage.setItem("chitu.sound",soundOn()?"off":"on");}catch{}syncSound();try{window.chituBgm?.refresh?.();}catch{}if(soundOn())chime();});
   syncSound();
   // 模特队开关（页面按钮，2026-12-04 晚老板令）：点开＝模特队按既有规则上殿陪站，
   // 点关＝全体回队清场；默认关，不落盘（刷新回到关）。声音仍归声音总开关管，本按钮不碰。
