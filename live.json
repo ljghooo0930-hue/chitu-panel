@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-04 19:41:32",
- "generatedEpoch": 1796384492,
+ "generatedAt": "2026-12-04 19:46:31",
+ "generatedEpoch": 1796384791,
  "probeError": null,
  "seats": [
   {
@@ -77,36 +77,26 @@
    "name": "CO（小老婆）",
    "group": "老板电脑",
    "status": "在干",
-   "task": "CO55-L1-a11y2",
-   "plain": "CO55-L1-a11y2",
+   "task": "CO55-L3-a11y2",
+   "plain": "CO55-L3-a11y2",
    "queue": [],
-   "lastActive": "2026-12-04 19:26:47",
-   "lastActiveEpoch": 1796383607
+   "lastActive": "2026-12-04 19:30:17",
+   "lastActiveEpoch": 1796383817
   },
   {
    "name": "WO（WorkBuddy）",
    "group": "老板电脑",
    "status": "在干",
-   "task": "p12-entry3-order",
-   "plain": "p12-entry3-order",
+   "task": "1295-xiaolu-perq-review",
+   "plain": "xiaolu-perq-review",
    "queue": [],
-   "lastActive": "2026-12-04 19:27:03",
-   "lastActiveEpoch": 1796383623
+   "lastActive": "2026-12-04 19:31:51",
+   "lastActiveEpoch": 1796383911
   },
   {
    "name": "wb1",
    "group": "老板电脑 · WorkBuddy",
    "status": "在干",
-   "task": "chain-judge-backlog",
-   "plain": "在干活",
-   "queue": [],
-   "lastActive": "2026-12-04 19:16:02",
-   "lastActiveEpoch": 1796382962
-  },
-  {
-   "name": "wb2",
-   "group": "老板电脑 · WorkBuddy",
-   "status": "在干",
    "task": "p12-entry3-order",
    "plain": "在干活",
    "queue": [],
@@ -114,14 +104,24 @@
    "lastActiveEpoch": 1796383623
   },
   {
+   "name": "wb2",
+   "group": "老板电脑 · WorkBuddy",
+   "status": "在干",
+   "task": "1601-mentor-realrun",
+   "plain": "在干活",
+   "queue": [],
+   "lastActive": "2026-12-04 19:27:31",
+   "lastActiveEpoch": 1796383651
+  },
+  {
    "name": "wb3",
    "group": "老板电脑 · WorkBuddy",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "1295-xiaolu-perq-review",
+   "plain": "在干活",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-04 19:31:51",
+   "lastActiveEpoch": 1796383911
   },
   {
    "name": "wb4",
@@ -176,19 +176,19 @@
   {
    "name": "ZZ（亲妈）",
    "group": "老板电脑",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "wash-b01",
+   "plain": "wash-b01",
    "queue": [],
-   "lastActive": "2026-12-04 18:49:13",
-   "lastActiveEpoch": 1796381353
+   "lastActive": "2026-12-04 19:32:19",
+   "lastActiveEpoch": 1796383939
   }
  ],
- "seatsHash": "dd225097fafe38544da7ff40eeddd5227fea4c3a4eea35888092423dd3882cc3",
+ "seatsHash": "2a7c0b264848d14d59f24c81e6e79af7f3fbfbcb3e171435f1bbd65648b955fd",
  "events": {
-  "generatedAt": "2026-12-04 19:41:44",
+  "generatedAt": "2026-12-04 19:46:43",
   "windowMinutes": 30,
-  "cursor": 607,
+  "cursor": 611,
   "issueCursor": 1640,
   "recent": [
    {
@@ -2258,11 +2258,51 @@
     "at": "2026-12-04 19:34:44",
     "title": "小鹿修法回执-回1371-三处修完-复考生产两遍主分27与27-天花板21.5-记得住5与8与6-回归新挂0-实花8.35元-过线判定交CL",
     "closes": 1371
+   },
+   {
+    "key": "chg:608",
+    "seq": 608,
+    "no": 1034,
+    "kind": "done",
+    "seat": "work5",
+    "at": "2026-12-04 19:41:48",
+    "title": "令-数字人接线预合三单-东京做-基点453bdc183",
+    "closes": null
+   },
+   {
+    "key": "chg:609",
+    "seq": 609,
+    "no": 1042,
+    "kind": "done",
+    "seat": "纪委线",
+    "at": "2026-12-04 19:41:48",
+    "title": "回执-回1034-停手-第0步对象全过62缺0-但发布尖已是7ee2e453c非453bdc183-1036落锤所致-五文件与数字人零交集-请定基点-没开工没推",
+    "closes": null
+   },
+   {
+    "key": "chg:610",
+    "seq": 610,
+    "no": 1043,
+    "kind": "done",
+    "seat": "work5",
+    "at": "2026-12-04 19:41:48",
+    "title": "令-数字人接线预合四单-东京做-基点7ee2e453c",
+    "closes": null
+   },
+   {
+    "key": "chg:611",
+    "seq": 611,
+    "no": 1047,
+    "kind": "done",
+    "seat": "纪委线",
+    "at": "2026-12-04 19:41:48",
+    "title": "回执-回1043-停手-第0步全过62缺0-试合6冲突-appjson已解video恰1-内容分片5文件判不了-两侧各整套重建33分片发布尖438项目对dh520项目字段零重叠但保两边须重建上传CloudBase-建议先只合接线两笔-没提交没推",
+    "closes": null
    }
   ],
   "pile": {
    "公案": {
-    "count": 7,
+    "count": 5,
     "oldestAt": "2026-12-03 05:32:28"
    },
    "work-new": {
@@ -2276,5 +2316,5 @@
    "count": 12
   }
  },
- "eventsHash": "68bca9628abc540125d356e832ae9c656a1377c3f89bc5998e7ac36c50e03016"
+ "eventsHash": "a46421b68865fc3bb82dc7c6cc51a36c080e92eade59317140204d77051e19e7"
 }
