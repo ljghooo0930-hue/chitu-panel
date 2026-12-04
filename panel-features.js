@@ -1,4 +1,5 @@
-// 赤兔面板六样体验功能页面层（只做功能，数据全走 /api/panel-features）：
+// 赤兔面板六样体验功能页面层（只做功能，数据走 /api/panel-features；纯静态站无接口时
+// 兜底读刷新链同源产的 ./panel-features.json，字段口径与接口一致）：
 //  ②大活总进度：顶部横幅（总数/已完/当前在办），点开看逐件状态与合入回执。
 //  ⑤今日完成带：底部滚动条，今日完成件带完成时刻。
 //  ④钱表：右下角今日花费卡，接近单件 ¥100 顶的件标红，点开看逐件。
@@ -346,7 +347,7 @@
       if (!box) {
         box = el("div");
         box.setAttribute("data-pf-profile", "");
-        box.style.cssText = "border-top:1px solid #ccc;margin-top:8px;padding-top:8px";
+        box.style.cssText = "border-top:1px solid #937047;margin-top:8px;padding-top:8px";
         tip.appendChild(box);
       }
       var p = profileFor(seat);
@@ -362,34 +363,42 @@
       box.innerHTML = "";
       box.appendChild(el("p", "margin:0", "今日履历：完成 " + p.done + " 件 · 判不过 " + p.failed + " 件 · 卡住：" + (stuck || "无")));
       (p.items || []).slice(-3).forEach(function (name) {
-        box.appendChild(el("p", "margin:2px 0;color:#555;font-size:12px", "✔ " + name.slice(0, 60)));
+        box.appendChild(el("p", "margin:2px 0;color:#d8c49a;font-size:12px", "✔ " + name.slice(0, 60)));
       });
       (p.failedItems || []).slice(-2).forEach(function (name) {
-        box.appendChild(el("p", "margin:2px 0;color:#b03030;font-size:12px", "✘ " + name.slice(0, 60)));
+        box.appendChild(el("p", "margin:2px 0;color:#eda08e;font-size:12px", "✘ " + name.slice(0, 60)));
       });
     } catch (e) { /* 同上 */ }
   }
 
   // 等你定件数基线：首轮只立基线不响，之后件数变多才唱报（court-sfx.js）。
   var prevDecisionCount = null;
+  function applyFeatures(d) {
+    features = d;
+    // 等你定新增 → 太监唱报一声。总开关/首次交互/防抖由声效模块把关，
+    // 模块不在位就静默跳过，不许影响六样功能本体。
+    try {
+      var dec = d && d.decisions;
+      var dc = dec ? (dec.count != null ? dec.count : (dec.items || []).length) : null;
+      if (dc != null) {
+        if (prevDecisionCount != null && dc > prevDecisionCount && window.chituSfx) window.chituSfx.play("herald");
+        prevDecisionCount = dc;
+      }
+    } catch (e) { /* 静默 */ }
+    renderBigjob(); renderDoneStrip(); renderMoney(); renderDecisions(); renderGongan(); renderProfile();
+  }
   function load() {
     fetch("./api/panel-features", { cache: "no-store" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        features = d;
-        // 等你定新增 → 太监唱报一声。总开关/首次交互/防抖由声效模块把关，
-        // 模块不在位就静默跳过，不许影响六样功能本体。
-        try {
-          var dec = d && d.decisions;
-          var dc = dec ? (dec.count != null ? dec.count : (dec.items || []).length) : null;
-          if (dc != null) {
-            if (prevDecisionCount != null && dc > prevDecisionCount && window.chituSfx) window.chituSfx.play("herald");
-            prevDecisionCount = dc;
-          }
-        } catch (e) { /* 静默 */ }
-        renderBigjob(); renderDoneStrip(); renderMoney(); renderDecisions(); renderGongan(); renderProfile();
-      })
-      .catch(function () { /* 读不到就静默，下一轮再来 */ });
+      .then(function (r) { if (!r.ok) throw new Error("api " + r.status); return r.json(); })
+      .then(applyFeatures)
+      .catch(function () {
+        // 纯静态站（如 Pages）没有 /api 接口：读刷新链同路同节奏产的静态
+        // panel-features.json（与接口同一份推导、字段口径一致），不许页面自己编数。
+        return fetch("./panel-features.json", { cache: "no-store" })
+          .then(function (r) { if (!r.ok) throw new Error("json " + r.status); return r.json(); })
+          .then(applyFeatures)
+          .catch(function () { /* 两路都读不到就静默，下一轮再来 */ });
+      });
     fetch("./api/panel-seats", { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (d) { seats = d.seats || []; })
