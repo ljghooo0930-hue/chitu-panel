@@ -10,11 +10,11 @@
                sweep 事件另见 read_sweep_log（扫除记录写入端）：读 sweep-log.jsonl，
                只取 at 落在 30 分钟窗口内、seat 在白名单里的行，按 at 排进 recent
   pile         {席位: {count, oldestAt}}，未认领、指名给该席的信（宰相桌只算要宰相办的原件，见 needs_claim_by_report_seat）；
-               收件人解析不出的信另进 pile["公案"] 桶（同 {count, oldestAt} 形状），面板画到中央公案上（第二批补件 1）
+               收件人解析不出、又挂不到任何已立案头（「回」为空或指向不存在的号）的信另进 pile["公案"] 桶（同 {count, oldestAt} 形状），面板画到中央公案上（第二批补件 1；公案口径纪委定：能挂到原案的回信归原案、不进公案）
   urgent       [{no, seat, at}]，30 分钟内新发号、重要且紧急、还没认领
   rejectToday  {day, count}，当日（北京自然日）封驳总数：状态变更进作废＋新发号标题带封驳词（补件 3）
   pile         {席位: {count, oldestAt}}，未认领、指名给该席的信（宰相桌只算要宰相办的原件，见 needs_claim_by_report_seat）；
-               收件人解析不出的信另进 pile["公案"] 桶（同 {count, oldestAt} 形状），面板画到中央公案上（第二批补件 1）
+               收件人解析不出、又挂不到任何已立案头（「回」为空或指向不存在的号）的信另进 pile["公案"] 桶（同 {count, oldestAt} 形状），面板画到中央公案上（第二批补件 1；公案口径纪委定：能挂到原案的回信归原案、不进公案）
   urgent       [{no, seat, at}]，30 分钟内新发号、重要且紧急、还没认领
   rejectToday  {day, count}，当日（北京自然日）封驳总数：状态变更进作废＋新发号标题带封驳词（补件 3）
 
@@ -115,6 +115,13 @@ def needs_claim_by_report_seat(row, lines):
 def is_receipt(row):
     # 回执行（回某号且标题带「回执」）永远停在已发号（1407），不算谁桌上的待收信。
     return row["回"] is not None and "回执" in (row["标题"] or "")
+
+
+def attaches_to_case(row, rows):
+    """回信挂靠原案：登记表「回」非空、且指向登记表里实有的号 → 能挂到原案。
+    公案口径（纪委定）：公案只算收件人认不出、又挂不到任何已立案头的信；
+    能挂到原案的回信归原案，不进公案。"""
+    return row["回"] is not None and row["回"] in rows
 
 
 def is_boss_direct(row):
@@ -238,9 +245,13 @@ def compute(db_path, inbox, now=None, sweep_path=None):
         if r["状态"] != "已发号" or is_receipt(r):
             continue
         seat = recipient_of(inbox, r["文件名"], known, cache)
+        if seat is None and attaches_to_case(r, rows):
+            # 收件人虽解析不出，但这封是回信、「回」能挂到登记表里实有的原案：
+            # 归原案，不进公案（纪委公案口径：只算认不出又挂不到案头的信）。
+            continue
         if seat is None:
-            # 收件人解析不出（写「任一空槽」、收件名不在已知席位里）：进中央公案桶，
-            # 不许凭空消失（第二批补件 1，纪委已裁）。
+            # 收件人解析不出（写「任一空槽」、收件名不在已知席位里）、又挂不到
+            # 任何已立案头：进中央公案桶，不许凭空消失（第二批补件 1，纪委已裁）。
             p = pile.setdefault("公案", {"count": 0, "oldestAt": r["发号时刻"]})
             p["count"] += 1
             p["oldestAt"] = min(p["oldestAt"], r["发号时刻"])
