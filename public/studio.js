@@ -1,0 +1,2537 @@
+(() => {
+  const root=document.getElementById("watchdesk");
+  const wall=root.querySelector(".office-wall");
+  const screenMode=document.body.classList.contains("screen-page");
+  const stage=wall.querySelector(".office-wall-stage");
+  const canvas=stage.querySelector("canvas");
+  const ctx=canvas.getContext("2d");
+  const routes=stage.querySelector(".office-routes");
+  const traffic=routes.getContext("2d");
+  const positions=wall.querySelector(".office-hotspots");
+  const tip=wall.querySelector("[data-seat-tip]");
+  let workingCount=null;
+  const live=wall.querySelector(".office-live");
+  const seatName=tip.querySelector("[data-seat-name]");
+  const seatState=tip.querySelector("[data-seat-status]");
+  const seatJob=tip.querySelector("[data-seat-job]");
+  const seatQueue=tip.querySelector("[data-seat-queue]");
+  const seatDress=tip.querySelector("[data-seat-dress]");
+  const seatTeam=tip.querySelector("[data-seat-team]");
+  const seatRef=tip.querySelector("[data-seat-ref]");
+  const controlButton=wall.querySelector('[data-camera="control"]');
+  const fullscreenButton=wall.querySelector('[data-camera="fullscreen"]');
+  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+  const colors={run:"#6af4cd",idle:"#a6b9d1",wait:"#c49afc",late:"#ff829f",unknown:"#a6b9d1"};
+  const seatLabels={run:"在跑",idle:"空闲",wait:"等待",late:"异常",unknown:"未确认"};
+  const imageNames=window.chituContract.assets.names.map(name=>"./assets/"+window.chituContract.assets.file(name));
+  const scene=window.courtSceneCalibration;
+  const room={
+    widthM:scene.size.width,depthM:scene.size.depth,heightM:scene.size.height,
+    workstationWideM:scene.workstation.wide,workstationNarrowM:scene.workstation.narrow,
+    depthProjection:scene.depthProjection,standingProjection:scene.standingProjection,
+    farScale:scene.farScale,nearScale:scene.nearScale
+  };
+  const control=scene.wallDesk;
+  const overview={x:0,z:0,width:room.widthM,depth:room.depthM*room.depthProjection};
+  const faceCrop=scene.faceCrop;
+  function depthScale(z) {
+    const distanceFromDaisM=(z+overview.depth/2)/room.depthProjection;
+    return polynomial(room.farScale,room.nearScale,clamp(distanceFromDaisM/room.depthM,0,1));
+  }
+  const initial=()=>({zoom:1,target:null});
+  const pictures=imageNames.map(()=>{
+    const picture=new Image();
+    picture.addEventListener("load",requestDraw);
+    return picture;
+  });
+  const [hall,station,resting,minister,guard,recovery,hound,historian,discipline,leftAttendant,rightAttendant,faceDetail,emptyThrone,emperorPoses,womenPoses,officerPoses,yorkieRun,schnauzerRun,guardWalk,emptyDesk,emperorWalk,leftWalk,rightWalk,embracePose,danceSteps,yorkieRest,schnauzerRest,deskOn,salvageTable,lapPair,stairLeft,stairRight,guardFront,guardBack,guardIdle,womenStairs,schnauzerClear,schnauzerClearRun,yorkieClear,troupePoses,journeyTang,journeyZhu,journeySha,journeySun]=pictures;
+  const pictureByName=new Map(window.chituContract.assets.names.map((name,index)=>[name,pictures[index]]));
+  const asset=name=>pictureByName.get(name);
+  const desks=Array.from({length:6},(_,index)=>asset("court-desk-photo-"+index));
+  const walkSheet={front:asset("court-handoff-front"),back:asset("court-handoff-back"),right:asset("court-handoff-side"),left:asset("court-handoff-side")};
+  // 变色 Bug 主修（2026-12-05）：工位人物走动改按本朝代官服选行走帧条，不再全员共用棕褐交货官。
+  // 资产只有 side 条：front/back 腿段也用本朝代 side 条——颜色身份全程一致优先于走向侧正；
+  // 本朝代条未就绪（无此朝代/图未加载）时退回共用 walkSheet，不让人消失。
+  const dynastyWalkSheet=dynasty=>{
+    const side=dynasty && asset("court-walk-official-"+dynasty+"-side");
+    if(!side?.naturalWidth)return walkSheet;
+    return {front:side,back:side,right:side,left:side};
+  };
+  const walkImage=(dynasty,direction)=>{
+    const sheet=dynastyWalkSheet(dynasty);
+    return sheet[direction==="left"?"right":direction] || sheet.right;
+  };
+  // 变色 Bug 次修（2026-12-05）：工位来源人物走动态补回座位同档滤镜（与 drawFurniture 同式），
+  // 消除起步/落座瞬间的明暗饱和断层。开关隔离：只有工位来源的调用点显式传 style.tint 才生效，
+  // tint 只由 seatTintOf 按本人座位 variant/tone 生成；共用 roleSprite 的护卫/侍从等永不传、永不受染。
+  // 关法：SEAT_WALK_TINT 置 false 即全员回裸画。
+  const SEAT_WALK_TINT=true;
+  const seatTintOf=person=>{
+    if(!SEAT_WALK_TINT || !person)return undefined;
+    let filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][person.variant ?? 0];
+    if(!screenMode && person.tone==="idle")
+      filter=(filter==="none"?"":filter+" ")+"brightness(0.68) saturate(0.75)";
+    return filter;
+  };
+  let court3D, imagesRequested=false;
+  const createAnimation=()=>window.createCourtAnimation?.({emperor:emperorPoses,women:womenPoses,officers:officerPoses,right:rightAttendant,walk:emperorWalk,walkLeft:leftWalk,walkRight:rightWalk,embrace:embracePose,dance:danceSteps,lapPair,stair:stairLeft,stairRight,stairsBoth:womenStairs,troupe:troupePoses,
+    royalBack:asset("court-royal-back"),royalStairs:asset("court-royal-stairs"),
+    redStairs:asset("court-attendant-red-stairs"),whiteStairs:asset("court-attendant-white-stairs"),
+    redDance:asset("court-attendant-red-dance"),whiteDance:asset("court-attendant-white-dance"),
+    royalSide:asset("court-royal-side"),turns:asset("court-turns")});
+  const hasCourt3D=()=>court3D && [emptyThrone,emperorPoses,womenPoses,officerPoses,emperorWalk,leftWalk,rightWalk,embracePose,danceSteps].every(image=>image.naturalWidth);
+  const profiles=window.courtBodyProfiles;
+  const {groups:registeredGroups,seatFor,courtName}=window.chituContract;
+  const floorX=scene.legacyFloorXScale;
+  // 工位布局与 10 分钟越界模拟同一处定义（court-zones.mjs）。
+  const seats=window.courtZones.courtSeats(registeredGroups,floorX);
+  const groups=[...new Set(seats.map(seat=>seat.group))];
+  const officerPosts=window.courtOfficerPosts;
+  // 2026-12-03 布局改版（老板 18:16 令）：取经团队搬到打捞队左侧（原左下位置让给张小龙团队）。
+  const journey={title:"取经团队",x:-11.9,z:-2.6,width:5.6,depth:3.4,rows:[4]};
+  const pilgrims=[
+    {image:asset("court-journey-tang-photo"),x:-11.55,z:-3.35},
+    {image:asset("court-journey-zhu-photo"),x:-11.15,z:-1.85,seated:true},
+    {image:asset("court-journey-sha-photo"),x:-12.75,z:-2.6},
+    {image:asset("court-journey-sun-photo"),x:-10.15,z:-2.5,mirror:true}
+  ];
+  // 张小龙团队（2026-12-03 老板 18:16 令）：8 个 WorkBuddy 席位摆在左下空地（原取经团队的位置）。
+  // 2026-12-03 晚老板亲点修正：上一版拿站姿人物混编——前排误用了取经团队的值班取经人图，
+  // 且没桌没屏、跟工位不一致。本版改成跟其他席位一模一样的工位：伪工位对象喂 drawFurniture，
+  // 用通用工位合成图 court-desk-photo（在干 0–2／休息 3–5，按 deskVariation 轮），桌、屏、打字、
+  // 光束、空闲压暗全走现成画法。状态吃 live.json 的 wb1..wb8（live-gen 产出）。
+  // 取经专属素材排除名单（WB 永不许用）：court-duty-pilgrim-0..3 的 read/ready 共 8 张、
+  // court-journey-tang/zhu/sha/sun（含 -photo 与 zhu-seated）共 9 张、court-journey-gesture-0..3
+  // 的 -0/-1 共 8 张、court-pilgrim-walk/table/cushion 共 3 张；各队专占的 court-uniform-*（9 组
+  // dress 全已分配）、court-clerk-pose-*（史官/打捞队）同样不用——本版只用 court-desk-photo。
+  const wbStations=[
+    {x:-15.9,z:5.85},{x:-13.9,z:5.85},{x:-11.9,z:5.85},{x:-9.9,z:5.85},
+    {x:-15.9,z:7.9},{x:-13.9,z:7.9},{x:-11.9,z:7.9},{x:-9.9,z:7.9}
+  ].map((point,index)=>({name:"wb"+(index+1),...point,
+    group:{title:"张小龙团队",office:"张小龙团队",engine:"WorkBuddy",depth:6.1,deskVariation:index%3},
+    variant:index%3,tone:"idle",job:"",jobRaw:"",status:"",started:Infinity,progress:-1,progressText:""}));
+  // 本机 · 纪委助理线（桥供数，2026-12-04 晚老板亲验后补）：live.json 里 group 为
+  // 「本机 · 纪委助理线」的行在本段落位。工位不常设：有席位才摆桌（无席位整段不画，
+  // 画面与从前逐像素一致，照角柱「空状态不占位」口径）；落位在右中空地（嘉豪/里昂与
+  // Muse 之间），不遮现有组与角柱。数据只读 live.json 现有字段（name/status/task/
+  // plain/lastActiveEpoch），不改生成器口径、不碰桥。画法与张小龙团队同一套（drawFurniture）。
+  const LOCAL_GROUP_NAME="本机 · 纪委助理线";
+  const LOCAL_ZONE={cx:11.6,step:2.0,cols:8,rows:[3.6,5.1],cap:16};
+  const localGroupBase={title:"本机助理线",office:"本机助理线",engine:"纪委助理线",depth:3.94};
+  let localStations=[], localWorking=0, localTotal=0, localDeskBoxes=[];
+  function layoutLocalStations(rows){
+    const sorted=[...rows].sort((a,b)=>((b.tone==="run")-(a.tone==="run")) || ((b.lastActive||0)-(a.lastActive||0)));
+    const picked=sorted.slice(0,LOCAL_ZONE.cap);
+    localWorking=rows.filter(row=>row.tone==="run").length;
+    localTotal=rows.length;
+    localStations=picked.map((row,index)=>{
+      const rowIndex=Math.floor(index/LOCAL_ZONE.cols), inRow=index%LOCAL_ZONE.cols;
+      const rowCount=Math.min(LOCAL_ZONE.cols,picked.length-rowIndex*LOCAL_ZONE.cols);
+      return {name:row.key,lineName:row.name,
+        x:LOCAL_ZONE.cx+(inRow-(rowCount-1)/2)*LOCAL_ZONE.step,
+        z:LOCAL_ZONE.rows[rowIndex] ?? LOCAL_ZONE.rows[LOCAL_ZONE.rows.length-1],
+        group:{...localGroupBase,deskVariation:index%3},
+        variant:index%3,tone:row.tone,job:row.tone==="run"?row.task:"",jobRaw:row.tone==="run"?row.task:"",
+        status:row.status,started:Infinity,progress:-1,progressText:""};
+    });
+    localDeskBoxes=deskBoxes(localStations,()=>room.workstationNarrowM);
+  }
+  const actors=[
+    {name:"宰相",label:"宰相",...officerPosts.minister,image:minister,profile:"minister",atStair:true},
+    {name:"锦衣卫",label:"锦衣卫",x:3.7*floorX,z:-1.94,image:guard,profile:"guard"},
+    {name:"打捞队",label:"打捞队",x:-6.75,z:-3.26,image:asset("court-clerk-pose-2"),alternate:asset("court-clerk-pose-3"),profile:"salvage",fixedTable:true,courtPlane:true},
+    {name:"纪委",label:"纪委",...officerPosts.discipline,image:discipline,profile:"discipline",atStair:true},
+    {name:"史官",label:"史官",x:officerPosts.minister.x,z:-3.26,image:asset("court-clerk-pose-0"),alternate:asset("court-clerk-pose-1"),seated:true,profile:"historian",fixedTable:true,courtPlane:true}
+  ].map(actor=>({...actor,tone:"unknown",job:""}));
+  const attendants=[{x:-6.05,z:-5.18,image:leftAttendant},{x:6.05,z:-5.18,image:rightAttendant}];
+  const patrol=actors[1];
+  const {createHallPatrol,roleRoute,roleTravel,seatRoute,walk:trackWalk,createYorkieTrail,yorkieScale,pilgrimGesture,patrolFrontLimit,courierHandoff,sampleCourier,seatErrandPlan,sampleSeatErrand,royalErrandPlan,sampleRoyalErrand,runnerPlan,sampleRunner,RUNNER_DOOR,sweeperPlan,sampleSweeper,SWEEPER_HOME}=window.courtWorkerMotion;
+  const patrolMotion=createHallPatrol();
+  const yorkieTrail=createYorkieTrail();
+  // 区域表逐帧自查：浏览器里跑多久就查多久，计数挂在 window.chituZoneAudit（10 分钟实跑凭据从这里取）。
+  const {deskBoxes,createZoneAudit,nearestLegalPoint,assignRestSpots,assignCourtRanks}=window.courtZones;
+  const deskZones=deskBoxes([...seats,...wbStations],seat=>seat.group.depth<5?room.workstationNarrowM:room.workstationWideM);
+  const zoneAudit=createZoneAudit();
+  window.chituZoneAudit=zoneAudit;
+  // —— 模特队渲染层 ——
+  // 接线层（court-model-wire.js）只管状态机与声音，状态经 onRender 推给本段、本段只读着画：
+  // 帧图 assets/court-model-<id>-<帧>-calibrated.webp 与标定 court-model-calibration.json 都只读，
+  // 工位坐标用 seats 同一套（桌前点 seat.z+1.27，与办差/跑腿的桌前口径一致），走位沿 seatRoute
+  // （逐点过区域表）。开关默认关：关时状态为空、本段什么都不画，画面与接线前一致。
+  const MODEL_HOME_Z=8.72;
+  const modelHome=index=>({x:.62*index-2.79,z:MODEL_HOME_Z});
+  const modelImages=new Map();
+  const modelCalib={heightM:1.70,frames:{}};
+  let modelCalibReady=false;
+  if(window.chituModelWire){
+    for(const id of window.chituModelWire.MODEL_IDS)
+      for(const frame of ["leave-line","approach","kneel","crawl","rise","return"]){
+        const file="court-model-"+id+"-"+frame+"-calibrated.webp";
+        const image=new Image();
+        image.addEventListener("load",()=>requestDraw());
+        image.src="./assets/"+file;
+        modelImages.set(file,image);
+      }
+    fetch("./court-model-calibration.json").then(r=>r.ok?r.json():null).then(data=>{
+      if(data){modelCalib.heightM=data.heightM || 1.70;modelCalib.frames=data.frames || {};modelCalibReady=true;requestDraw();}
+    }).catch(()=>{});
+  }
+  const modelStation=id=>{
+    const seat=seats.find(item=>item.name===id) || wbStations.find(item=>item.name===id);
+    return seat ? {x:seat.x,z:seat.z+1.27} : {x:0,z:MODEL_HOME_Z};
+  };
+  let modelState=null;
+  const modelWire=window.chituModelWire?.createModelWire({
+    stationFor:modelStation,
+    durations:{"leave-line":600,approach:2800,rise:450,"return":2800},
+    onRender:state=>{modelState=state;}
+  });
+  const modelRoutes=new Map();  // workerId -> {out,back,homeKey,frontKey}
+  if(modelWire){
+    // 页面接口仍走 window 这三个名字，只是改由带渲染回调的实例承接（语义与接线层桥一致：
+    // 只配 tone=run 的工位、按开工先后、关闭即全体回位清队列）。
+    window.chituModelWireInstance=modelWire;
+    window.setModelTeamEnabled=flag=>modelWire.setEnabled(flag);
+    window.setModelTeamSeats=rows=>{
+      const list=(rows || []).map(row=>(typeof row==="string" ? {id:row} : row));
+      const working=list.filter(row=>row && row.id!=null && row.tone==="run")
+        .sort((a,b)=>(Number(a.started) || 0)-(Number(b.started) || 0));
+      return modelWire.sync(working.map(row=>row.id));
+    };
+    window.setModelTeamComplete=id=>modelWire.complete(id);
+  }
+  function drawModelFigure(surface,file,x,z,mirror){
+    const image=modelImages.get(file),calib=modelCalib.frames[file];
+    if(!image?.naturalWidth || !calib)return;
+    const point=window.courtProjectGround(projection,x,z);
+    const scale=personHeight(modelCalib.heightM,z)/calib.height;
+    const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+    obstacles.push(spriteBox(point.x,point.y,w,h));
+    atDepth(z,()=>{
+      surface.save();
+      surface.translate(point.x,point.y);
+      surface.fillStyle="#160b0660";
+      surface.beginPath();
+      surface.ellipse(0,-1,w*.27,h*.042,0,0,Math.PI*2);
+      surface.fill();
+      if(mirror)surface.scale(-1,1);
+      const dx=mirror ? -(image.naturalWidth-calib.footX)*scale : -calib.footX*scale;
+      surface.drawImage(image,dx,-(image.naturalHeight-calib.bottomGap)*scale,w,h);
+      surface.restore();
+    });
+  }
+  function drawModelTeam(surface,time){
+    if(!modelWire)return;
+    if(time)modelWire.tick(Date.now());
+    if(!modelState?.enabled || !modelState.models.length || !modelCalibReady)return;
+    const snap=new Map(modelWire.snapshot().assistants.map(item=>[item.workerId,item]));
+    const now=Date.now();
+    for(const model of modelState.models){
+      const home=modelHome(window.chituModelWire.MODEL_IDS.indexOf(model.modelId));
+      const front={x:model.x,z:model.z};
+      let pose;
+      if(model.phase==="leave-line")pose={...home,mirror:false};
+      else if(model.phase==="standby" || model.phase==="rise")pose={...front,mirror:false};
+      else{
+        const key=model.workerId,homeKey=home.x+","+home.z,frontKey=front.x+","+front.z;
+        let route=modelRoutes.get(key);
+        if(!route || route.homeKey!==homeKey || route.frontKey!==frontKey){
+          const routes=seatRoute(home,front,{desks:[...deskZones,...localDeskBoxes]});
+          route={out:routes.out,back:routes.back,homeKey,frontKey};
+          modelRoutes.set(key,route);
+        }
+        const elapsed=Math.max(0,(now-(snap.get(model.workerId)?.phaseStart ?? now))/1000);
+        const walked=trackWalk(model.phase==="approach"?route.out:route.back,elapsed,2.8,"attendant");
+        pose={x:walked.x,z:walked.z,mirror:walked.direction==="left"};
+        if(time)zoneAudit.check(model.workerId,"courier",pose.x,pose.z,{desks:[...deskZones,...localDeskBoxes]});
+      }
+      drawModelFigure(surface,model.asset,pose.x,pose.z,pose.mirror);
+    }
+  }
+  let patrolFrame=patrolMotion.tick(0);
+  const displayName=person=>person.group ? courtName(person.name) : person.label;
+  const workingGroups=()=>new Set(seats.filter(isWorking).map(seat=>seat.group));
+  const visibleGroups=()=>{
+    const inUse=workingGroups();
+    return new Set(groups.filter(group=>!group.liveNames || inUse.has(group) || delivery?.seat.group===group));
+  };
+  const visibleSeat=(seat,activeGroups)=>activeGroups.has(seat.group) && (!seat.group.liveNames || isWorking(seat) || delivery?.seat===seat);
+  let selected=null, camera=initial(), drag, scheduled=0, projection, controlBox;
+  let size={width:0,height:0,dpr:1};
+  let motionFrame=0,lastMotionPaint=-Infinity;
+  let hallFrame,hallBounds;
+  let hitboxes=[],teamTags=[],patrolHit,patrolClock=null;
+  let positionKey="";
+  const delivered=new Set(), deliveries=[], knownAssignments=new Map();
+  const seenJobs=new Set(), roleMoves=new Map(), dutyQueue=new Map();
+  let cuesReady=false, pilgrimBusy=false, lastFinished=-Infinity, taskFocus=null, lastNotice=-Infinity, lastMinisterRound=-Infinity;
+  const dutyAssets={
+    minister:asset("court-duty-minister"),discipline:asset("court-duty-discipline"),
+    historian:[asset("court-duty-historian-0"),asset("court-duty-historian-1")],
+    salvage:[asset("court-duty-salvage-0"),asset("court-duty-salvage-1")]
+  };
+  const isPilgrimTask=value=>typeof value==="string" && /^(?:【)?取经团队(?:】|[ ·：:\s-]|$)/.test(value);
+  const isSalvageTask=value=>typeof value==="string" && /^(?:【)?打捞队(?:】|[ ·：:\s-]|$)/.test(value);
+  // 柱 2 场面状态（状态机本体在 resumeDuty 后面）：sendDuty 要先读它，故声明在前。
+  const sceneState={current:"none",queue:[],pending:null,phase:"",phaseAt:0,members:[],audioDone:false};
+  function sendDuty(actor,target,kind="officer",urgent=false){
+    if(!actor || !target)return;
+    // 场面期间冻结新派遣：一律进队列，散场后由 endScene 逐个补放（柱 2 口径）。
+    if(sceneState.current!=="none"){
+      const jobs=dutyQueue.get(actor.name) || [];
+      jobs.push({actor,target,kind});
+      dutyQueue.set(actor.name,jobs);
+      return;
+    }
+    if(roleMoves.has(actor.name)){
+      if(urgent){
+        const jobs=dutyQueue.get(actor.name) || [];
+        jobs.push({actor,target,kind});
+        dutyQueue.set(actor.name,jobs);
+      }
+      return;
+    }
+    roleMoves.set(actor.name,{routes:roleRoute(actor,target,kind),start:performance.now()});
+  }
+  function moveDuty(actor,time){
+    const work=roleMoves.get(actor.name);
+    if(!time || !work)return null;
+    const pose=roleTravel(work.routes,Math.max(0,(time-work.start)/1000));
+    if(!pose){
+      roleMoves.delete(actor.name);
+      resumeDuty(actor);
+
+    }
+    return pose;
+  }
+  function resumeDuty(actor){
+    const pending=dutyQueue.get(actor.name);
+    const next=pending?.shift();
+    if(!pending?.length)dutyQueue.delete(actor.name);
+    if(next)sendDuty(next.actor,next.target,next.kind);
+  }
+
+  // —— 离座步行（第 1 条点选走路、全体休息、上朝共用）——
+  // 工位上的人离座：桌子暂空（drawFurniture 的 away 口径），人以交货官步行帧条沿 seatRoute 走：
+  // 出去 → 停留 → 原路返回。纯画面，不写任何账。
+  const seatWalks=new Map();  // 人（席位/WB 工位对象）→ 步行记录
+  const awaySeats=new Set();  // 本帧真离座的人（drawFurniture 据此空桌）
+  let noGoMark=null;          // 「此处不可去」小标 {x,y,until}（屏幕坐标）
+  const REST_ACTIONS=["捶背","伸懒腰","扭脖子","喝茶","甩手","打哈欠"];
+  const restActionSway={
+    "捶背":t=>Math.sin(t/260)*.055,"伸懒腰":t=>Math.sin(t/900)*.02,
+    "扭脖子":t=>Math.sin(t/700)*.035,"喝茶":t=>Math.sin(t/1500)*.015,
+    "甩手":t=>Math.sin(t/120)*.03,"打哈欠":t=>Math.sin(t/1800)*.025};
+  let restSessions=0;
+  function startSeatWalk(person,target,{holdMs=0,speed=1.1,kind="tap",action=null}={}){
+    if(!person || !target || seatWalks.has(person))return false;
+    const routes=seatRoute({x:person.x,z:person.z+1.05},target,{desks:deskZones});
+    seatWalks.set(person,{person,routes,started:performance.now(),phase:"out",kind,action,
+      outDur:routes.out.length/speed*1000,backDur:routes.back.length/speed*1000,
+      holdMs,holdUntil:0,backAt:0,pose:null,
+      standPose:{...routes.out.points.at(-1),walking:false,frame:0,direction:"front"}});
+    return true;
+  }
+  function releaseSeatWalk(person){
+    const walk=seatWalks.get(person);
+    if(walk && walk.phase==="hold"){walk.phase="back";walk.backAt=performance.now();}
+  }
+  function tickSeatWalks(time){
+    awaySeats.clear();
+    if(!time){for(const walk of seatWalks.values())walk.pose=null;return;}
+    for(const [person,walk] of seatWalks){
+      if(walk.phase==="out"){
+        const elapsed=time-walk.started;
+        if(elapsed>=walk.outDur){walk.phase="hold";walk.holdUntil=walk.holdMs===Infinity?Infinity:time+walk.holdMs;walk.pose=walk.standPose;}
+        else walk.pose=trackWalk(walk.routes.out,elapsed/1000,walk.outDur/1000,"guard");
+      }else if(walk.phase==="hold"){
+        if(time>=walk.holdUntil){walk.phase="back";walk.backAt=time;}
+        walk.pose=walk.standPose;
+      }else{
+        const elapsed=time-walk.backAt;
+        if(elapsed>=walk.backDur){seatWalks.delete(person);continue;}
+        walk.pose=trackWalk(walk.routes.back,elapsed/1000,walk.backDur/1000,"guard");
+      }
+      if(walk.pose){
+        awaySeats.add(person);
+        zoneAudit.check(person.name,"courier",walk.pose.x,walk.pose.z,{desks:deskZones});
+      }
+    }
+    const sig=JSON.stringify([...seatWalks.values()].map(w=>({who:w.person.name,phase:w.phase,kind:w.kind,
+      x:w.pose?+w.pose.x.toFixed(2):null,z:w.pose?+w.pose.z.toFixed(2):null})));
+    if(sig!==tickSeatWalks.sig){tickSeatWalks.sig=sig;wall.dataset.tapWalk=sig;}
+  }
+  function drawSeatWalker(person,walk,surface,time){
+    const pose=walk.pose;
+    if(!pose)return;
+    const dynasty=person.group?.dress?.[1];
+    let image,frames=1,frame=0;
+    if(pose.walking){
+      image=walkImage(dynasty,pose.direction);
+      frames=4;frame=pose.frame||0;
+    }else{
+      image=(dynasty && asset("court-handoff-official-"+dynasty)) || walkSheet.front;
+      if(image===walkSheet.front){frames=4;frame=0;}
+    }
+    if(!image?.naturalWidth)return;
+    let sway=0;
+    if(walk.kind==="rest" && walk.phase==="hold" && walk.action)sway=restActionSway[walk.action]?.(time) || 0;
+    if(walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow")
+      sway=Math.sin(Math.PI*clamp((time-sceneState.phaseAt)/1300,0,1))*.16;
+    const drawn=roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,tint:seatTintOf(person)});
+    if(!drawn)return;
+    if(seats.includes(person))
+      drawRoleName(displayName(person),drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:pose.z,standing:personHeight(profiles.officer,pose.z)});
+    // 休息动作没有专用帧素材（归素材线），先以浮签标明动作＋体态摆动区分，素材到货后换帧。
+    if(walk.kind==="rest" && walk.phase==="hold" && walk.action){
+      const chip=walk.action;
+      atDepth(pose.z+.05,()=>{
+        surface.save();
+        surface.font="600 11px "+NAME_FONT;
+        const w=surface.measureText(chip).width+12;
+        const x=drawn.point.x-w/2,y=drawn.point.y-drawn.height-26;
+        surface.fillStyle="#1d0b05d9";
+        surface.beginPath();surface.roundRect(x,y,w,17,4);surface.fill();
+        surface.lineWidth=1;surface.strokeStyle="#d9a85a";surface.stroke();
+        surface.fillStyle="#f2c873";surface.textAlign="center";surface.textBaseline="middle";
+        surface.fillText(chip,drawn.point.x,y+9);
+        surface.restore();
+      });
+    }
+  }
+
+  // —— 柱 2 场面调度 —— 本地树里此前只有 1578 在东京仓的骨架，真身（本机）没有；
+  // 本批按 1506 柱 2 口径在 studio.js 补上：只认 none/rest/court/show，同一时刻只一个、
+  // 后到的排队；场面期间 sendDuty 冻结排队（见 sendDuty）、交货暂停新开一趟（在半路的
+  // 先演完才开场，见 requestScene 的 pending），散场后逐个补放。纯画面，不写账。
+  let sceneSig="";
+  const courtAudio={};
+  function sceneMembers(){
+    const activeGroups=visibleGroups();
+    const present=seats.filter(seat=>visibleSeat(seat,activeGroups) && !seatWalks.has(seat));
+    return [...present,...wbStations.filter(station=>!seatWalks.has(station))];
+  }
+  function requestScene(name){
+    if(name!=="rest" && name!=="court")return;
+    // 救急口：歇进行中再点「歇」＝立即散场归位，不等静歇满 60 秒。
+    if(name==="rest" && sceneState.current==="rest"){
+      if(sceneState.phase!=="return"){
+        setScenePhase("return",performance.now());
+        for(const person of sceneState.members)releaseSeatWalk(person);
+      }
+      return;
+    }
+    if(sceneState.current===name || sceneState.pending===name || sceneState.queue.includes(name))return;
+    if(sceneState.current!=="none"){sceneState.queue.push(name);return;}
+    if(delivery){sceneState.pending=name;return;}
+    beginScene(name,performance.now());
+  }
+  function beginScene(name,time){
+    sceneState.current=name;
+    sceneState.phase="gather";
+    sceneState.phaseAt=time;
+    sceneState.members=sceneMembers();
+    const people=sceneState.members.map(person=>({name:person.name,x:person.x,z:person.z,
+      groupKey:person.group?.title,groupX:person.group?.x}));
+    if(name==="rest"){
+      restSessions++;
+      const spots=assignRestSpots(people,{desks:deskZones});
+      sceneState.members.forEach((person,i)=>{
+        const spot=spots[i]?.spot;
+        if(spot)startSeatWalk(person,spot,{holdMs:Infinity,speed:1.45,kind:"rest",
+          action:REST_ACTIONS[(i+restSessions)%REST_ACTIONS.length]});
+      });
+    }else{
+      const byPerson=new Map(assignCourtRanks(people,{desks:deskZones}).map(r=>[r.person.name,r.spot]));
+      for(const person of sceneState.members){
+        const spot=byPerson.get(person.name);
+        if(spot)startSeatWalk(person,spot,{holdMs:Infinity,speed:1.7,kind:"court"});
+      }
+    }
+  }
+  function endScene(){
+    sceneState.current="none";
+    sceneState.phase="";
+    sceneState.members=[];
+    for(const actor of actors)resumeDuty(actor);
+    const next=sceneState.queue.shift();
+    if(next)requestScene(next);
+  }
+  function membersSettled(kind){
+    return sceneState.members.every(person=>{
+      const walk=seatWalks.get(person);
+      return !walk || walk.kind!==kind || walk.phase==="hold";
+    });
+  }
+  function setScenePhase(phase,time){sceneState.phase=phase;sceneState.phaseAt=time;}
+  function playCourtAudio(key,file){
+    sceneState.audioDone=false;
+    // 集成调用点（第四批人声播放器）：合入集成分支后 window.chituCourtVoice 在位
+    // （chant/emperor 分开调、各自返回 Promise），上朝两拍优先走它——herald 拍
+    // 调 chant()、emperor 拍调 emperor()，播完或缺文件静默失败都置 audioDone
+    // 推进时序。播放器不在位（本分支单跑）时退回下面本地 Audio 兜底。
+    const voice=window.chituCourtVoice;
+    const clip=voice && (key==="herald"?voice.chant:voice.emperor);
+    if(clip){
+      Promise.resolve(clip()).then(()=>{sceneState.audioDone=true;},()=>{sceneState.audioDone=true;});
+      return;
+    }
+    try{
+      courtAudio[key] ||= new Audio(file);
+      const audio=courtAudio[key];
+      audio.onended=()=>{sceneState.audioDone=true;};
+      audio.onerror=()=>{sceneState.audioDone=true;};
+      audio.currentTime=0;
+      const played=audio.play();
+      if(played?.catch)played.catch(()=>{sceneState.audioDone=true;});
+    }catch{sceneState.audioDone=true;}
+  }
+  function tickScene(time){
+    if(!time)return;
+    if(sceneState.pending && sceneState.current==="none" && !delivery){
+      const name=sceneState.pending;
+      sceneState.pending=null;
+      beginScene(name,time);
+    }
+    if(sceneState.current==="rest"){
+      if(sceneState.phase==="gather" && (membersSettled("rest") || time-sceneState.phaseAt>20000))setScenePhase("resting",time);
+      else if(sceneState.phase==="resting" && time-sceneState.phaseAt>=60000){
+        setScenePhase("return",time);
+        for(const person of sceneState.members)releaseSeatWalk(person);
+      }
+      else if(sceneState.phase==="return"){
+        // 每帧重试释放：进 return 那一瞬还在路上的人，到站进 hold 后也要被放行；
+        // 一次性释放会把迟到者永久留在休息位（holdMs:Infinity），场面永不散。
+        for(const person of sceneState.members)releaseSeatWalk(person);
+        if(!sceneState.members.some(person=>seatWalks.has(person)))endScene();
+      }
+    }else if(sceneState.current==="court"){
+      if(sceneState.phase==="gather" && (membersSettled("court") || time-sceneState.phaseAt>20000))setScenePhase("bow",time);
+      else if(sceneState.phase==="bow" && time-sceneState.phaseAt>=1300){
+        setScenePhase("herald",time);
+        // 上朝人声不受声效开关管（定版七项第 6 项）：点了上朝就是要听。
+        playCourtAudio("herald","./assets/court-voice-chant.mp3");
+      }
+      else if(sceneState.phase==="herald" && (sceneState.audioDone || time-sceneState.phaseAt>6000)){
+        setScenePhase("emperor",time);
+        playCourtAudio("emperor","./assets/court-voice-emperor.mp3");
+      }
+      else if(sceneState.phase==="emperor" && (sceneState.audioDone || time-sceneState.phaseAt>5000)){
+        setScenePhase("dismiss",time);
+        for(const person of sceneState.members)releaseSeatWalk(person);
+      }
+      else if(sceneState.phase==="dismiss"){
+        // 同 return：每帧重试释放，迟到者到站后补放，不许漏人。
+        for(const person of sceneState.members)releaseSeatWalk(person);
+        if(!sceneState.members.some(person=>seatWalks.has(person)))endScene();
+      }
+    }
+    const sig=JSON.stringify({current:sceneState.current,phase:sceneState.phase,pending:sceneState.pending,queue:sceneState.queue});
+    if(sig!==sceneSig){
+      sceneSig=sig;
+      wall.dataset.sceneState=sig;
+      wall.querySelectorAll("[data-scene]").forEach(button=>{
+        const active=sceneState.current===button.dataset.scene || sceneState.pending===button.dataset.scene || sceneState.queue.includes(button.dataset.scene);
+        button.setAttribute("aria-pressed",String(active));
+      });
+    }
+  }
+  // 场面墙钟兜底：场面时钟原本只靠动画帧推进（drawTraffic 里 moving 为假时传 0），
+  // 页面切走/不可见/系统开「减少动态效果」时帧停表停，60 秒静歇会被无限期冻住。
+  // 低频定时器以 performance.now() 独立推进步行与场面两台状态机——两者都按绝对
+  // 时间算状态，与动画帧重复调用互不冲突；页面晾着，场面也照真实时间走完散场。
+  // 切回页面时再补踢一脚，进门即对齐，不等下一帧。
+  setInterval(()=>{
+    if(sceneState.current==="none" && !sceneState.pending)return;
+    const now=performance.now();
+    tickSeatWalks(now);
+    tickScene(now);
+  },500);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden || (sceneState.current==="none" && !sceneState.pending))return;
+    const now=performance.now();
+    tickSeatWalks(now);
+    tickScene(now);
+  });
+
+  let deliveriesReady=false,delivery=null,handoffPose=null,workSource;
+
+  const buttons=new Map([...seats,...actors].map(seat=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.setAttribute("aria-label",displayName(seat));
+    button.setAttribute("aria-expanded","false");
+    button.hidden=Boolean(seat.group);
+    button.addEventListener("click",()=>toggle(seat));
+    button.addEventListener("focus",()=>{
+      if(![...hitboxes,patrolHit].filter(Boolean).some(item=>item.seat===seat && item.x>0 && item.x<size.width && item.y>0 && item.y<size.height)){
+        camera.target=seat;
+        camera.zoom=Math.max(1.2,camera.zoom);
+        requestDraw(true);
+      }
+    });
+    positions.append(button);
+    return [seat,button];
+  }));
+
+  // 幕僚长（第一批第 5 条）：御座旁固定位（御台上、左侍从之外），不接派活、
+  // 不接数据；点他只弹浮签「幕僚长 · 主对话」。立位合法性靠 court-zones 的
+  // chief 近侍分类，坐标与区域表测试同一处（-7.3,-5.17）。
+  const chief={name:"幕僚长",label:"幕僚长",tipOnly:true,tipTitle:"幕僚长 · 主对话",
+    x:-7.3,z:-5.17,tone:"idle",job:""};
+  {
+    const button=document.createElement("button");
+    button.type="button";
+    button.setAttribute("aria-label","幕僚长");
+    button.setAttribute("aria-expanded","false");
+    button.hidden=true;
+    button.addEventListener("click",()=>toggle(chief));
+    positions.append(button);
+    buttons.set(chief,button);
+  }
+
+  function select(seat,announce=false) {
+    selected=seat;
+    tip.hidden=!seat;
+    for(const [item,button] of buttons) button.setAttribute("aria-expanded",String(item===seat));
+    if(seat?.tipOnly) {
+      // 只挂一块浮签、不显示任务的人物（幕僚长）：签面就一行称呼（定版七项第 3 项）。
+      seatName.textContent=seat.tipTitle;
+      seatTeam.hidden=true; seatDress.hidden=true; seatQueue.hidden=true;
+      seatState.hidden=true; seatJob.hidden=true; seatRef.replaceChildren();
+      if(announce) live.textContent=seat.tipTitle;
+      requestDraw(true);
+      return;
+    }
+    if(seat) {
+      seatState.hidden=false; seatJob.hidden=false;
+      seatName.textContent=displayName(seat);
+      seatTeam.textContent=seat.group ? [seat.group.office || seat.group.title,seat.group.engine,"席位 "+seat.name].filter(Boolean).join(" · ") : "";
+      seatTeam.hidden=!seat.group;
+      const dress=seat.group?.dress;
+      seatDress.hidden=!dress;
+      if(dress)seatDress.textContent=dress.slice(1).join(" · ");
+      seatState.dataset.tone=seat.tone;
+      seatState.textContent=seat.status || seatLabels[seat.tone];
+      seatJob.textContent=seat.job || (seat.tone==="idle"?"当前空闲":"暂无当前任务记录");
+      // 展示用 gen_live 的人话版（plain），内部原文挂在悬停 title 里，鼠标停上去能看全。
+      seatJob.title=seat.jobRaw && seat.jobRaw!==seat.job ? seat.jobRaw : "";
+      // 排队待办放次要行，逐条都是 gen_live 逐条洗过的人话（queue），不许拿原始标题拼串当主描述。
+      if(seatQueue){
+        const queue=seat.queuePlains || [];
+        seatQueue.hidden=!queue.length;
+        if(queue.length)seatQueue.textContent="还排着："+queue.join("、");
+      }
+      if(seat===patrol) seatJob.textContent+=" · 巡查路线随在办台账更新";
+      if(seat.group && seat.progressText)seatState.textContent+=" · "+seat.progressText;
+      if(seat.group && Number.isFinite(seat.started) && seat.tone==="run")seatState.textContent+=" · 已干 "+(window.chituLive?.span(Date.now()-seat.started) || "");
+      seatRef.replaceChildren();
+      if(seat.group && window.chituLiveModel?.ledgerAudits?.running?.url && seat.tone==="run"){
+        const a=document.createElement("a");const u=window.chituLiveModel.ledgerAudits.running.url;
+        a.href=u.startsWith("/")?"."+u:u;a.target="_blank";a.rel="noopener";a.textContent="原始记录";seatRef.append(a);
+      }
+      if(announce) live.textContent=seatName.textContent+"，"+seatState.textContent+"，"+seatJob.textContent;
+    }
+    requestDraw(true);
+  }
+  function toggle(seat) {
+    select(selected===seat?null:seat,true);
+  }
+
+  window.addEventListener(window.chituContract.events.office,({detail})=>{
+    const rows=[...detail.slots,...(detail.unpaired || [])];
+    const usable=detail.source.state==="ok";
+    const priorJobs=new Map();
+    pilgrimBusy=Boolean(usable && (detail.running || []).some(line=>isPilgrimTask(line.name) || isPilgrimTask(line.slot)));
+    const assignments=detail.assignments || detail.running || [];
+    const newTasks=assignments.filter(item=>item.id && item.slot && !seenJobs.has(item.id));
+    for(const item of assignments)if(item.id && item.slot)seenJobs.add(item.id);
+    const dispatch=newTasks.find(item=>typeof item.slot==="string");
+    if(cuesReady && dispatch){
+      const seat=seats.find(seat=>seat.name===seatFor(dispatch.slot));
+      if(seat)taskFocus={x:seat.x,z:seat.z+1.22};
+      sendDuty(actors[0],taskFocus,"officer",true);
+    }
+    if(usable && (detail.assignments || detail.running))cuesReady=true;
+    for(const seat of seats) if(seat.tone==="run" && seat.job) {
+      priorJobs.set(seat.job,priorJobs.has(seat.job)?null:seat);
+    }
+    for(const seat of seats) {
+      const candidates=rows.filter(record=>seatFor(record.seat || record.id)===seat.name);
+      const value=usable && candidates.length===1?candidates[0]:null;
+      seat.tone=value?.tone || "unknown";
+      seat.job=value?.order || "";
+      const slotId=value?.id?.toLowerCase();
+      const matches=value && detail.running?.filter(item=>typeof item.slot==="string" &&
+        (item.slot.toLowerCase()===slotId || seatFor(item.slot)===seat.name));
+      const progress=matches?.length===1 ? matches[0].echo?.progress : null;
+      const started=matches?.length===1 ? matches[0].echo?.started : "";
+      const mark=typeof started==="string" && started.match(/\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?/);
+      const date=mark ? mark[0].replace(" ","T") : "";
+      const parsed=date && Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/.test(date)?date:date+"+08:00");
+      seat.started=Number.isFinite(parsed)?parsed:Infinity;
+      seat.progress=Array.isArray(progress) && progress.length===2 &&
+        progress.every(Number.isFinite) && progress[1]>0 && progress[0]>=0 && progress[0]<=progress[1] ?
+        progress[0]/progress[1] : -1;
+      seat.progressText=seat.progress>=0?"第 "+progress[0]+"/"+progress[1]+" 步":"";
+      seat.status=value?.status || (usable?seatLabels.unknown:detail.source.state==="stale"?"数据过期":"数据读不到");
+    }
+    if(usable){
+      for(const [job,seat] of priorJobs)rememberAssignment(job,seat);
+      for(const row of detail.running || []){
+        const id=seatFor(row.slot);
+        if(id && row.name)rememberAssignment(row.name,seats.find(seat=>seat.name===id));
+      }
+      for(const seat of seats)if(seat.tone==="run" && seat.job)rememberAssignment(seat.job,seat);
+    }
+    if(usable && detail.receipts) {
+      for(const row of detail.receipts) {
+        const key=row.task+"|"+row.receipt;
+        const observed=priorJobs.has(row.task)?priorJobs.get(row.task):knownAssignments.get(row.task);
+        if(deliveriesReady && !delivered.has(key)){
+          lastFinished=performance.now();
+          if(observed)deliveries.push({seat:observed,task:row.task});
+          if(isSalvageTask(row.task))sendDuty(actors[2],{x:3.75,z:-3.57},"salvage",true);
+          if(isPilgrimTask(row.task))sendDuty({name:journey.title,...pilgrims[0]},{x:4.5,z:-3.54},"pilgrim",true);
+        }
+        delivered.add(key);
+        if(observed && seatStillAssigned(observed,row.task)===false)knownAssignments.delete(row.task);
+      }
+      deliveriesReady=true;
+    }
+    applyLiveSeats();
+    updatePatrol();
+    workSource=detail.source;
+    renderWorkList(workSource);
+    if(selected?.group && !visibleSeat(selected,visibleGroups())) select(null);
+    else if(selected) select(selected);
+    else requestDraw(true);
+  });
+
+  // —— 朝堂席位真状态：改吃实时值班表 live.json（与值班表页同一份真数，每分钟更新），
+  // 不再只听派单台账那份槽位账（那份全报空闲）。live.json 席位名 → 朝堂工位名；
+  // work-new 在现行朝堂里没有常设工位，不接（见回执映射表）；WO 接云端 Work Buddy
+  // 的调度助理席、小叶 Codex#1..#6 直对同名工位（2026-12-05 接真数据，老板亲裁）。
+  const liveSeatMap=Object.freeze({work:"主会话","work3-new":"work3-new",work4:"work4","work4-new":"work4-new",work5:"work5","专席":"专席",CO:"CO#1",WO:"调度助理","小叶 Codex#1":"小叶 Codex#1","小叶 Codex#2":"小叶 Codex#2","小叶 Codex#3":"小叶 Codex#3","小叶 Codex#4":"小叶 Codex#4","小叶 Codex#5":"小叶 Codex#5","小叶 Codex#6":"小叶 Codex#6",ZZ:"亲妈 1"});
+  let liveSeats=null, liveWorkingCount=null, wbSeats=null;
+  function applyLiveSeats(){
+    if(!liveSeats)return;
+    for(const [name,state] of liveSeats){
+      const seat=seats.find(item=>item.name===name);
+      if(!seat)continue;
+      seat.tone=state.tone;
+      seat.job=state.job;
+      seat.jobRaw=state.jobRaw;
+      seat.queuePlains=state.queue || [];
+      seat.status=state.status;
+      seat.started=Infinity;
+      seat.progress=-1;
+      seat.progressText="";
+    }
+  }
+  async function refreshLiveSeats(){
+    try{
+      const response=await fetch("./live.json",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+      if(!response.ok)throw new Error("live.json");
+      const data=await response.json();
+      // 生成时间超过 10 分钟视为过期：不拿旧数顶替，保持台账口径。
+      if(!Number.isFinite(data.generatedEpoch) || Date.now()/1000-data.generatedEpoch>600)throw new Error("live.json stale");
+      const next=new Map();
+      const wbNext=new Map();
+      const localNext=[], localSeen=new Map();
+      let working=0;
+      for(const row of data.seats || []){
+        // 本机 · 纪委助理线席位：单存一张表，画工位时照它定姿态与名牌（张小龙团队同款）。
+        if(row.group===LOCAL_GROUP_NAME){
+          const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
+          const base=String(row.name || "本机线");
+          const seen=localSeen.get(base) || 0; localSeen.set(base,seen+1);
+          localNext.push({key:base+"#"+seen,name:base,tone,
+            task:tone==="run"?(row.plain || row.task || ""):"",
+            status:row.status || "",lastActive:Number(row.lastActiveEpoch) || 0});
+          continue;
+        }
+        // 张小龙团队席位（wb1..wb8）：单存一张表，画人物时照它定姿态与名牌。
+        if(/^wb[1-8]$/.test(String(row.name || ""))){
+          const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
+          wbNext.set(row.name,{tone,task:tone==="run"?(row.task || ""):"",
+            plain:tone==="run"?(row.plain || row.task || ""):""});
+          continue;
+        }
+        const name=liveSeatMap[String(row.name || "").split("（")[0]];
+        if(!name)continue;
+        // 东京探针出错时东京席位全是「未知」，那不是真状态，跳过不覆盖。
+        if(data.probeError && row.group==="东京 · 亲爹线")continue;
+        const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
+        if(tone==="run")working++;
+        next.set(name,{tone,job:tone==="run"?(row.plain || row.task || ""):"",
+          jobRaw:tone==="run"?(row.task || ""):"",status:row.status || "",
+          queue:tone==="run" && Array.isArray(row.queue)?row.queue.filter(Boolean):[]});
+      }
+      wbSeats=wbNext;
+      layoutLocalStations(localNext);
+      liveSeats=next;
+      liveWorkingCount=working;
+      applyLiveSeats();
+      processEvents(data.events);
+      updatePatrol();
+      renderWorkList(workSource);
+      if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+working;
+      if(selected)select(selected);else requestDraw(true);
+    }catch(error){/* live.json 读不到或过期：保持台账口径 */}
+    setTimeout(refreshLiveSeats,30000);
+  }
+  if(!screenMode)refreshLiveSeats();
+
+  // —— 第二批 · 真状态联动（1506 第 4/10/11/6/9 条）：吃 live.json 的 events 段 ——
+  // 纯判断在 events-linkage.mjs（游标去重、回执 done 识别、信堆档位、急件限流、封驳日计数），
+  // 动线采样在 court-duty-motion.mjs；这里只做「事件→队列→逐帧推进→画出来」。
+  // 开页不补放：intake 首次喂入只立基线。第 9 条皇帝走位优先吃数据侧触发（补件 4：
+  // issue 事件带 fromBoss 标记），本页直派的本地触发保留作兜底（见文件尾 chitu:dispatch-sent）。
+  const linkage=window.courtEventsLinkage || null;
+  const eventIntake=linkage?.createEventIntake() || null;
+  const urgentLimiter=linkage?.createUrgentLimiter() || null;
+  const rejectDayCounter=linkage?.createDayCounter() || null;
+  // 补件 3：当日封驳改读数据段 rejectToday（全天口径）；数据段缺失才用会话内累计兜底。
+  let rejectTodaySeg=null;
+  function rejectTodayCount(){
+    if(rejectTodaySeg) return linkage.beijingDay(Date.now())===rejectTodaySeg.day ? (rejectTodaySeg.count || 0) : 0;
+    return rejectDayCounter?.count(Date.now()) ?? 0;
+  }
+  const urgentTargets=new Map();
+  const MINISTER_FRONT={x:officerPosts.minister.x,z:-3.47};   // 宰相站位正下方台阶脚
+  const HAIRUI_POST={x:3.65,z:-3.38}, HAIRUI_FRONT={x:3.65,z:-2.55};  // 海瑞坐案后，送卷人立案前南侧
+  let seatPiles=new Map(), actorPiles=new Map(), centralPile=null;
+  const completions=[]; let completion=null, completionSample=null, completionQingDone=false;
+  const rejectRuns=[]; let rejectRun=null, rejectSample=null, rejectBatchedAt=-Infinity;
+  const runnerWait=[]; let runnerRun=null, runnerSample=null;
+  const royalQueue=[]; let royalRun=null, royalSample=null;
+  const sweepQueue=[]; let sweepRun=null, sweepSample=null;
+
+  function eventTarget(seatName){
+    const mapped=linkage?.mapEventSeat(seatName,liveSeatMap);
+    if(!mapped)return null;
+    if(mapped.type==="actor"){const actor=actors.find(item=>item.name===mapped.name);return actor?{actor}:null;}
+    const seat=seats.find(item=>item.name===mapped.name);
+    return seat?{seat}:null;
+  }
+  function applyPile(pile){
+    const nextSeats=new Map(), nextActors=new Map();
+    let nextCentral=null;
+    for(const [slot,info] of Object.entries(pile || {})){
+      if(!info || !Number.isFinite(info.count))continue;
+      if(slot==="公案"){nextCentral=info;continue;}   // 收件人解析不出的信：中央公案桶（补件 1）
+      const mapped=linkage.mapEventSeat(slot,liveSeatMap);
+      if(!mapped)continue;
+      if(mapped.type==="actor")nextActors.set(mapped.name,info);
+      else nextSeats.set(mapped.name,info);
+    }
+    seatPiles=nextSeats; actorPiles=nextActors; centralPile=nextCentral;
+  }
+  function queueCompletion(event){
+    if(linkage.isReceiptDone(event))return;   // 回执行翻完成不算，只认原件翻完成
+    const target=eventTarget(event.seat);
+    if(!target || target.actor?.name==="宰相")return;   // 宰相自己的完成不演（走到自己面前没意义）
+    completions.push(target);
+  }
+  function queueReject(event){
+    const target=eventTarget(event.seat);
+    if(target)rejectRuns.push(target);
+  }
+  // 第 9 条数据侧触发（补件 4）：老板直派的新发号事件（fromBoss）→ 皇帝走位到收件人桌前；
+  // 本页直派的本地广播触发（文件尾 chitu:dispatch-sent）保留作兜底。
+  function queueRoyal(event){
+    const target=dispatchTarget({seat:event.seat});
+    if(target)royalQueue.push(target);
+  }
+  function queueSweep(event){
+    const target=eventTarget(event.seat);
+    if(!target)return;   // 对不上工位不演（1506 通用口径：没有账就不演）
+    const seatLike=target.seat || {x:target.actor.x,z:target.actor.z,name:target.actor.name};
+    sweepQueue.push({seat:seatLike,count:linkage.sweepCount(event)});
+  }
+  function queueUrgent(item){
+    const target=eventTarget(item.seat);
+    if(!target)return;   // 收件槽不明确不跑
+    urgentTargets.set(item.no,target);
+    if(urgentLimiter.offer(item.no)==="run")runnerWait.push(item.no);
+  }
+  function processEvents(events){
+    if(!eventIntake || !events)return;
+    const {fresh,urgentFresh,pile,cursor,rejectToday}=eventIntake.push(events);
+    if(rejectToday)rejectTodaySeg=rejectToday;
+    if(pile)applyPile(pile);
+    for(const event of fresh){
+      if(event.kind==="done")queueCompletion(event);
+      else if(event.kind==="reject"){rejectDayCounter.hit(event.at);queueReject(event);}
+      else if(event.kind==="issue" && event.fromBoss)queueRoyal(event);
+      else if(event.kind==="sweep")queueSweep(event);
+    }
+    for(const item of urgentFresh)queueUrgent(item);
+    // 事件声效（court-sfx.js）：这一轮新事件交给声效模块分类播放——完工
+    // （原件翻完成）/清道夫/新发号/封驳各至多一声；总开关、首次交互、
+    // 防抖都在模块里把关。模块不在位或播放失败一律静默，不许影响联动。
+    try{window.chituSfx?.notify?.(fresh,linkage?.isReceiptDone);}catch{/* 静默 */}
+    wall.dataset.eventsCursor=String(cursor ?? "");
+  }
+
+  // 信堆（第 10 条）：worldX/worldZ 是堆底的世界坐标；层数与纸色由 linkage 按件数/年龄定档。
+  function drawPileStack(surface,worldX,worldZ,info){
+    if(!linkage || !info)return;
+    const tier=linkage.pileTier(info.count);
+    if(!tier)return;
+    const age=linkage.pileAgeClass(info.oldestAt,Date.now());
+    const point=projection(worldX,worldZ);
+    const unit=point.scale*.17, layerH=Math.max(2,point.scale*.05);
+    atDepth(worldZ,()=>{
+      surface.save();
+      surface.translate(point.x,point.y);
+      for(let i=0;i<tier;i++){
+        const w=unit*(1-i*.06), off=(i%2?-1:1)*unit*.05;
+        surface.fillStyle=age==="fresh"?"#e9dfc8":"#dbb84f";
+        surface.strokeStyle="#8a6d3b";surface.lineWidth=Math.max(.5,unit*.06);
+        surface.fillRect(off-w/2,-layerH*(i+1),w,layerH*.86);
+        surface.strokeRect(off-w/2,-layerH*(i+1),w,layerH*.86);
+      }
+      if(age==="red"){surface.fillStyle="#b5281c";surface.fillRect(-unit*.55,-layerH*(tier+.5),unit*1.1,layerH*.5);}
+      surface.restore();
+    });
+  }
+
+  // 海瑞（第 6 条）：案与史官案隔中线对称（占地已进 court-zones 的 FIXTURES）。
+  // 人物素材先用现成明制交接官图（立/捧卷两态）顶着——海瑞专属坐案看卷/朱笔批卷
+  // 素材欠 PC Codex 素材线，已在回执里报纪委。案桌与卷面朱批走画布绘制（同龙案奏折画法）。
+  // 幕僚长（第 5 条）：常驻绘制。呼吸两帧慢换（idle/inhale，2.6 秒一轮），
+  // 每约 17 秒翻一次册（turn-page 帧停 2.2 秒）。collect=false 时只算几何（给 hitbox 用）。
+  function drawChief(surface,time=0,collect=true){
+    const t=(time||0)/1000;
+    const paging=t%17<2.2;
+    const image=asset(paging?"court-chief-turn-page":(Math.floor(t/1.3)%2?"court-chief-inhale":"court-chief-idle"));
+    const stature=1.73;   // 定版细则：略高于常人（宰相 1.72），不压皇帝（1.75）
+    const point=window.courtProjectGround(projection,chief.x,chief.z);
+    const h=point.scale*stature*room.standingProjection*depthScale(chief.z);
+    const w=h*(image?.naturalWidth?image.naturalWidth/image.naturalHeight:.53);
+    if(collect && image?.naturalWidth){
+      const drawn=roleSprite(surface,image,chief,{stature});
+      if(drawn)drawRoleName("幕僚长",drawn.point,drawn.height,surface,{meters:stature,depthZ:chief.z,standing:personHeight(stature,chief.z)});
+      if(time)zoneAudit.check("幕僚长","chief",chief.x,chief.z,{desks:deskZones});
+    }
+    return {seat:chief,x:point.x,y:point.y-h*.48,width:Math.max(w*.55,h*.29),height:h*.55,mode:"待命"};
+  }
+
+  // 清道夫（第 8 条）：没活时在杂役位待命（常驻可见）；有 sweep 记录才出场干活。
+  // 头顶「清出 N 项」从掏那一段起挂到回位（1506 第 8 条）；数字认不出就不挂（不编数）。
+  function drawSweeper(surface,time){
+    let pose=null,sprite="idle";
+    if(sweepRun && sweepSample){pose=sweepSample.pose;sprite=sweepSample.pose.sprite || "walk";}
+    const image=asset("court-sweeper-"+sprite);
+    if(!image?.naturalWidth)return;
+    const at=pose || SWEEPER_HOME;
+    const drawn=roleSprite(surface,image,at,{stature:1.06});   // 校准高 230 对常人 368 之比（佝偻约六成）
+    if(pose)zoneAudit.check("清道夫","sweeper",pose.x,pose.z,{desks:deskZones});
+    if(!drawn)return;
+    if(!sweepRun)drawRoleName("清道夫",drawn.point,drawn.height,surface,{meters:1.06,depthZ:at.z,standing:personHeight(1.06,at.z)});
+    else if(sweepSample && sweepSample.phase!=="out" && Number.isFinite(sweepRun.count)){
+      const font=nameFont("team",personHeight(profiles.officer,at.z));
+      drawTeamPlaque(surface,["清出 "+sweepRun.count+" 项"],drawn.point.x,drawn.point.y-drawn.height-8,font);
+    }
+  }
+
+  function drawHairui(surface,time){
+    const batched=Boolean(time && time-rejectBatchedAt<2600);
+    const deskPoint=projection(HAIRUI_POST.x,-3.02);
+    const dw=deskPoint.scale*1.34*depthScale(-3.02), dh=dw*.30;
+    atDepth(-3.0,()=>{
+      surface.save();
+      surface.translate(deskPoint.x,deskPoint.y);
+      surface.fillStyle="#160b0660";surface.beginPath();surface.ellipse(0,1,dw*.5,dh*.16,0,0,Math.PI*2);surface.fill();
+      const wood=surface.createLinearGradient(0,-dh,0,0);
+      wood.addColorStop(0,"#4a200f");wood.addColorStop(1,"#241005");
+      surface.fillStyle=wood;surface.fillRect(-dw/2,-dh,dw,dh);
+      surface.strokeStyle="#d9a85a";surface.lineWidth=Math.max(.6,dw*.008);surface.strokeRect(-dw/2,-dh,dw,dh);
+      // 案上卷宗；封驳批红时落一道朱痕。
+      surface.fillStyle="#ead9ae";surface.fillRect(-dw*.16,-dh*1.10,dw*.32,dh*.20);
+      surface.strokeStyle="#8a6d3b";surface.strokeRect(-dw*.16,-dh*1.10,dw*.32,dh*.20);
+      if(batched){surface.fillStyle="#c0271b";surface.fillRect(-dw*.11,-dh*1.045,dw*.20,dh*.07);}
+      surface.restore();
+    });
+    const image=asset(batched?"court-handoff-official-明":"court-handoff-official-明-empty");
+    if(image?.naturalWidth){
+      const drawn=roleSprite(surface,image,HAIRUI_POST,{stature:profiles.officer*(profiles.seatedRatio/.72),frames:1});
+      if(drawn)drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:HAIRUI_POST.z,standing:personHeight(profiles.officer,HAIRUI_POST.z)});
+    }
+    const count=rejectTodayCount();
+    const signPoint=projection(4.66,-2.60);
+    const font=nameFont("team",personHeight(profiles.officer,-2.60));
+    atDepth(-2.58,()=>drawTeamPlaque(surface,["今日封驳 "+count+" 件"],signPoint.x,signPoint.y,font));
+  }
+
+  function advanceLinkage(stamp,moving){
+    if(!moving)return;
+    // 第 4 条：完成交接（队列依次演，不重叠不漏）
+    if(!completion && completions.length){
+      const next=completions.shift();
+      completion={...next,started:stamp,armed:false};
+      completionSample=null; completionQingDone=false;
+      if(next.actor)sendDuty(next.actor,MINISTER_FRONT,"officer",true);   // 纪委本人完成：他自己走过去交
+      else completion.plan=seatErrandPlan(next.seat,MINISTER_FRONT);
+      wall.dataset.linkDone=next.seat?.name || next.actor?.name || "";
+    }
+    if(completion?.plan){
+      completionSample=sampleSeatErrand(completion.plan,(stamp-completion.started)/1000);
+      if(completionSample?.phase==="dwell" && !completionQingDone){completionQingDone=true;if(soundOn())qing();}
+      if(!completionSample){completion=null;delete wall.dataset.linkDone;}
+    }else if(completion?.actor){
+      if(roleMoves.has(completion.actor.name))completion.armed=true;
+      else if(completion.armed){if(soundOn())qing();completion=null;delete wall.dataset.linkDone;}
+    }
+    // 第 6 条：封驳送卷
+    if(!rejectRun && rejectRuns.length){
+      const next=rejectRuns.shift();
+      rejectRun={...next,started:stamp,armed:false};
+      rejectSample=null;
+      if(next.actor){
+        sendDuty(next.actor,HAIRUI_FRONT,"officer",true);
+        rejectRun.ceremonyAt=stamp+roleRoute(next.actor,HAIRUI_FRONT,"officer").out.length/1.03*1000;
+      }else rejectRun.plan=seatErrandPlan(next.seat,HAIRUI_FRONT,{via:"aisle"});
+      wall.dataset.linkReject=next.seat?.name || next.actor?.name || "";
+    }
+    if(rejectRun?.plan){
+      rejectSample=sampleSeatErrand(rejectRun.plan,(stamp-rejectRun.started)/1000);
+      if(rejectSample?.phase==="dwell" && rejectBatchedAt<rejectRun.started)rejectBatchedAt=stamp;
+      if(!rejectSample){rejectRun=null;delete wall.dataset.linkReject;}
+    }else if(rejectRun?.actor){
+      if(roleMoves.has(rejectRun.actor.name))rejectRun.armed=true;
+      if(rejectRun.armed && stamp>=rejectRun.ceremonyAt && rejectBatchedAt<rejectRun.started)rejectBatchedAt=stamp;
+      if(rejectRun.armed && !roleMoves.has(rejectRun.actor.name)){rejectRun=null;delete wall.dataset.linkReject;}
+    }
+    // 第 11 条：急件跑腿（限流器管一分钟 3 趟，余数在急递匣里等窗口）
+    if(!runnerRun && runnerWait.length){
+      const no=runnerWait.shift(), target=urgentTargets.get(no);
+      if(target){
+        const seatLike=target.seat || {x:target.actor.x,z:target.actor.z};
+        runnerRun={no,plan:runnerPlan(seatLike),started:stamp,seat:target.seat || null};
+        runnerSample=null;
+        if(soundOn())drum();
+        wall.dataset.linkUrgent=String(no);
+      }
+    }
+    if(runnerRun){
+      runnerSample=sampleRunner(runnerRun.plan,(stamp-runnerRun.started)/1000);
+      if(!runnerSample){
+        runnerRun=null;delete wall.dataset.linkUrgent;
+        const next=urgentLimiter?.release();
+        if(next!=null)runnerWait.push(next);
+      }
+    }
+    // 第 9 条：皇帝走位（连派依次走，不瞬移）
+    if(!royalRun && royalQueue.length){
+      const target=royalQueue.shift();
+      royalRun={plan:royalErrandPlan(target.point),started:stamp,target};
+      royalSample=null;
+      wall.dataset.linkRoyal=target.label;
+    }
+    if(royalRun){
+      royalSample=sampleRoyalErrand(royalRun.plan,(stamp-royalRun.started)/1000);
+      if(!royalSample){royalRun=null;royalSample=null;delete wall.dataset.linkRoyal;}
+    }
+    // 第 8 条：清道夫出场（队列依次演，一次清理只演一次——去重在 intake 按记录唯一号）
+    if(!sweepRun && sweepQueue.length){
+      const next=sweepQueue.shift();
+      sweepRun={...next,plan:sweeperPlan(next.seat),started:stamp};
+      sweepSample=null;
+      wall.dataset.linkSweep=next.seat?.name || "";
+    }
+    if(sweepRun){
+      sweepSample=sampleSweeper(sweepRun.plan,(stamp-sweepRun.started)/1000);
+      if(!sweepSample){sweepRun=null;sweepSample=null;delete wall.dataset.linkSweep;}
+    }
+    wall.dataset.linkState=JSON.stringify({
+      done:completions.length+(completion?1:0),reject:rejectRuns.length+(rejectRun?1:0),
+      box:urgentLimiter?.boxCount() ?? 0,rejectToday:rejectTodayCount(),
+      central:centralPile?.count ?? 0,
+      royal:royalRun?.target.label || null,sweep:sweepQueue.length+(sweepRun?1:0)});
+  }
+
+  function drawLinkage(surface,time){
+    drawHairui(surface,time);
+    drawChief(surface,time);
+    drawSweeper(surface,time);
+    // 工位办差的人：第 4 条交接、第 6 条送卷共用画法（走时用交接走帧，停时捧卷/空手官图）
+    for(const [run,sample,id] of [[completion,completionSample,"交接人"],[rejectRun,rejectSample,"送卷人"]]){
+      if(!run?.plan || !sample)continue;
+      const pose=sample.pose, dynasty=run.seat?.group.dress?.[1];
+      let image=null,frames=1,frame=0;
+      if(pose.walking){image=walkImage(dynasty,pose.direction);frames=4;frame=pose.frame || 0;}
+      else if(dynasty)image=asset("court-handoff-official-"+dynasty+(pose.carrying?"":"-empty"));
+      if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
+      roleSprite(surface,image,pose,{stature:profiles.officer*(pose.stance ?? 1),frames,frame,tint:seatTintOf(run.seat)});
+      zoneAudit.check(id,"courier",pose.x,pose.z,{desks:deskZones});
+    }
+    // 跑腿（第 11 条）：有源头工位时按其朝代选条＋座位滤镜、停步用本朝代官图（与交接/交货同口径）；
+    // 无源头工位（常驻人物处）保持共用图裸画。
+    if(runnerRun && runnerSample){
+      const pose=runnerSample.pose, runnerDynasty=runnerRun.seat?.group?.dress?.[1];
+      let image=null,frames=4,frame=pose.frame || 0;
+      if(pose.walking)image=walkImage(runnerDynasty,pose.direction);
+      else if(runnerDynasty && asset("court-handoff-official-"+runnerDynasty)?.naturalWidth){
+        image=asset("court-handoff-official-"+runnerDynasty);frames=1;frame=0;
+      }
+      else image=asset("court-handoff-front");
+      if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
+      roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,tint:seatTintOf(runnerRun.seat)});
+      zoneAudit.check("跑腿","courier",pose.x,pose.z,{desks:deskZones});
+    }
+    // 急递匣（第 11 条）：殿门口计数，只在有余件时出现
+    const box=urgentLimiter?.boxCount() || 0;
+    if(box>0 && RUNNER_DOOR){
+      const signPoint=projection(RUNNER_DOOR.x+1.2,RUNNER_DOOR.z);
+      const font=nameFont("team",personHeight(profiles.officer,RUNNER_DOOR.z));
+      atDepth(RUNNER_DOOR.z,()=>drawTeamPlaque(surface,["急递匣 "+box+" 件"],signPoint.x,signPoint.y,font));
+    }
+    // 常驻人物站位前的信堆（宰相/纪委，第 10 条）
+    for(const [name,info] of actorPiles){
+      const actor=actors.find(item=>item.name===name);
+      if(actor)drawPileStack(surface,actor.x+.62,actor.z+.42,info);
+    }
+    // 公案已挪进左上角柱（纪委 2026-12-04 定，老板口径）：殿上不再画纸堆、不再挂牌，
+    // 角柱是唯一出处，免得两处数对不上。centralPile 的解析保留（干件数等逻辑还吃这个数），
+    // 角柱数据走 panel-features 的 gongan 字段（读 live.json 的 pile 桶）。
+  }
+
+  function rememberAssignment(job,seat){
+    if(seat===undefined)return;
+    const previous=knownAssignments.get(job);
+    if(!knownAssignments.has(job) || previous===seat)knownAssignments.set(job,seat);
+    else knownAssignments.set(job,null);
+    if(knownAssignments.size>384)knownAssignments.delete(knownAssignments.keys().next().value);
+  }
+  const seatStillAssigned=(seat,job)=>seat.tone==="run" && seat.job===job;
+
+  function isWorking(seat){return seat.tone==="run" && ![delivery,...deliveries].some(item=>item?.seat===seat && item.task===seat.job);}
+
+  // 「谁在干活」名单不上画面（1012：亮屏挂名的工位就是名单）；只留在干件数给史官动作用。
+  function renderWorkList(source) {
+    workingCount=source?.state==="ok" ? seats.filter(isWorking).length : null;
+    // 模特队接线：把「正在干活」的工位按开工先后喂给接线层。接线层只读数据、不写 DOM，
+    // 不触发 MutationObserver，也不碰 renderKey / pfSig 防冻守卫。开关关着时自动不上场。
+    window.setModelTeamSeats?.(seats.filter(isWorking).map(seat=>({id:seat.name,tone:seat.tone,started:seat.started})));
+  }
+  renderWorkList();
+
+  window.addEventListener(window.chituContract.events.officeRoles,({detail})=>{
+    for(const actor of actors) {
+      const record=detail.find(row=>row.name===actor.name);
+      actor.tone=record?.tone || "unknown";
+      actor.status=record?.status;
+      actor.job=record?.task;
+    }
+    if(selected) select(selected);else requestDraw(true);
+  });
+
+  function requestDraw(force=false) {
+    if(force===true) positionKey="";
+    if(!scheduled) scheduled=requestAnimationFrame(render);
+  }
+  function polynomial(a,b,t){return a+(b-a)*t;}
+  function clamp(value,min,max){return Math.min(max,Math.max(min,value));}
+
+  function sceneScale(width,height) {
+    const sx=width/overview.width;
+    const sy=height/overview.depth;
+    if(width>=740) return {x:sx,z:Math.min(sy,sx*1.48)};
+    return {x:sx,z:sx*1.31};
+  }
+
+  function makeProjection(width,height) {
+    const base=sceneScale(width,height);
+    const sx=base.x*camera.zoom,sz=base.z*camera.zoom;
+    const target=camera.target || overview;
+    const centerY=camera.target || width>=740 ? height*.50 : height*.57;
+    const limitX=Math.max(0,overview.width/2-width/(2*sx));
+    const limitZ=Math.max(0,overview.depth/2-height/(2*sz));
+    const targetX=clamp(target.x,overview.x-limitX,overview.x+limitX);
+    const targetZ=clamp(target.z,overview.z-limitZ,overview.z+limitZ);
+    return (x,z)=>({x:width/2+(x-targetX)*sx,y:centerY+(z-targetZ)*sz,scale:Math.min(sx,sz)});
+  }
+
+  function face(points,fill,stroke,width=1,surface=ctx) {
+    surface.beginPath();
+    points.forEach((point,i) => i ? surface.lineTo(point.x,point.y) : surface.moveTo(point.x,point.y));
+    surface.closePath();
+    if (fill) { surface.fillStyle=fill; surface.fill(); }
+    if (stroke) { surface.strokeStyle=stroke; surface.lineWidth=width; surface.stroke(); }
+  }
+
+  function line(points, color, width=1, surface=ctx) {
+    surface.beginPath();
+    points.forEach((point,i) => i ? surface.lineTo(point.x,point.y) : surface.moveTo(point.x,point.y));
+    surface.strokeStyle=color;
+    surface.lineWidth=width;
+    surface.stroke();
+  }
+
+  function plate(x,z,width,height,fill,edge) {
+    const left=x-width/2,right=x+width/2,back=z-height/2,front=z+height/2;
+    face([projection(left,back),projection(right,back),projection(right,front),projection(left,front)],fill,edge);
+  }
+
+  let obstacles=[], dogs=[], depthLayers=[], trackedNames=[], guardMeasurement, typing=[];
+  const atDepth=(z,paint)=>depthLayers.push({z,paint});
+  const spriteBox=(x,y,w,h)=>({left:x-w/2,top:y-h,right:x+w/2,bottom:y});
+  const intersects=(a,b)=>a.left<b.right+2 && a.right>b.left-2 && a.top<b.bottom+2 && a.bottom>b.top-2;
+  // 名牌一把尺（1012 第一节、1090 第 3 条）：字高按人物身高定比例——
+  //   队牌＝该队首排人身高 ×0.22（粗）；角色名牌＝本人身高 ×0.20（中粗）；工位名牌＝该座位人物身高 ×0.17（常规）。
+  //   全景下限 9、上限 18 像素；放大视图时跟人一起放大。会走动的人，牌底离头顶固定 0.12 米，跟人走，不避让、不消失；
+  //   两块叠住时不挪地方，景深靠后、级别低的那块淡到 30%。全场一种字体、一种描边。
+  const NAME_FONT="'Noto Serif CJK SC','Source Han Serif SC','Songti SC','STSong','SimSun',serif";
+  const NAME_LEVELS={team:{k:.22,weight:700},role:{k:.20,weight:600},seat:{k:.17,weight:400}};
+  let nameplates=[];
+  function nameFont(level,personPx){
+    const zoom=camera.zoom;
+    return clamp(personPx*NAME_LEVELS[level].k/zoom,9,18)*zoom;
+  }
+  function personHeight(meters,z){
+    return projection(0,z).scale*meters*room.standingProjection*depthScale(z);
+  }
+  function queueName(text,{x,footY,height,meters=1.70,fontBase=height,depthZ=0,priority=2}){
+    const font=nameFont("role",fontBase);
+    const bottom=footY-height-.12*fontBase/meters;
+    nameplates.push({text,x,y:bottom-font*.55,font,level:"role",depthZ,priority});
+  }
+  function queueSeatName(text,x,y,personPx,depthZ){
+    const font=nameFont("seat",personPx);
+    nameplates.push({text,x,y:y+font*.55,font,level:"seat",depthZ,priority:1});
+  }
+  function paintNames(surface){
+    surface.save();
+    surface.textAlign="center";
+    surface.textBaseline="middle";
+    surface.lineJoin="round";
+    for(const n of nameplates){
+      surface.font=NAME_LEVELS[n.level].weight+" "+n.font+"px "+NAME_FONT;
+      n.width=surface.measureText(n.text).width;
+      n.box={left:n.x-n.width/2-2,right:n.x+n.width/2+2,top:n.y-n.font*.6,bottom:n.y+n.font*.6,text:n.text};
+      n.alpha=1;
+    }
+    for(let i=0;i<nameplates.length;i++)for(let j=i+1;j<nameplates.length;j++){
+      const a=nameplates[i],b=nameplates[j];
+      if(!intersects(a.box,b.box))continue;
+      const lose=(a.priority-b.priority) || (a.depthZ-b.depthZ);
+      (lose<0?a:b).alpha=.3;
+    }
+    for(const n of nameplates){
+      surface.globalAlpha=n.alpha;
+      surface.font=NAME_LEVELS[n.level].weight+" "+n.font+"px "+NAME_FONT;
+      surface.strokeStyle="#1c120ce6";
+      surface.lineWidth=Math.max(2,n.font*.2);
+      surface.strokeText(n.text,n.x,n.y);
+      surface.fillStyle=n.level==="seat"?"#fbf1dc":"#fff3da";
+      surface.fillText(n.text,n.x,n.y);
+      teamTags.push(n.box);
+    }
+    surface.restore();
+  }
+  // 队牌：木牌（深漆底、细金边、金字），永远画出来，不参与避让；放在队区首排上方固定距离、左对齐。
+  // 进深排序里按「首排后面一点」入层，所以从牌前面走过的人会挡住牌，牌不躲（1019 第四节、1090 第 1 条）。
+  function drawTeamPlaque(surface,lines,left,bottom,font){
+    surface.save();
+    const sub=font*.62;
+    surface.font="700 "+font+"px "+NAME_FONT;
+    const w1=surface.measureText(lines[0]).width;
+    surface.font="500 "+sub+"px "+NAME_FONT;
+    const w2=lines[1]?surface.measureText(lines[1]).width:0;
+    const padX=font*.5,padY=font*.28;
+    const w=Math.max(w1,w2)+padX*2, h=font*1.12+(lines[1]?sub*1.2:0)+padY*2;
+    const top=bottom-h;
+    const wood=surface.createLinearGradient(0,top,0,bottom);
+    wood.addColorStop(0,"#4a200f");wood.addColorStop(.5,"#2c1208");wood.addColorStop(1,"#1d0b05");
+    surface.shadowColor="#000a";surface.shadowBlur=font*.4;surface.shadowOffsetY=font*.12;
+    surface.beginPath();surface.roundRect(left,top,w,h,font*.18);surface.fillStyle=wood;surface.fill();
+    surface.shadowColor="transparent";
+    surface.lineWidth=Math.max(1,font*.08);surface.strokeStyle="#d9a85a";surface.stroke();
+    surface.beginPath();surface.roundRect(left+font*.16,top+font*.16,w-font*.32,h-font*.32,font*.1);
+    surface.lineWidth=Math.max(.5,font*.04);surface.strokeStyle="#d9a85a77";surface.stroke();
+    const gold=surface.createLinearGradient(0,top,0,bottom);
+    gold.addColorStop(0,"#fff0c4");gold.addColorStop(.45,"#f2c873");gold.addColorStop(1,"#c48a35");
+    surface.fillStyle=gold;surface.textBaseline="top";surface.textAlign="left";
+    surface.font="700 "+font+"px "+NAME_FONT;
+    surface.fillText(lines[0],left+padX,top+padY);
+    if(lines[1]){surface.font="500 "+sub+"px "+NAME_FONT;surface.fillStyle="#e9cf98";surface.fillText(lines[1],left+padX,top+padY+font*1.12);}
+    surface.restore();
+    teamTags.push({left,top,right:left+w,bottom,text:lines[0]});
+  }
+
+  function drawFurniture(seat,surface=ctx,time=0,paint=true) {
+    const {x,z}=seat;
+    const active=isWorking(seat);
+    const on=selected===seat;
+    const scale=projection(x,z).scale;
+    const anchor=projection(x,z+.64);
+    const widthM=seat.group.depth<5 ? room.workstationNarrowM : room.workstationWideM;
+    let w=scale*widthM*depthScale(z);
+    const away=(delivery?.seat===seat && Boolean(handoffPose?.worker) && emptyDesk.naturalWidth) || awaySeats.has(seat);
+    const imageIndex=(active?0:3)+(seat.group.deskVariation ?? groups.indexOf(seat.group)%3);
+    const uniform=seat.group.dress && asset("court-uniform-"+seat.group.dress[0]+"-"+(active?"active":"rest"));
+    const choice=uniform?.naturalWidth ? uniform : desks[imageIndex];
+    const image=away || seat.tone==="unknown" ? emptyDesk : choice.naturalWidth ? choice :
+      active && deskOn.naturalWidth ? deskOn : seat.tone==="idle" && resting.naturalWidth ? resting : station;
+    const aspect=image.naturalWidth ? image.naturalHeight/image.naturalWidth : 1;
+    const depthGap=projection(x,z+(seat.group.depth<5?1.64:2.05)).y-projection(x,z).y;
+    w=Math.min(w,(depthGap*.66)/aspect);
+    const h=w*aspect;
+    const hit={seat,x:anchor.x,y:anchor.y-h*.49,width:w*.54,height:h*.57};
+    if(!paint)return hit;
+    if(image.naturalWidth)obstacles.push(spriteBox(anchor.x,anchor.y,w,h));
+    surface.save();
+    surface.fillStyle="#070c1689";
+    surface.beginPath();
+    surface.ellipse(anchor.x,anchor.y-h*.12,w*.45,scale*.19,0,0,Math.PI*2);
+    surface.fill();
+    if(on && surface===ctx) {
+      plate(x,z,1.83,1.56,"#328d9039","#9bffdfb8");
+    }
+    if(image?.naturalWidth) {
+      surface.translate(anchor.x,anchor.y);
+      // 朝堂页：在干工位加轻微身体起伏（呼吸式浮动，约 ±0.011h），静帧截图也能看出在动；大屏页不加。
+      if(!screenMode && active && time && !away) surface.translate(0,Math.sin(time/430+seat.x*2.7+seat.z*1.3)*h*.011);
+      if(x>0) surface.scale(-1,1);
+      surface.filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][seat.variant];
+      // 朝堂页：空闲工位压暗，与在干的提亮＋打字＋光束一眼分开（大屏页不走这条）。
+      if(!screenMode && seat.tone==="idle")surface.filter=(surface.filter==="none"?"":surface.filter+" ")+"brightness(0.68) saturate(0.75)";
+      surface.drawImage(image,-w/2,-h,w,h);
+      if(active && !away && image===deskOn) {
+        const sx=-w/2,sy=-h;
+        face([[.264,.128],[.53,.071],[.536,.266],[.27,.311]].map(([x,y])=>({x:sx+x*w,y:sy+y*h})), "#88dfd4c9",null,1,surface);
+        for(const [start,end,y] of [[.30,.47,.171],[.30,.43,.205],[.30,.49,.239]]) {
+          line([{x:sx+start*w,y:sy+y*h},{x:sx+end*w,y:sy+(y-.022)*h}],"#163d49",1,surface);
+        }
+      }
+      if(active && time && !away && patrolFrame.chat?.id!==seat.name && (image===choice || image===deskOn)) {
+        // 第二轮复盘（纪委亲验第一轮不过后逐张量原图）：在用的三张朝服在干图（tang-purple/tang-green/
+        // ming-crane）全是同一侧身构图、根本没有正身图；双手与整块键盘的真位置在图面 x≈0.27–0.56、
+        // y≈0.33–0.50。第一轮窗（x 0.23–0.45、y 0.385–0.50）只罩住左手与左半键盘，右手整只在窗外，
+        // 且动作是整窗纹理横跳——手臂轮廓一动不动，全景尺度下肉眼按手臂比对等于零位移。
+        // 第二轮：朝堂页对朝服图改双手分区连续下压——左手窗 x[-0.23w,-0.045w]、右手窗 x[-0.055w,0.06w]，
+        // 同高 y[-0.67h,-0.495h]（即图面 x 0.27–0.56、y 0.33–0.505，双手＋键盘全罩住）；两手各以不同
+        // 周期（233ms/317ms）上下浮动（0.002h–0.038h），相位互不重合，任意两帧必有一只手位置不同。
+        // 大屏页与非朝服图（deskOn 兜底）保持旧窗旧幅度，行为不变。
+        const uniformPose=image===choice && Boolean(uniform?.naturalWidth);
+        const bigTaps=uniformPose && !screenMode;
+        if(bigTaps){
+          const center=anchor.x+(x>0?1:-1)*w*.085;
+          typing.push({seat:seat.name,left:center-w*.145,top:anchor.y-h*.67,right:center+w*.145,bottom:anchor.y-h*.495});
+          const dyL=(.020+.018*Math.sin(time/233+seat.x*7+seat.z*3))*h;
+          const dyR=(.020+.018*Math.sin(time/317+seat.x*5-seat.z*2))*h;
+          for(const [px0,px1,dy] of [[-.23,-.045,dyL],[-.055,.06,dyR]]){
+            surface.save();
+            surface.beginPath();
+            surface.rect(w*px0,-h*.67,w*(px1-px0),h*.175);
+            surface.clip();
+            surface.drawImage(image,-w/2,-h+dy,w,h);
+            surface.restore();
+          }
+        }else{
+          const center=anchor.x+(x>0?-1:1)*w*.0275;
+          typing.push({seat:seat.name,left:center-w*.064,top:anchor.y-h*.67,right:center+w*.064,bottom:anchor.y-h*.59});
+          const taps=[0,.007,-.005,.004];
+          const shift=taps[Math.floor(time/210+seat.x*7+220)%taps.length];
+          // Animate the hands over the keyboard while anchoring the desk and monitor.
+          surface.save();
+          surface.beginPath();
+          surface.moveTo(w*-.025,-h*.64);
+          surface.lineTo(w*.075,-h*.67);
+          surface.lineTo(w*.09,-h*.61);
+          surface.lineTo(w*-.035,-h*.59);
+          surface.closePath();
+          surface.clip();
+          surface.drawImage(image,-w/2+shift*w,-h-Math.abs(shift)*h*.56,w,h);
+          surface.restore();
+        }
+      }
+      surface.filter="none";
+      // 第 10 条：桌角信堆（events.pile 定件数与最老一封的年龄档）
+      const pileInfo=seatPiles.get(seat.name);
+      if(pileInfo)drawPileStack(surface,seat.x+(widthM/2-.28),seat.z+.48,pileInfo);
+      if(active && !away){
+        // 朝堂页：光束呼吸闪烁（透明度 0.24↔0.50，周期约 3.3s），静帧截图也能分辨；大屏页保持原静态光束（0.37）。
+        const glowA=!screenMode && time ? .37+.13*Math.sin(time/520+seat.x*3.1+seat.z) : .37;
+        const beam=surface.createRadialGradient(-w*.12,-h*.56,0,-w*.12,-h*.56,w*.38);
+        beam.addColorStop(0,"rgba(175,255,242,"+glowA.toFixed(3)+")");
+        beam.addColorStop(1,"rgba(175,255,242,0)");
+        surface.fillStyle=beam;
+        surface.fillRect(-w*.50,-h*.82,w*.82,h*.50);
+      }
+    }
+    surface.restore();
+    return hit;
+  }
+
+
+
+
+  function controlDeck() {
+    const {x,z}=control;
+    const start=projection(x-6.15,z-1.25),end=projection(x+6.15,z+1.25);
+    controlBox={left:start.x,right:end.x,top:start.y,bottom:end.y};
+  }
+
+  function drawRoleName(text,point,height,surface,{meters=1.70,depthZ=0,standing=height}={}){
+    queueName(text,{x:point.x,footY:point.y,height,meters,fontBase:standing,depthZ});
+  }
+
+  function roleSprite(surface,image,pose,style={}){
+    if(!image?.naturalWidth)return null;
+    const count=style.frames || 1;
+    const vat=style.frame ?? 0;
+    const point=window.courtProjectGround(projection,pose.x,pose.z);
+    const h=point.scale*(style.stature || profiles.officer)*room.standingProjection*depthScale(pose.z);
+    const frameWidth=image.naturalWidth/count;
+    const w=h*frameWidth/image.naturalHeight;
+    obstacles.push(spriteBox(point.x,point.y,w,h));
+    atDepth(pose.z,()=>{
+      surface.save();
+      surface.translate(point.x,point.y);
+      surface.fillStyle="#160b0660";
+      surface.beginPath();
+      surface.ellipse(0,-1,w*.27,h*.042,0,0,Math.PI*2);
+      surface.fill();
+      if(style.sway)surface.rotate(style.sway);
+      // 次修滤镜只在调用点显式传 style.tint 时生效（工位来源人物），不传即裸画、行为与从前一致。
+      if(style.tint!==undefined)surface.filter=style.tint;
+      if(style.mirror || pose.direction==="left")surface.scale(-1,1);
+      surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h,w,h);
+      if(style.tint!==undefined)surface.filter="none";
+      surface.restore();
+    });
+    return {point,height:h,width:w};
+  }
+
+  function drawActor(actor,surface,time=0,collect=true) {
+    const handoff=false;
+    const pose=collect?moveDuty(actor,time):null;
+    if(pose && collect && time)zoneAudit.check(actor.name,actor.profile,pose.x,pose.z,{desks:deskZones});
+    const activity=actor.profile==="historian" || actor.profile==="salvage";
+    let feet=actor;
+    let image=actor.image;
+    let frames=1,frame=0;
+    let stature=profiles[actor.profile]*(actor.seated?profiles.seatedRatio/.72:1);
+    if(pose && (pose.walking || pose.phase==="report" || handoff)){
+      feet=pose;
+      if(actor.profile==="salvage"){
+        roleSprite(surface,asset("court-duty-salvage-home"),actor,{stature:profiles.salvage});
+        image=asset("court-handoff-side");
+      }else image=dutyAssets[actor.profile];
+      if(image?.naturalWidth){frames=4;frame=pose.frame || 0;}
+      else image=actor.image;
+      if(handoff && !pose.walking && asset("court-handoff-minister").naturalWidth){
+        image=asset("court-handoff-minister");frames=1;frame=0;
+      }
+      const turning=asset("court-turns");
+      if(pose.turning && actor.profile!=="salvage" && turning?.naturalWidth){
+        image=turning;frames=3;frame=actor.profile==="minister"?1:2;
+        feet={...feet,direction:pose.turning<0?"left":"right"};
+      }
+      stature=profiles[actor.profile];
+    }else if(actor===actors[0] && completionSample?.phase==="dwell" && asset("court-handoff-minister")?.naturalWidth){
+      // 第 4 条：交接人停在宰相面前交卷时，宰相换接卷姿（现成 court-handoff-minister 图）
+      image=asset("court-handoff-minister");frames=1;frame=0;
+    }else if(activity && time){
+      const emphasis=actor.profile==="historian" && time-lastFinished<1900;
+      const writing=actor.profile==="historian" ? workingCount>0 : actor.tone==="run";
+      const cycle=emphasis?1:Math.floor(time/(actor.profile==="historian"?330:1100))%2;
+      if(actor.profile==="historian" && patrolFrame.chat?.kind==="historian" && !emphasis && actor.alternate?.naturalWidth)
+        image=actor.alternate;
+      else if((emphasis || writing) && dutyAssets[actor.profile]?.[cycle]?.naturalWidth)image=dutyAssets[actor.profile][cycle];
+    }
+    const point=window.courtProjectGround(projection,feet.x,feet.z);
+    const h=point.scale*stature*room.standingProjection*depthScale(feet.z);
+    const w=h*(image?.naturalWidth ? image.naturalWidth/frames/image.naturalHeight : .53);
+    if(collect){
+      const drawn=roleSprite(surface,image,feet,{stature,frames,frame,mirror:Boolean(handoff && !pose.walking && pose.direction==="right")});
+      if(drawn){
+        const meters=profiles[actor.profile] || profiles.officer;
+        drawRoleName(actor.label,drawn.point,drawn.height,surface,{meters,depthZ:feet.z,standing:personHeight(meters,feet.z)});
+      }
+    }
+    return {seat:actor,x:point.x,y:point.y-h*.48,width:Math.max(w*.55,h*.29),height:h*.55,
+      mode:(pose && actor.errand ? actor.errand+" · " : "")+(pose?.phase || "")+(pose?"":"")||(actor.profile==="historian" && time-lastFinished<1900?"落笔":actor.tone==="run"?"在办":"待命")};
+  }
+
+  // 取经团队有自己的地方：一张经案（摆着经卷），一个蒲团（1012 第四节、1090 第 10 条）。
+  const pilgrimProps=window.courtZones.PILGRIM_PROPS;
+  function drawPilgrimProps(surface){
+    const table=asset("court-pilgrim-table"),cushion=asset("court-pilgrim-cushion");
+    if(table?.naturalWidth){
+      const p=pilgrimProps.table, point=projection(p.x,p.z);
+      // 经案连椅约 1.6 米宽，跟工位桌用同一把尺（宽度×景深）。
+      const w=point.scale*1.6*depthScale(p.z), h=w*table.naturalHeight/table.naturalWidth;
+      obstacles.push(spriteBox(point.x,point.y,w,h));
+      atDepth(p.z,()=>{surface.save();surface.fillStyle="#140b0660";surface.beginPath();surface.ellipse(point.x,point.y-1,w*.45,h*.04,0,0,Math.PI*2);surface.fill();
+        surface.drawImage(table,point.x-w/2,point.y-h,w,h);surface.restore();});
+    }
+    if(cushion?.naturalWidth){
+      const p=pilgrimProps.cushion, point=projection(p.x,p.z);
+      const w=point.scale*.55*depthScale(p.z), h=w*cushion.naturalHeight/cushion.naturalWidth;
+      atDepth(p.z-.3,()=>surface.drawImage(cushion,point.x-w/2,point.y-h*.78,w,h));
+    }
+  }
+  function drawJourney(surface,time) {
+    drawPilgrimProps(surface);
+    const move=moveDuty({name:journey.title},time);
+    if(move && time)zoneAudit.check(journey.title,"pilgrim",move.x,move.z,{desks:deskZones});
+    let anchor;
+    const gestures=[];
+    for(const [index,pilgrim] of pilgrims.entries()){
+      const movingNow=index===0 && move;
+      const greeting=index===0 && !movingNow && patrolFrame.chat?.kind==="pilgrim";
+      const gesture=greeting ? {pose:"gesture-"+Math.floor(time/1150)%2,action:"交谈",sway:Math.sin(time/270)*.013}
+        : pilgrimGesture(index,time,pilgrimBusy);
+      const nominal=gesture.pose.startsWith("gesture-")
+        ? asset("court-journey-gesture-"+index+"-"+gesture.pose.at(-1))
+        : asset("court-duty-pilgrim-"+index+"-"+gesture.pose);
+      const feet=movingNow?move:pilgrim;
+      const walking=Boolean(movingNow && move.walking);
+      const walkImage=asset("court-pilgrim-walk");
+      const chosen=walking && walkImage?.naturalWidth?walkImage:nominal?.naturalWidth?nominal:pilgrim.image;
+      const sprite=roleSprite(surface,chosen,feet,{
+        stature:profiles.officer*(pilgrim.seated?.70:1),
+        frames:walking && chosen===walkImage?4:1,frame:walking?move.frame:0,
+        sway:movingNow?0:gesture.sway,mirror:pilgrim.mirror
+      });
+      if(index===0 && sprite)anchor={...sprite,z:feet.z};
+      if(sprite)gestures.push({index,action:movingNow?(walking?"行走":"呈报"):gesture.action,height:sprite.height,
+        x:sprite.point.x,y:sprite.point.y});
+    }
+    if(anchor)drawRoleName(journey.title,anchor.point,anchor.height,surface,{meters:profiles.officer,depthZ:anchor.z ?? 0});
+    return {busy:pilgrimBusy,motion:move?.phase || (pilgrimBusy?"研讨":"待命"),gestures};
+  }
+
+  // 张小龙团队：跟其他席位一模一样的工位（桌＋人＋亮屏），画法直接走 drawFurniture——
+  // 在干＝在干合成图＋打字＋光束＋名牌（写人话版任务名），空闲＝休息合成图＋朝堂页压暗、不挂名牌。
+  function drawWBTeam(surface,time){
+    const first=wbStations[0];
+    const font=nameFont("team",personHeight(profiles.officer,first.z));
+    const anchor=projection(first.x,first.z);
+    const left=projection(first.x-1.05,first.z).x;
+    const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
+    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["张小龙团队","WorkBuddy · 8 席"],left,bottom,font));
+    for(const station of wbStations){
+      const state=wbSeats?.get(station.name) || {tone:"idle",task:"",plain:""};
+      station.tone=state.tone;
+      station.job=state.plain || "";
+      atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
+      if(state.tone==="run" && !awaySeats.has(station)){
+        // 工位名牌跟工位席同一落点：钉在桌前正下方固定距离（0.13 米）。
+        const point=projection(station.x,station.z+.64);
+        queueSeatName(state.plain || state.task || "WorkBuddy",point.x,point.y+point.scale*.13,
+          personHeight(profiles.officer,station.z),station.z+.64);
+      }
+    }
+  }
+
+  // 本机助理线：跟张小龙团队同一套工位（桌＋人＋名牌），数据吃 live.json 的本机组行。
+  // 在干＝桌前有人＋名牌一行（线名短题：桥供的行名本身就是「来源＋任务短题」，去掉
+  // 「桥-」前缀直接用；任务不在行名里时补一段任务短题）；空闲＝空桌＋朝堂页压暗、
+  // 不挂名牌（照全场口径）。无席位时整段不画（空状态不占位）。
+  function localDisplayName(station){
+    let text=station.lineName.replace(/^桥-/,"");
+    if(station.job && !station.lineName.includes(station.job.slice(0,6))) text+=" · "+station.job.slice(0,8);
+    return text.length>10 ? text.slice(0,10) : text;
+  }
+  function drawLocalTeam(surface,time){
+    if(!localStations.length)return;
+    const first=localStations.reduce((a,b)=>(b.z<a.z || (b.z===a.z && b.x<a.x))?b:a);
+    const font=nameFont("team",personHeight(profiles.officer,first.z));
+    const anchor=projection(first.x,first.z);
+    const left=projection(first.x-1.05,first.z).x;
+    const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
+    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["本机助理线","纪委线 · 在干 "+localWorking+" / "+localTotal+" 席"],left,bottom,font));
+    for(const [index,station] of localStations.entries()){
+      atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
+      if(station.tone==="run" && !awaySeats.has(station)){
+        const point=projection(station.x,station.z+.64);
+        // 本机组桌距窄（2 米），名牌小一号字、同排隔一个下沉一行错峰（地图标注式），
+        // 免得整排连成一条糊带；落点基准与全场口径一致（桌前正下方固定距离）。
+        const plateFont=Math.max(10,Math.min(13,personHeight(profiles.officer,station.z)*.07));
+        nameplates.push({text:localDisplayName(station),x:point.x,
+          y:point.y+point.scale*.16+(index%2)*plateFont*1.6,
+          font:plateFont,level:"seat",depthZ:station.z+.64,priority:1});
+      }
+    }
+  }
+
+  function drawTrackedName(surface,{text,...guard}){
+    queueName(text,{x:guard.x,footY:guard.y,height:guard.height,meters:guard.meters || 1.72,depthZ:guard.z ?? 0});
+  }
+
+  function clipBehindDragonDesk(surface,pose){
+    const {desk,deskOcclusionZ}=scene.layout;
+    const edge=Math.min(pose.x-desk.minX,desk.maxX-pose.x);
+    if(pose.z>desk.back || edge<=0)return false;
+    const feet=projection(pose.x,pose.z).y;
+    const cutoff=projection(pose.x,deskOcclusionZ+Math.abs(pose.x)*.025).y;
+    const mix=Math.min(1,edge/.10);
+    surface.beginPath();
+    surface.rect(0,0,size.width,Math.max(0,feet+(cutoff-feet)*mix));
+    surface.clip();
+    return true;
+  }
+
+  function drawPatrol(surface,frame) {
+    const {lead,escorts,station,chat}=frame;
+    const members=[...(frame.visible?[{pose:lead,main:true}]:[]),...escorts.map(pose=>({pose,main:false}))].sort((a,b)=>a.pose.z-b.pose.z);
+    let leadHit;
+    for(const {pose,main} of members) {
+      const anchor=projection(pose.x,pose.z);
+      const height=(main?profiles.guard:profiles.escort)*anchor.scale*room.standingProjection*depthScale(pose.z);
+      const walkImages={front:guardFront,back:guardBack,left:guardWalk,right:guardWalk};
+      const idleIndex={front:0,right:1,left:1,back:2};
+      const walkingSheet=walkImages[pose.direction];
+      const image=pose.moving && walkingSheet.naturalWidth ? walkingSheet : guardIdle.naturalWidth?guardIdle:guard;
+      if(!image.naturalWidth)continue;
+      const count=image===guardIdle?3:image===guard?1:4;
+      const sprite=image===guardIdle?idleIndex[pose.direction]:image===guard?0:pose.frame;
+      const frameWidth=image.naturalWidth/count;
+      const width=height*frameWidth/image.naturalHeight;
+      obstacles.push(spriteBox(anchor.x,anchor.y,width,height));
+      atDepth(pose.z,()=>{
+      surface.save();
+      clipHall(surface);
+      const behind=clipBehindDragonDesk(surface,pose);
+      surface.translate(anchor.x,anchor.y);
+      if(!behind){
+        surface.fillStyle="#180a0592";
+        surface.beginPath();
+        surface.ellipse(0,-height*.016,width*.235,height*.036,0,0,Math.PI*2);
+        surface.fill();
+      }
+      if(pose.direction==="left")surface.scale(-1,1);
+      if(!main)surface.filter="brightness(.86) saturate(.95)";
+      surface.drawImage(image,sprite*frameWidth,0,frameWidth,image.naturalHeight,-width/2,-height,width,height);
+      surface.restore();
+      });
+      if(!main && anchor.x>hallBounds.left && anchor.x<hallBounds.right && anchor.y<hallBounds.bottom)
+        drawRoleName("护卫",anchor,height,surface,{meters:profiles.escort,depthZ:pose.z});
+      if(main){
+        guardMeasurement={x:anchor.x,y:anchor.y,height,z:pose.z,meters:profiles.guard};
+        leadHit={seat:patrol,x:anchor.x,y:anchor.y-height*.49,width:Math.max(width*.50,height*.20),height:height*.57};
+      }
+    }
+    if(selected===patrol){
+      seatState.textContent=chat?"交谈 · "+chat.label:lead.moving?"巡逻中":"停查中";
+    }
+    wall.dataset.courtPatrol=JSON.stringify({
+      lead:{x:lead.x,z:lead.z,direction:lead.direction,frame:lead.frame,moving:lead.moving},
+      heading:{dx:lead.dx,dz:lead.dz},
+      escorts:escorts.map(({x,z,direction,frame,moving,phase})=>({x,z,direction,frame,moving,phase})),station,chat,desired:frame.desired,visible:frame.visible
+    });
+    return leadHit;
+  }
+
+  // 交货（1090 第 10 条）：交货人捧着奏折沿红毯走到台阶口，右侧侍从下台阶接过、转呈龙案，龙案上的奏折落朱批；交货人原路回座。
+  function advanceDelivery(stamp,motion) {
+    if(!motion)return;
+    if(!delivery && deliveries.length){
+      const next=deliveries.shift();
+      delivery={...next,started:stamp,plan:courierHandoff(next.seat,null,deskZones)};
+      wall.dataset.courtDelivery=delivery.seat.name;
+    }
+    handoffPose=delivery ? sampleCourier(delivery.plan,(stamp-delivery.started)/1000) : null;
+    if(delivery && !handoffPose){
+      delivery=null;
+      delete wall.dataset.courtDelivery;
+      delete wall.dataset.deliveryRoute;
+      renderWorkList(workSource);
+    }
+  }
+  function drawDelivery(surface) {
+    if(!handoffPose)return null;
+    const {phase,worker,attendant,onDesk,approved}=handoffPose;
+    if(worker){
+      const dynasty=delivery.seat.group.dress[1];
+      let image=null,frames=1,frame=0;
+      if(worker.walking){
+        image=walkImage(dynasty,worker.direction);
+        frames=4;frame=worker.frame || 0;
+      } else image=asset("court-handoff-official-"+dynasty+(worker.carrying?"":"-empty"));
+      if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
+      roleSprite(surface,image,worker,{stature:profiles.officer*(worker.stance ?? 1),frames,frame,tint:seatTintOf(delivery.seat)});
+      zoneAudit.check("交货人","courier",worker.x,worker.z,{desks:deskZones.filter(box=>box.name!=="工位桌 "+delivery.seat.name)});
+    }
+    if(attendant)zoneAudit.check("右侍从","attendant",attendant.x,attendant.z,{desks:deskZones});
+    if(onDesk){
+      // 呈到龙案上的奏折；皇帝朱批后封面落一道朱砂。
+      const point=projection(.62,scene.layout.desk.front-.22);
+      const h=point.scale*1.0;
+      atDepth(scene.layout.desk.front+.01,()=>{
+        surface.save();
+        surface.translate(point.x,point.y-h*1.02);
+        surface.fillStyle="#ead08a";surface.strokeStyle="#6b4513";surface.lineWidth=Math.max(.6,h*.012);
+        surface.fillRect(-h*.15,-h*.05,h*.3,h*.1);surface.strokeRect(-h*.15,-h*.05,h*.3,h*.1);
+        if(approved){surface.fillStyle="#c0271b";surface.fillRect(-h*.11,-h*.02,h*.16,h*.035);}
+        surface.restore();
+      });
+    }
+    wall.dataset.deliveryRoute=JSON.stringify({leg:phase,seat:delivery.seat.name,worker,attendant,onDesk,approved});
+    return null;
+  }
+
+  function drawAttendants() {
+    // 2026-12-04 老板令：两位侍女先摘除（回退画法同步停画），待新图替换后再恢复。
+    return;
+    for(const {x,z,image} of attendants) {
+      if(!image.naturalWidth)continue;
+      const point=projection(x,z);
+      const height=point.scale*profiles.officer*room.standingProjection*depthScale(z);
+      const width=height*image.naturalWidth/image.naturalHeight;
+      ctx.fillStyle="#160b06a0";
+      ctx.beginPath();
+      ctx.ellipse(point.x,point.y,width*.37,height*.045,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.drawImage(image,point.x-width/2,point.y-height,width,height);
+    }
+  }
+
+  function photographFrame(origin,end) {
+    const width=end.x-origin.x,height=end.y-origin.y;
+    const photoWidth=hall.naturalWidth || 4096,photoHeight=hall.naturalHeight || 2048;
+    const fit=Math.max(width/photoWidth,height/photoHeight);
+    return {left:origin.x+(width-photoWidth*fit)/2,top:origin.y,width:photoWidth*fit,height:photoHeight*fit};
+  }
+
+  // 中轴红毯（老板 2026-12-04 定款 V2 回纹金边）：底图自带的龙纹毯不动，
+  // 在照片坐标里预渲染一整块 V2 毯（深红织面＋两侧回纹描金边、中段留素）
+  // 每帧贴回原毯轮廓。轮廓为底图 court-hall-hd.webp 实测值（照片像素/4096×2048）：
+  // 毯头在台阶上沿 y=497，台阶脚 y=660 起为大殿地面梯形，毯尾出照片下沿。
+  const RUG_TOP=497/2048,RUG_KINK=660/2048;
+  const RUG_LX=[1897/4096,1870/4096,1641/4096],RUG_RX=[2198/4096,2215/4096,2520/4096];
+  let rugCache=null;
+  function rugEdgeAt(edge,y){
+    const ys=[RUG_TOP,RUG_KINK,1];
+    if(y<=ys[1]){const t=(y-ys[0])/(ys[1]-ys[0]);return edge[0]+(edge[1]-edge[0])*t;}
+    const t=(y-ys[1])/(ys[2]-ys[1]);return edge[1]+(edge[2]-edge[1])*t;
+  }
+  function buildCourtRug(pw,ph){
+    const bx0=Math.floor(.378*pw),bx1=Math.ceil(.628*pw),by0=Math.floor(.226*ph),by1=ph;
+    const cv=document.createElement("canvas");cv.width=bx1-bx0;cv.height=by1-by0;
+    const g=cv.getContext("2d");g.translate(-bx0,-by0);
+    const X=(edge,y)=>rugEdgeAt(edge,y)*pw, Y=f=>f*ph;
+    const topY=Y(RUG_TOP),kinkY=Y(RUG_KINK),botY=ph;
+    const poly=[[X(RUG_LX,RUG_TOP),topY],[X(RUG_RX,RUG_TOP),topY],[X(RUG_RX,RUG_KINK),kinkY],
+      [X(RUG_RX,1),botY],[X(RUG_LX,1),botY],[X(RUG_LX,RUG_KINK),kinkY]];
+    const trace=()=>{g.beginPath();poly.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();};
+    trace();g.save();g.clip();
+    // 深红织面：纵向轻微明暗（近台阶处沉、向下略亮），不是死平色。
+    const base=g.createLinearGradient(0,topY,0,botY);
+    base.addColorStop(0,"#6e2123");base.addColorStop(.18,"#7a282a");base.addColorStop(.45,"#752426");
+    base.addColorStop(.75,"#7c292b");base.addColorStop(1,"#822e30");
+    g.fillStyle=base;g.fillRect(bx0,by0,cv.width,cv.height);
+    // 织纹：横向经线细纹＋定种随机噪点（预渲染一次，逐帧不闪）。
+    g.fillStyle="rgba(0,0,0,0.045)";
+    for(let y=topY;y<botY;y+=3)g.fillRect(bx0,y,cv.width,1);
+    g.fillStyle="rgba(255,214,190,0.028)";
+    for(let y=topY+3;y<botY;y+=6)g.fillRect(bx0,y,cv.width,1);
+    let seed=20261204;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+    for(let i=0;i<14000;i++){
+      const x=bx0+rnd()*cv.width,y=by0+rnd()*cv.height,s=1+rnd()*1.6;
+      g.fillStyle=rnd()<.5?`rgba(0,0,0,${.02+rnd()*.04})`:`rgba(255,225,205,${.015+rnd()*.035})`;
+      g.fillRect(x,y,s,s);
+    }
+    // 台阶段：踏面/踢面节奏压回毯面（实测踢面行），免得台阶被糊平。
+    for(const f of [516,540,564,588,610,634]){
+      const y=Y(f/2048),gr=g.createLinearGradient(0,y-7,0,y+7);
+      gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(.5,"rgba(0,0,0,0.13)");gr.addColorStop(1,"rgba(0,0,0,0)");
+      g.fillStyle=gr;g.fillRect(bx0,y-7,cv.width,14);
+    }
+    // 两侧回纹金边：深红带底＋外/内双金线＋回纹单元沿透视逐个放大。
+    const gold=g.createLinearGradient(0,topY,0,botY);
+    gold.addColorStop(0,"#d8af4e");gold.addColorStop(1,"#b3862c");
+    const bandW=y=>(rugEdgeAt(RUG_RX,y)-rugEdgeAt(RUG_LX,y))*pw*.098;
+    const edgeLine=(edge,inset)=>{ // inset: 向毯心偏移的照片像素（带符号按边）
+      const pts=[RUG_TOP,RUG_KINK,1].map(f=>[rugEdgeAt(edge,f)*pw+inset(f),Y(f)]);
+      g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+    };
+    for(const side of [-1,1]){
+      const edge=side<0?RUG_LX:RUG_RX, into=-side; // into: 朝毯心的 x 方向
+      const off=f=>into*bandW(f);
+      g.beginPath();
+      [RUG_TOP,RUG_KINK,1].forEach(f=>{const x=rugEdgeAt(edge,f)*pw,y=Y(f);f===RUG_TOP?g.moveTo(x,y):g.lineTo(x,y);});
+      [1,RUG_KINK,RUG_TOP].forEach(f=>{const x=rugEdgeAt(edge,f)*pw+off(f),y=Y(f);g.lineTo(x,y);});
+      g.closePath();g.fillStyle="#67191b";g.fill();
+      g.strokeStyle=gold;g.lineWidth=5;edgeLine(edge,f=>into*4);
+      g.lineWidth=5;edgeLine(edge,f=>into*(bandW(f)+2));
+      g.lineWidth=3;g.globalAlpha=.8;edgeLine(edge,f=>into*(bandW(f)+13));g.globalAlpha=1;
+      // 回纹单元：自毯头向毯尾逐个排，边宽多大单元多大；右侧镜像。
+      let y=topY+bandW(RUG_TOP)*.62;
+      while(y<botY-6){
+        const f=y/ph,s=bandW(f)*.94,cx=rugEdgeAt(edge,f)*pw+into*bandW(f)/2;
+        const key=[[-.30,-.30],[.30,-.30],[.30,.30],[-.08,.30],[-.08,-.06],[.10,-.06]];
+        for(const [lw,style] of [[.22*s,"rgba(60,30,0,0.35)"],[.155*s,"#cfa53f"]]){
+          g.beginPath();
+          key.forEach(([kx,ky],i)=>{const px=cx+into*kx*s,py=y+ky*s;i?g.lineTo(px,py):g.moveTo(px,py);});
+          g.lineWidth=lw;g.strokeStyle=style;g.lineJoin="miter";g.lineCap="square";g.stroke();
+        }
+        y+=s*1.05;
+      }
+    }
+    // 毯头横金线（压在台阶上沿）。
+    g.strokeStyle=gold;g.lineWidth=5;g.beginPath();
+    g.moveTo(X(RUG_LX,RUG_TOP),topY);g.lineTo(X(RUG_RX,RUG_TOP),topY);g.stroke();
+    g.restore();
+    return {canvas:cv,x0:bx0,y0:by0,w:cv.width,h:cv.height};
+  }
+  function drawCourtRug(left,top,drawWidth,drawHeight){
+    const pw=hall.naturalWidth||4096,ph=hall.naturalHeight||2048;
+    if(!rugCache||rugCache.pw!==pw||rugCache.ph!==ph)rugCache={...buildCourtRug(pw,ph),pw,ph};
+    ctx.drawImage(rugCache.canvas,left+rugCache.x0/pw*drawWidth,top+rugCache.y0/ph*drawHeight,
+      rugCache.w/pw*drawWidth,rugCache.h/ph*drawHeight);
+  }
+
+  function drawHall(origin,end) {
+    const width=end.x-origin.x,height=end.y-origin.y;
+    const {left,width:drawWidth,height:drawHeight}=photographFrame(origin,end);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(origin.x,origin.y,width,height);
+    ctx.clip();
+    ctx.imageSmoothingQuality="high";
+    ctx.drawImage(hall,left,origin.y,drawWidth,drawHeight);
+    // The high-resolution insert occupies the original face crop in the hall artwork.
+    if(hasCourt3D()) {
+      ctx.drawImage(emptyThrone,left+(823/1774)*drawWidth,origin.y+(70/887)*drawHeight,(130/1774)*drawWidth,(96/887)*drawHeight);
+    } else if(faceDetail.naturalWidth) {
+      const {x,y,width,height}=faceCrop;
+      ctx.drawImage(faceDetail,left+x*drawWidth,origin.y+y*drawHeight,width*drawWidth,height*drawHeight);
+    }
+    drawCourtRug(left,origin.y,drawWidth,drawHeight);
+    ctx.restore();
+  }
+
+  function groupDeck(group,surface) {
+    const first=seats.filter(seat=>seat.group===group).sort((a,b)=>a.z-b.z||a.x-b.x)[0];
+    if(!first)return;
+    const desk=drawFurniture(first,traffic,0,false);
+    const point=projection(first.x,first.z+.64);
+    const count=group.rows.reduce((sum,value)=>sum+value,0) || group.liveNames.length;
+    const font=nameFont("team",personHeight(profiles.officer,first.z));
+    // 组牌全场统一一行、同高（一行牌现行 27.7–29.7px 为基准）：定衙署名的只留衙署名＋席数
+    // （英文行撤下），其余照旧标题＋数。
+    const lines=[group.office ? group.office+" · "+count+" 席" : group.title+" · "+count];
+    // 例外（纪委 2026-12-04 定，海瑞解挡修法甲）：集贤院的牌不挂首座——首座桌上方正压着
+    // 海瑞封驳案的画面空间（牌曾盖住海瑞全身 74%），故 contract 给集贤院标了 plaqueDx，
+    // 牌锚点东移 1.1m 挂到二座上方，与海瑞留 16px 净空；人和座一律不动，其余组照旧挂首座。
+    const plaqueShift=group.plaqueDx ? projection(first.x,first.z).scale*group.plaqueDx : 0;
+    const left=desk.x-desk.width/.54/2+plaqueShift;
+    const bottom=point.y-desk.height/.57-Math.max(4,font*.35);
+    atDepth(first.z-.06,()=>drawTeamPlaque(surface,lines,left,bottom,font));
+  }
+
+  function drawLocalWalkCue(surface,pose,project) {
+    if(!pose.moving && !pose.walking)return;
+    // The short marker is behind the feet and only appears on the open floor.
+    if(pose.z<-3.68 || Math.abs(pose.x)>1.76)return;
+    const p=project(pose.x,pose.z-.08);
+    const span=p.scale*.31;
+    const paint=surface.createLinearGradient(p.x-span,p.y,p.x+span,p.y);
+    paint.addColorStop(0,"#69dcb600");
+    paint.addColorStop(.5,"#69dcb699");
+    paint.addColorStop(1,"#69dcb600");
+    line([{x:p.x-span,y:p.y},{x:p.x+span,y:p.y}],paint,1.5,surface);
+  }
+
+
+  function clipHall(surface){
+    const {left,top,right,bottom}=hallBounds;
+    surface.beginPath();
+    surface.rect(left,top,right-left,bottom-top);
+    surface.clip();
+  }
+
+  function drawYorkie(pose,surface,time){
+    const vertical=pose.direction==="front" || pose.direction==="back";
+    const variant=(pose.moving?"run":"idle")+"-"+pose.direction;
+    const sheet=vertical ? asset("court-yorkie-"+variant)
+      : pose.moving && yorkieRun.naturalWidth ? yorkieRun : yorkieClear.naturalWidth?yorkieClear:yorkieRest;
+    if(!sheet?.naturalWidth)return;
+    const point=window.courtProjectGround(projection,pose.x,pose.z);
+    const height=point.scale*profiles.yorkie*yorkieScale*room.standingProjection*depthScale(pose.z);
+    const frameWidth=sheet.naturalWidth/(vertical && !pose.moving?1:4);
+    const width=height*frameWidth/sheet.naturalHeight;
+    if(point.x+width/2<Math.max(0,hallBounds.left) || point.x-width/2>Math.min(size.width,hallBounds.right) ||
+      point.y-height>Math.min(size.height,hallBounds.bottom) || point.y<Math.max(0,hallBounds.top))return;
+    const frame=pose.moving?pose.frame:vertical?0:Math.floor(time/2400)%4;
+    obstacles.push(spriteBox(point.x,point.y,width,height));
+    dogs.push({breed:"yorkie",x:point.x,y:point.y,width,height,worldX:pose.x,worldZ:pose.z,
+      frame,direction:pose.direction,variant:vertical?variant:pose.moving?"run-side":"idle-side",
+      moving:pose.moving,distanceMeters:pose.distanceMeters,shadowX:point.x,shadowY:point.y-height*.026});
+    atDepth(pose.z,()=>{
+      surface.save();
+      clipHall(surface);
+      const behind=clipBehindDragonDesk(surface,pose);
+      surface.translate(point.x,point.y);
+      if(!behind)surface.fillStyle="#140b087a";
+      surface.beginPath();
+      surface.ellipse(0,-height*.026,width*.35,height*.059,0,0,Math.PI*2);
+      if(!behind)surface.fill();
+      if(pose.direction==="left")surface.scale(-1,1);
+      surface.drawImage(sheet,frame*frameWidth,0,frameWidth,sheet.naturalHeight,-width/2,-height,width,height);
+      surface.restore();
+    });
+  }
+
+  function drawHound(x,z,surface,breed,time=0,group=null,seatName=null) {
+    const running=schnauzerClearRun.naturalWidth?schnauzerClearRun:schnauzerRun;
+    const resting=schnauzerClear.naturalWidth?schnauzerClear:schnauzerRest;
+    if(!hound.naturalWidth && !resting.naturalWidth)return;
+    const seed=Math.abs(Math.round(x*199+z*273));
+    const period=17500+seed%7200;
+    const t=time ? (time+(seed%17000))%period : 0;
+    const run=t>=11400 && t<14800 && running.naturalWidth;
+    const p=run ? (t-11400)/3400 : 0;
+    const travel=run ? (p<.5 ? p*2 : (1-p)*2) : 0;
+    const restPose=t<6400?0:t<10400?1:t<11150?2:t<15140?3:0;
+    const image=run ? running : resting.naturalWidth?resting:hound;
+    if(!image.naturalWidth)return;
+    const frameWidth=image===hound?image.naturalWidth:image.naturalWidth/4;
+    const project=projection;
+    const origin=project(x,z);
+    const h=origin.scale*profiles[breed]*room.standingProjection*depthScale(z);
+    const w=h*frameWidth/image.naturalHeight;
+    const floorY=hallFrame.top+hallFrame.height*.326;
+    const zScale=hallFrame.height/overview.depth;
+    const groundMinZ=(floorY+h-hallFrame.top)/zScale-overview.depth/2;
+    const startZ=Math.max(z,groundMinZ);
+    const endZ=Math.max(startZ-.60,groundMinZ,group.z-group.depth/2+.12+h/zScale);
+    const stride=(startZ-endZ)/room.depthProjection;
+    const distanceMeters=run?p*2*stride:0;
+    const pose=run?Math.floor(distanceMeters/.44*4)%4:restPose;
+    const footZ=startZ+(endZ-startZ)*travel;
+    const desired=project(x,footZ);
+    const point=group ? {
+      x:clamp(desired.x,project(group.x-group.width/2+.12,z).x+w/2,project(group.x+group.width/2-.12,z).x-w/2),
+      y:Math.max(floorY+h,clamp(desired.y,project(x,group.z-group.depth/2+.12).y+h,project(x,group.z+group.depth/2-.12).y))
+    } : {...desired,y:Math.max(desired.y,floorY+h)};
+    obstacles.push(spriteBox(point.x,point.y,w,h));
+    dogs.push({breed,seat:seatName,group:group?.title,x:point.x,y:point.y,width:w,height:h,floorY,frame:pose,moving:Boolean(run),distanceMeters,shadowX:point.x,shadowY:point.y-h*.026});
+    atDepth(footZ,()=>{
+    surface.save();
+    surface.translate(point.x,point.y);
+    if(run && p>=.5)surface.scale(-1,1);
+    surface.fillStyle="#140b086c";
+    surface.beginPath();
+    surface.ellipse(0,-h*.026,w*.35,h*.059,0,0,Math.PI*2);
+    surface.fill();
+    const frame=image===hound?0:pose;
+    surface.drawImage(image,frame*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h,w,h);
+    surface.restore();
+    });
+  }
+
+  function updatePatrol() {
+    const active=seats.filter(seat=>seat.tone==="run");
+    const stops=[
+      {id:"pilgrims",kind:"pilgrim",label:journey.title,side:-1,inner:false,x:-9.55,z:-1.55,facing:"left"},
+      {id:"historian",kind:"historian",label:"史官",side:-1,inner:true,x:actors[4].x,z:-2.12,facing:"back"},
+      ...active.filter(seat=>isWorking(seat) && seat.z+1.32<=patrolFrontLimit-.12).map(seat=>({
+        id:seat.name,kind:"worker",label:displayName(seat),side:Math.sign(seat.group.x),
+        inner:Math.abs(seat.group.x)<8,x:seat.x,z:seat.z+1.32,facing:"back"
+      }))
+    ];
+    patrolMotion.set(active.length,[...visibleGroups()],stops);
+  }
+
+  function drawTraffic(timestamp,force=false) {
+    motionFrame=0;
+    const moving=!wall.hidden && !document.hidden && !reducedMotion.matches;
+    if(moving && !force && timestamp-lastMotionPaint<32) {
+      motionFrame=requestAnimationFrame(drawTraffic);
+      return;
+    }
+    lastMotionPaint=timestamp;
+    traffic.clearRect(0,0,size.width,size.height);
+    const canvasRect=canvas.getBoundingClientRect();
+    obstacles=[...wall.querySelectorAll(".court-tablet,.office-camera,.office-home")].map(el=>{
+      const b=el.getBoundingClientRect();
+      return {left:b.left-canvasRect.left,top:b.top-canvasRect.top,right:b.right-canvasRect.left,bottom:b.bottom-canvasRect.top};
+    });
+    nameplates=[];
+    guardMeasurement=null;
+    if(moving)zoneAudit.frame();
+    trackedNames=[];
+    typing=[];
+    depthLayers=[];
+    teamTags=[];
+    dogs=[];
+    // 场面期间交货与联动都暂停新开一趟：已在半路的在开场前已演完（requestScene 的 pending 把关），
+    // 排队的完成/联动事件留在各自队列里，散场后照常补演（第 13 条验收第 5 项；联动队列同口径，
+    // 否则上朝时皇帝走位/封驳送卷会与场面抢人）。
+    if(sceneState.current==="none"){advanceDelivery(timestamp,moving);advanceLinkage(timestamp,moving);}
+    tickScene(moving?timestamp:0);
+    tickSeatWalks(moving?timestamp:0);
+    const activeGroups=visibleGroups();
+    for(const seat of seats) {
+      if(!visibleSeat(seat,activeGroups)) continue;
+      atDepth(seat.z+.64,()=>drawFurniture(seat,traffic,moving?timestamp:0));
+      if(isWorking(seat)) {
+        const half=(seat.group.depth<5?room.workstationNarrowM:room.workstationWideM)*depthScale(seat.z)/2;
+        drawHound(seat.x+half+.123,seat.z+.43,traffic,"schnauzer",moving?timestamp:0,seat.group,seat.name);
+      }
+      if(isWorking(seat) && !awaySeats.has(seat)){
+        // 工位名牌：钉在桌前正下方固定距离（0.13 米），全场一致（第四轮 C2）。
+        const point=projection(seat.x,seat.z+.64);
+        queueSeatName(displayName(seat),point.x,point.y+point.scale*.13,personHeight(profiles.officer,seat.z),seat.z+.64);
+      }
+    }
+    patrolFrame=patrolMotion.tick(moving && patrolClock!==null?timestamp-patrolClock:0);
+    patrolClock=moving ? timestamp : null;
+    if(moving && patrolFrame.visible){
+      zoneAudit.check("锦衣卫","guard",patrolFrame.lead.x,patrolFrame.lead.z,{desks:deskZones});
+      patrolFrame.escorts.forEach((pose,i)=>zoneAudit.check("护卫"+(i+1),"escort",pose.x,pose.z,{desks:deskZones}));
+    }
+    if(hasCourt3D()){
+      const result=court3D.render(size.width,size.height,{
+        project:projection,
+        scaleHeight:(heightM,z)=>heightM*room.standingProjection*depthScale(z),
+        officers:[actors[0],actors[3]],
+        working:seats.filter(isWorking).map(seat=>({id:seat.name,x:seat.x,z:seat.z,groupX:seat.group.x})),
+        seatedFramingHeight:1.31*Math.max(0,...hitboxes.filter(box=>box.seat.group).map(box=>box.height/.57))/projection(0,0).scale,
+        attendantOverride:handoffPose?.attendant || null,
+        // 第 9 条：皇帝面谕中给出御驾覆盖位，并冻结自主剧目时钟（让路）
+        royalOverride:royalSample?.pose || null,
+        holdCourt:Boolean(royalRun)
+      },timestamp,moving);
+      if(moving){
+        zoneAudit.check("皇帝","emperor",result.royal.x,result.royal.z);
+        zoneAudit.check("左侍从","attendant",result.left.x,result.left.z);
+        zoneAudit.check("右侍从(剧目)","attendant",result.right.x,result.right.z);
+      }
+      for(const {z,paint} of result.spriteCommands)atDepth(z,()=>paint(traffic));
+      obstacles.push(...result.spriteBoxes);
+      wall.dataset.courtMotion=result.action;
+      wall.dataset.workDance=JSON.stringify(result.workDance);
+      if(result.performance)wall.dataset.courtTroupe=result.performance.join(":");
+      else delete wall.dataset.courtTroupe;
+      wall.dataset.courtFoot=[result.royal.x.toFixed(2),result.royal.z.toFixed(2)].join(",");
+      const projectedFeet=[result.royal,result.left,result.right].map(({x,z})=>window.courtProjectGround(projection,x,z));
+      const biggestDesk=Math.max(0,...hitboxes.filter(box=>box.seat.group).map(box=>box.height/.57));
+      wall.dataset.courtGround=JSON.stringify({feet:projectedFeet,frame:hallFrame,cast:result.measurements,biggestDesk,elapsed:result.elapsed,royal:{x:result.royal.x,z:result.royal.z}});
+    }
+    // 动作挂真账（1008 第五节）：宰相先去卡住的工位「催问」，没有卡住的就轮着走工位调度；
+    // 纪委先去进入自验阶段（进度 ≥80%）的工位「查验」，没有就轮着巡查。
+    if(moving && timestamp-lastMinisterRound>28000){
+      const blocked=seats.filter(seat=>seat.tone==="wait");
+      const visit=blocked.length?blocked:seats.filter(isWorking);
+      const seat=visit[Math.floor(timestamp/28000)%Math.max(1,visit.length)];
+      if(seat){sendDuty(actors[0],{x:seat.x,z:seat.z+1.48});actors[0].errand=blocked.length?"催问 · "+displayName(seat):"调度 · "+displayName(seat);}
+      lastMinisterRound=timestamp;
+    }
+    if(moving && workingGroups().size && timestamp-lastNotice>18000){
+      const checking=seats.filter(seat=>isWorking(seat) && seat.progress>=.8);
+      const visit=checking.length?checking:seats.filter(isWorking);
+      const seat=visit[(Math.floor(timestamp/18000)+Math.max(1,Math.floor(visit.length/2)))%visit.length];
+      if(seat){sendDuty(actors[3],{x:seat.x,z:seat.z+1.25});actors[3].errand=(checking.length?"查验 · ":"巡查 · ")+displayName(seat);}
+      lastNotice=timestamp;
+    }
+    const roles=[];
+    for(const actor of actors)if(actor!==patrol){
+      const h=drawActor(actor,traffic,moving?timestamp:0);
+      roles.push({name:actor.name,mode:h.mode,x:h.x,y:h.y,height:h.height/.55});
+    }
+    const pilgrimsState=drawJourney(traffic,moving?timestamp:0);
+    drawWBTeam(traffic,moving?timestamp:0);
+    drawLocalTeam(traffic,moving?timestamp:0);
+    for(const [person,walk] of seatWalks)drawSeatWalker(person,walk,traffic,moving?timestamp:0);
+    const yorkie=yorkieTrail.tick(patrolFrame.lead,patrolFrame.visible);
+    if(yorkie){
+      drawYorkie(yorkie,traffic,moving?timestamp:0);
+      if(moving)zoneAudit.check("约克夏","yorkie",yorkie.x,yorkie.z,{desks:deskZones});
+    }
+    drawDelivery(traffic);
+    drawLinkage(traffic,moving?timestamp:0);
+    patrolHit=drawPatrol(traffic,patrolFrame);
+    for(const group of activeGroups) groupDeck(group,traffic);
+    drawModelTeam(traffic,moving?timestamp:0);
+    depthLayers.sort((a,b)=>a.z-b.z).forEach(layer=>layer.paint());
+    if(patrolHit)placeHit(patrolHit);
+    if(guardMeasurement && guardMeasurement.x>=Math.max(hallBounds.left,0) &&
+      guardMeasurement.x<=Math.min(hallBounds.right,size.width) &&
+      guardMeasurement.y-guardMeasurement.height<size.height && guardMeasurement.y>0)
+      trackedNames.push({text:"锦衣卫",...guardMeasurement});
+    for(const name of trackedNames){
+      if(name.x>=0 && name.x<=size.width && name.y-name.height>=0 && name.y-name.height<size.height)
+        drawTrackedName(traffic,name);
+    }
+    paintNames(traffic);
+    if(noGoMark){
+      if(timestamp<noGoMark.until){
+        traffic.save();
+        traffic.font="600 12px "+NAME_FONT;
+        const label="此处不可去";
+        const w=traffic.measureText(label).width+16;
+        traffic.fillStyle="#3d0f0ad9";
+        traffic.beginPath();traffic.roundRect(noGoMark.x-w/2,noGoMark.y-32,w,20,5);traffic.fill();
+        traffic.lineWidth=1;traffic.strokeStyle="#d9a85a";traffic.stroke();
+        traffic.fillStyle="#ffd9a8";traffic.textAlign="center";traffic.textBaseline="middle";
+        traffic.fillText(label,noGoMark.x,noGoMark.y-21);
+        traffic.restore();
+      }else noGoMark=null;
+    }
+    drawLanterns(traffic,timestamp);
+    placeTablet();
+    wall.dataset.courtLayout=JSON.stringify({labels:teamTags,obstacles,dogs,guard:guardMeasurement,typing,roles,pilgrims:pilgrimsState,
+      duties:roleMoves.size,delivery:delivery?.seat.name || null});
+    if(moving && zoneAudit.report().frames%30===0)wall.dataset.zoneAudit=JSON.stringify(zoneAudit.report());
+    if(moving)motionFrame=requestAnimationFrame(drawTraffic);
+  }
+
+  function placeHit(hit){
+    const button=buttons.get(hit.seat);
+    const radiusX=Math.max(10,hit.width),radiusY=Math.max(11,hit.height);
+    button.style.cssText="left:"+(hit.x-radiusX)+"px;top:"+(hit.y-radiusY)+
+      "px;width:"+radiusX*2+"px;height:"+radiusY*2+"px";
+  }
+
+  function placeControls(){
+    const key=JSON.stringify([size.width,size.height,camera.zoom,camera.target?.x,camera.target?.z,selected?.name,hitboxes.map(hit=>hit.seat.name)]);
+    const shown=new Set(hitboxes.map(hit=>hit.seat));
+    for(const seat of seats) buttons.get(seat).hidden=!shown.has(seat);
+    buttons.get(chief).hidden=!shown.has(chief);
+    if(key===positionKey) return;
+    positionKey=key;
+    for(const hit of hitboxes) placeHit(hit);
+    if(!selected) return;
+    const hit=selected===patrol ? patrolHit : hitboxes.find(item=>item.seat===selected);
+    if(!hit) return;
+    const w=tip.offsetWidth,h=tip.offsetHeight;
+    const pane=canvas.getBoundingClientRect();
+    const plaques=[...wall.querySelectorAll(".court-tablet")].map(element=>{
+      const box=element.getBoundingClientRect();
+      return {left:box.left-pane.left-8,top:box.top-pane.top-8,right:box.right-pane.left+8,bottom:box.bottom-pane.top+8};
+    });
+    const avoid=[...plaques,...teamTags];
+    // 任务卡只许贴着人物放（右、左、下、上四个锚点位里挑重叠最少的），不许再退到屏幕角落：
+    // 旧版带两个角落兜底位（左下、右下），避让排序时它们重叠最少、总能赢，卡就跑到左下角去了（2026-12-03 老板报）。
+    const candidates=[
+      [hit.x+hit.width+10,hit.y-h/2],[hit.x-hit.width-w-10,hit.y-h/2],
+      [hit.x-w/2,hit.y+hit.height+10],[hit.x-w/2,hit.y-hit.height-h-10]
+    ].map(([a,b])=>[clamp(a,8,size.width-w-8),clamp(b,8,size.height-h-8)]);
+    const overlap=([x,y])=>avoid.reduce((sum,r)=>sum+
+      Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*
+      Math.max(0,Math.min(y+h,r.bottom)-Math.max(y,r.top)),0);
+    candidates.sort((a,b)=>overlap(a)-overlap(b));
+    const [x,y]=candidates[0];
+    tip.style.left=x+"px";
+    tip.style.top=y+"px";
+  }
+
+  function render(timestamp){
+    scheduled=0;
+    if(wall.hidden || !ctx)return;
+    if(!imagesRequested) {
+      imagesRequested=true;
+      court3D=createAnimation();
+      for(const [index,url] of imageNames.entries()) pictures[index].src=window.chituPreviewAtlases?.[url] || url;
+    }
+    const bounds=canvas.getBoundingClientRect();
+    if(!bounds.width || !bounds.height)return;
+    const dpr=Math.min(2,devicePixelRatio);
+    if(bounds.width!==size.width || bounds.height!==size.height || dpr!==size.dpr) {
+      size={width:bounds.width,height:bounds.height,dpr};
+      canvas.width=Math.round(size.width*dpr);
+      canvas.height=Math.round(size.height*dpr);
+      routes.width=canvas.width;
+      routes.height=canvas.height;
+      traffic.setTransform(dpr,0,0,dpr,0,0);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,size.width,size.height);
+    const frameProjection=makeProjection(size.width,size.height);
+    hitboxes=[];
+    teamTags=[];
+    const {width,depth}=overview;
+    const origin=frameProjection(-width/2,-depth/2),end=frameProjection(width/2,depth/2);
+    hallBounds={left:origin.x,top:origin.y,right:end.x,bottom:end.y};
+    hallFrame=photographFrame(origin,end);
+    projection=(x,z)=>({x:hallFrame.left+(x/width+.5)*hallFrame.width,
+      y:hallFrame.top+(z/depth+.5)*hallFrame.height,scale:hallFrame.height/room.depthM});
+    if(hall.naturalWidth) {
+      if(camera.zoom===1 && (origin.y>1 || end.y<size.height-1)) {
+        ctx.save();
+        ctx.globalAlpha=.22;
+        ctx.filter="blur(14px)";
+        drawHall({x:0,y:0},{x:size.width,y:size.height});
+        ctx.restore();
+      }
+      drawHall(origin,end);
+    }
+    controlDeck();
+    if(!hasCourt3D())drawAttendants();
+    const activeGroups=visibleGroups();
+    for(const seat of seats) if(visibleSeat(seat,activeGroups)) hitboxes.push(drawFurniture(seat,ctx,0,false));
+    for(const actor of actors) if(actor!==patrol) hitboxes.push(drawActor(actor,traffic,0,false));
+    const chiefHit=drawChief(traffic,0,false);
+    if(chiefHit)hitboxes.push(chiefHit);
+    cancelAnimationFrame(motionFrame);
+    drawTraffic(timestamp,true);
+    placeControls();
+  }
+
+  // —— 左上实物牌匾（1012 第三节、1090 第 7 条）——
+  // 深色木匾、金边、金字，挂在左侧第一、二根柱子之间的梁下；按大殿底图坐标定位，跟着画面一起缩放。
+  // 只写三行：在干 N · 卡住 N · 今天干成 N；字高＝队牌那一级再放大一倍。点开看详情（2 小时内警报、卡住的事）。
+  const tablet=wall.querySelector("[data-tablet]");
+  const tabletLines=wall.querySelector("[data-tablet-lines]");
+  const tabletDetail=wall.querySelector("[data-tablet-detail]");
+  const tabletBody=wall.querySelector("[data-tablet-body]");
+  const TABLET_ANCHOR={x:640/4096,y:250/2048};
+  function placeTablet(){
+    if(!tablet || screenMode || !hallFrame)return;
+    const font=2*nameFont("team",personHeight(profiles.officer,-1.4));
+    tablet.style.setProperty("--tablet-font",font.toFixed(1)+"px");
+    // 匾心对准左侧第一、二根柱子之间；画面左缘裁掉一截时，至少留出 14 像素，不让匾出画。
+    const width=tablet.offsetWidth || 240;
+    const x=Math.max(14,hallFrame.left+hallFrame.width*TABLET_ANCHOR.x-width/2), y=hallFrame.top+hallFrame.height*TABLET_ANCHOR.y;
+    const key=x.toFixed(1)+","+y.toFixed(1);
+    if(tablet.dataset.at!==key){tablet.dataset.at=key;tablet.style.left=x+"px";tablet.style.top=y+"px";}
+    if(!tabletDetail.hidden){
+      const box=tablet.getBoundingClientRect(),pane=canvas.getBoundingClientRect();
+      tabletDetail.style.left=Math.max(8,box.left-pane.left)+"px";
+      tabletDetail.style.top=Math.min(size.height-tabletDetail.offsetHeight-8,box.bottom-pane.top+8)+"px";
+    }
+  }
+  function tabletText(model){
+    const L=window.chituLive;
+    const working=model.working ? model.working.length : "暂无";
+    const stuckList=model.stuck;
+    const longest=stuckList?.find(item=>Number.isFinite(item.since));
+    const stuck=stuckList ? stuckList.length : "暂无";
+    const done=model.doneToday ? model.doneToday.length : "暂无";
+    return {lines:["在干 "+working,"卡住 "+stuck,"今天干成 "+done],
+      strip:"在干 "+working+" · 卡住 "+stuck+(longest?"（最久 "+L.span(model.now-longest.since)+"，等"+longest.who+"）":"")+" · 今天干成 "+done};
+  }
+  function renderTabletDetail(model){
+    const L=window.chituLive;
+    const block=(title,items,empty)=>{
+      const wrap=document.createElement("section");
+      const h=document.createElement("h3");h.textContent=title;wrap.append(h);
+      if(!items){const p=document.createElement("p");p.textContent="数据读不到";wrap.append(p);return wrap;}
+      if(!items.length){const p=document.createElement("p");p.textContent=empty;wrap.append(p);return wrap;}
+      const ol=document.createElement("ol");
+      for(const item of items){
+        const li=document.createElement("li");
+        const url=item.ref?.url;
+        const node=document.createElement(url?"a":"span");
+        if(url){node.href=url.startsWith("/")?"."+url:url;node.target="_blank";node.rel="noopener";}
+        node.textContent=item.text;li.append(node);ol.append(li);
+      }
+      wrap.append(ol);return wrap;
+    };
+    tabletBody.replaceChildren(
+      block("警报（2 小时内）",model.alerts.map(a=>({text:a.where+" · "+L.span(model.now-a.since)+"前",ref:a.ref})),"没有"),
+      block("卡住",model.stuck?.map(s=>({text:s.where+" · 等"+s.who+" · "+(Number.isFinite(s.since)?L.span(model.now-s.since):"时长未登记"),ref:s.ref})),"没有"),
+      block("今天干成",model.doneToday?.map(d=>({text:L.clock(d.at)+" "+d.title,ref:d.ref})),"今天还没有")
+    );
+  }
+  let lastDone=null;
+  window.chituLive?.subscribe(model=>{
+    const {lines,strip}=tabletText(model);
+    // 朝堂牌匾的「在干」只认 live.json 的真数（卡住、今天干成照旧走台账模型）。
+    if(!screenMode && liveWorkingCount!==null)lines[0]="在干 "+liveWorkingCount;
+    if(tabletLines)tabletLines.replaceChildren(...lines.map(text=>{const span=document.createElement("span");span.textContent=text;return span;}));
+    const stripText=document.querySelector("[data-strip-text]");
+    if(stripText)stripText.textContent=strip;
+    if(tabletDetail && !tabletDetail.hidden)renderTabletDetail(model);
+    // 钟：今天又有一件终验通过（首次读数只立基线，不响）。
+    const done=model.doneToday?.length ?? null;
+    if(lastDone!==null && done!==null && done>lastDone)ringBell();
+    if(done!==null)lastDone=done;
+    let mark=document.querySelector(".demo-mark");
+    if(model.demo && !mark){mark=document.createElement("div");mark.className="demo-mark";mark.textContent="示例数据";document.body.append(mark);}
+  });
+  tablet?.addEventListener("click",()=>{
+    tabletDetail.hidden=!tabletDetail.hidden;
+    tablet.setAttribute("aria-expanded",String(!tabletDetail.hidden));
+    if(!tabletDetail.hidden && window.chituLiveModel)renderTabletDetail(window.chituLiveModel);
+    placeTablet();
+  });
+  wall.querySelector("[data-tablet-close]")?.addEventListener("click",()=>{tabletDetail.hidden=true;tablet.setAttribute("aria-expanded","false");tablet.focus();});
+
+  // —— 钟鼓：不用涟漪，改成殿内宫灯一齐亮一下、烛火一晃，配钟声（声音默认关，1012 第四节）——
+  // 宫灯位置取自大殿底图（4096×2048 像素坐标）：梁下吊灯和台前座灯，左右对称。
+  const LANTERNS=[[368,92,1.25],[800,122,1.1],[1378,68,1.1],[1057,348,.7],[1365,338,.7],[1722,318,.65]]
+    .flatMap(([x,y,r])=>[[x,y,r],[4096-x,y,r]]);
+  let bellAt=-Infinity;
+  function drawLanterns(surface,time){
+    const age=(time-bellAt)/1000;
+    if(age>=0 && age<2.4)wall.dataset.lanternAge=age.toFixed(2);
+    if(!(age>=0 && age<2.4) || !hallFrame){ if(canvas.style.filter)canvas.style.filter=""; return; }
+    // 起亮 0.18 秒，满亮停 0.5 秒，再慢慢落回去；同时整殿暖光微微提一下。
+    const envelope=age<.18?age/.18:age<.7?1:Math.exp(-(age-.7)*1.7);
+    surface.save();
+    surface.globalCompositeOperation="lighter";
+    surface.fillStyle="rgba(255,190,110,"+(.07*envelope).toFixed(3)+")";
+    surface.fillRect(hallFrame.left,hallFrame.top,hallFrame.width,hallFrame.height);
+    // 整殿灯一亮：大殿底图本身提亮、略暖，带烛火一晃（亮度随时间小幅抖动）；灯周围再加一圈光晕落在木作上。
+    const sway=1+.06*Math.sin(time/37)*Math.sin(time/91);
+    canvas.style.filter="brightness("+(1+.24*envelope*sway).toFixed(3)+") saturate("+(1+.12*envelope).toFixed(3)+")";
+    LANTERNS.forEach(([x,y,r],i)=>{
+      const flicker=.82+.18*Math.sin(time/47+i*1.7)*Math.sin(time/83+i);
+      const px=hallFrame.left+hallFrame.width*x/4096, py=hallFrame.top+hallFrame.height*y/2048;
+      // 灯一亮，照亮灯周围的木作和地面（光晕约 3 倍灯径），不是灯本身发白。
+      const radius=hallFrame.width*.075*r;
+      const glow=surface.createRadialGradient(px,py,0,px,py,radius);
+      glow.addColorStop(0,"rgba(255,220,150,"+(.85*envelope*flicker).toFixed(3)+")");
+      glow.addColorStop(.3,"rgba(255,175,85,"+(.42*envelope*flicker).toFixed(3)+")");
+      glow.addColorStop(1,"rgba(255,140,60,0)");
+      surface.fillStyle=glow;
+      surface.fillRect(px-radius,py-radius,radius*2,radius*2);
+    });
+    surface.restore();
+  }
+  const soundButton=wall.querySelector("[data-sound]");
+  const soundOn=()=>{try{return localStorage.getItem("chitu.sound")==="on";}catch{return false;}};
+  function syncSound(){soundButton?.setAttribute("aria-pressed",String(soundOn()));if(soundButton)soundButton.title=soundOn()?"钟声：开":"钟声（默认关）";}
+  soundButton?.addEventListener("click",()=>{try{localStorage.setItem("chitu.sound",soundOn()?"off":"on");}catch{}syncSound();if(soundOn())chime();});
+  syncSound();
+  // 模特队开关（页面按钮，2026-12-04 晚老板令）：点开＝模特队按既有规则上殿陪站，
+  // 点关＝全体回队清场；默认关，不落盘（刷新回到关）。声音仍归声音总开关管，本按钮不碰。
+  const modelButton=wall.querySelector("[data-model-team]");
+  let modelTeamOn=false;
+  function syncModelButton(){
+    modelButton?.setAttribute("aria-pressed",String(modelTeamOn));
+    if(modelButton)modelButton.title=modelTeamOn?"模特队：开":"模特队（默认关）";
+  }
+  modelButton?.addEventListener("click",()=>{
+    modelTeamOn=!modelTeamOn;
+    window.setModelTeamEnabled?.(modelTeamOn);
+    syncModelButton();
+    requestDraw(true);
+  });
+  syncModelButton();
+  let audio;
+  function chime(){
+    try{
+      audio ||= new AudioContext();
+      const t=audio.currentTime+.02;
+      // 编钟式的钟声：几个非谐和泛音，各自指数衰减。
+      for(const [ratio,gain,decay] of [[1,.32,3.2],[2.76,.14,1.8],[5.4,.07,1.1],[8.93,.035,.7]]){
+        const osc=audio.createOscillator(),amp=audio.createGain();
+        osc.type="sine";osc.frequency.value=196*ratio;
+        amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(gain,t+.008);amp.gain.exponentialRampToValueAtTime(.0001,t+decay);
+        osc.connect(amp).connect(audio.destination);osc.start(t);osc.stop(t+decay+.05);
+      }
+    }catch{}
+  }
+  function ringBell(){
+    bellAt=performance.now();
+    wall.dataset.bell=String(Date.now());
+    if(soundOn())chime();
+    requestDraw(true);
+  }
+
+  // 磬（第 4 条完成交接）：石磬声——高音泛音、快起慢落，与编钟的低音分开。受声效开关管（调用处判）。
+  function qing(){
+    try{
+      audio ||= new AudioContext();
+      const t=audio.currentTime+.02;
+      for(const [ratio,gain,decay] of [[1,.20,1.6],[2.4,.09,.9],[4.1,.045,.5]]){
+        const osc=audio.createOscillator(),amp=audio.createGain();
+        osc.type="sine";osc.frequency.value=1568*ratio;
+        amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(gain,t+.006);amp.gain.exponentialRampToValueAtTime(.0001,t+decay);
+        osc.connect(amp).connect(audio.destination);osc.start(t);osc.stop(t+decay+.05);
+      }
+    }catch{}
+  }
+  // 急促鼓点（第 11 条急件）：三连低鼓，短促。受声效开关管（调用处判）。
+  function drum(){
+    try{
+      audio ||= new AudioContext();
+      const t0=audio.currentTime+.02;
+      for(let i=0;i<3;i++){
+        const t=t0+i*.16;
+        const osc=audio.createOscillator(),amp=audio.createGain();
+        osc.type="sine";osc.frequency.setValueAtTime(150,t);osc.frequency.exponentialRampToValueAtTime(70,t+.09);
+        amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(.28,t+.008);amp.gain.exponentialRampToValueAtTime(.0001,t+.12);
+        osc.connect(amp).connect(audio.destination);osc.start(t);osc.stop(t+.15);
+      }
+    }catch{}
+  }
+
+  // 上朝人声（第 13 条，定版七项第 4 项）：自家声音模型生成的两段人声随页面托管，
+  // 第三批上朝场面在行礼后调 window.chituCourtVoice.sequence()：先齐呼、后皇帝
+  // 回话，顺序定死、逐字原文。声效开关的唯一例外（定版七项第 6 项）：上朝是
+  // 老板亲手点的场面，点下去即视为要听，这两段人声不受 chitu.sound 开关拦截；
+  // 其余声效（钟/磬/鼓/腾云）照旧受开关管。音频文件缺失时静默降级，不许报错断页。
+  const courtVoice={
+    chant:new Audio("./assets/court-voice-chant.mp3"),
+    emperor:new Audio("./assets/court-voice-emperor.mp3")
+  };
+  for(const clip of Object.values(courtVoice)){
+    clip.preload="auto";
+    clip.addEventListener("error",()=>{clip.dataset.failed="1";});
+  }
+  function playClip(clip){
+    return new Promise(resolve=>{
+      if(!clip || clip.dataset.failed){resolve(false);return;}
+      const done=ok=>{clip.removeEventListener("ended",onEnd);clip.removeEventListener("error",onErr);resolve(ok);};
+      const onEnd=()=>done(true), onErr=()=>done(false);
+      clip.addEventListener("ended",onEnd);clip.addEventListener("error",onErr);
+      try{clip.currentTime=0;}catch{}
+      clip.play().catch(()=>done(false));
+    });
+  }
+  async function playCourtVoices(){
+    wall.dataset.courtVoice="chant";
+    await playClip(courtVoice.chant);
+    wall.dataset.courtVoice="emperor";
+    await playClip(courtVoice.emperor);
+    delete wall.dataset.courtVoice;
+  }
+  window.chituCourtVoice=Object.freeze({
+    chant:()=>playClip(courtVoice.chant),
+    emperor:()=>playClip(courtVoice.emperor),
+    sequence:playCourtVoices
+  });
+
+  function sync(){
+    controlButton.setAttribute("aria-pressed",String(camera.target===control));
+    fullscreenButton.setAttribute("aria-pressed",String(document.fullscreenElement===wall));
+    const fullscreenLabel=document.fullscreenElement===wall?"退出全屏":"全屏";
+    fullscreenButton.setAttribute("aria-label",fullscreenLabel);
+    fullscreenButton.title=fullscreenLabel;
+    requestDraw(true);
+  }
+
+  function adjust(action){
+    if(action==="reset"){camera=initial();select(null);}
+    if(action==="in" || action==="out"){
+      const direction=action==="in"?1:-1;
+      camera.zoom=clamp(camera.zoom*Math.pow(1.24,direction),.72,4);
+      if(camera.zoom<=1)camera.target=null;
+      else if(selected===patrol) {
+        camera.target=patrolFrame.lead;
+      } else if(selected)camera.target=selected;
+    }
+    if(action==="control"){
+      if(camera.target===control)camera=initial();
+      else {
+        select(null);
+        camera={...initial(),target:control,zoom:2.15};
+      }
+    }
+    if(action==="fullscreen"){
+      if(document.fullscreenElement===wall) document.exitFullscreen?.().catch(()=>{});
+      else wall.requestFullscreen?.().catch(()=>{live.textContent="此浏览器不支持网页全屏，请使用浏览器的全屏功能。";});
+    }
+    sync();
+  }
+  wall.querySelectorAll("[data-camera]").forEach(button=>button.addEventListener("click",()=>adjust(button.dataset.camera)));
+  tip.querySelector("[data-close-seat]").addEventListener("click",()=>{const last=selected;select(null);buttons.get(last)?.focus();});
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape" && selected){ const last=selected; select(null);buttons.get(last)?.focus(); }
+  });
+  document.addEventListener("fullscreenchange",sync);
+  // 名册页点木牌跳到朝堂那一队：?team=<队名>，镜头拉近到该队。
+  const params=new URLSearchParams(location.search);
+  const focusTeam=groups.find(group=>group.title===params.get("team"));
+  if(focusTeam)camera={zoom:2.1,target:{x:focusTeam.x,z:focusTeam.z}};
+  // 演示开关（验收截图用）：?play=delivery 立即演一趟交货；?play=bell 立即亮宫灯。
+  const play=params.get("play");
+  let playQueued=false;
+  let playIndex=0;
+  const queueDemoDelivery=()=>{
+    const working=seats.filter(isWorking);
+    const seat=working[playIndex++%Math.max(1,working.length)];
+    if(seat && !delivery && !deliveries.length)deliveries.push({seat,task:seat.job});
+  };
+  window.addEventListener(window.chituContract.events.office,()=>{
+    if(playQueued || play!=="delivery")return;
+    playQueued=true;
+    queueDemoDelivery();
+    setInterval(queueDemoDelivery,45000);
+  });
+  if(play==="bell")setTimeout(()=>ringBell(),4000);
+  document.addEventListener("visibilitychange",()=>requestDraw(true));
+  reducedMotion.addEventListener("change",()=>requestDraw(true));
+  new ResizeObserver(()=>requestDraw(true)).observe(stage);
+  canvas.addEventListener("wheel",event=>{
+    event.preventDefault();
+    adjust(event.deltaY<0?"in":"out");
+  },{passive:false});
+  canvas.addEventListener("pointerdown",event=>{
+    if(event.button!==0)return;
+    drag={x:event.clientX,y:event.clientY,target:camera.target || overview,moved:false};
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener("pointermove",event=>{
+    if(!drag)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    drag.moved ||= Math.hypot(dx,dy)>5;
+    if(!drag.moved || camera.zoom<=1)return;
+    const base=sceneScale(size.width,size.height);
+    camera.target={x:clamp(drag.target.x-dx/(base.x*camera.zoom),overview.x-overview.width/2,overview.x+overview.width/2),
+      z:clamp(drag.target.z-dy/(base.z*camera.zoom),overview.z-overview.depth/2,overview.z+overview.depth/2)};
+    requestDraw(true);
+  });
+  canvas.addEventListener("pointerup",event=>{
+    if(drag && !drag.moved){
+      const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+      const hit=[...hitboxes,patrolHit].filter(Boolean).filter(p=>Math.abs(x-p.x)<p.width && Math.abs(y-p.y)<p.height)
+        .sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
+      if(hit){toggle(hit.seat);buttons.get(hit.seat).focus({preventScroll:true});}
+      else if(controlBox && x>=controlBox.left && x<=controlBox.right && y>=controlBox.top && y<=controlBox.bottom) adjust("control");
+      else if(selected && seats.includes(selected) && sceneState.current==="none" && !seatWalks.has(selected)
+        && hallFrame && x>=hallFrame.left && x<=hallFrame.left+hallFrame.width && y>=hallFrame.top && y<=hallFrame.top+hallFrame.height)
+        orderSeatWalk(selected,x,y);
+      else select(null);
+    }
+    drag=null;
+  });
+  canvas.addEventListener("pointercancel",()=>{drag=null;});
+  // 第 9 条 · 皇帝走位（本地触发，兜底）：老板在本页点人派活成功（panel-dispatch.js 发
+  // chitu:dispatch-sent）→ 皇帝下阶走到收件人桌前说话再回座；连派排队依次走。
+  // 数据侧触发（补件 4：issue 事件 fromBoss）是正路，在 processEvents 里进同一条 royalQueue。
+  function dispatchTarget(detail){
+    if(!detail)return null;
+    if(detail.label==="宰相")return {point:{x:officerPosts.minister.x,z:-3.47},label:"宰相"};
+    if(detail.label==="纪委")return {point:{x:officerPosts.discipline.x,z:-3.47},label:"纪委"};
+    const slot=detail.target || detail.seat;
+    const mapped=linkage?.mapEventSeat(slot,liveSeatMap);
+    if(mapped?.type==="seat"){
+      const seat=seats.find(item=>item.name===mapped.name);
+      if(seat)return {point:{x:seat.x,z:seat.z+1.32},label:displayName(seat)};
+    }
+    if(mapped?.type==="actor"){
+      const post=mapped.name==="宰相"?officerPosts.minister:officerPosts.discipline;
+      return {point:{x:post.x,z:-3.47},label:mapped.name};
+    }
+    return null;
+  }
+  window.addEventListener("chitu:dispatch-sent",({detail})=>{
+    const target=dispatchTarget(detail);
+    if(target)royalQueue.push(target);
+  });
+  // 第 1 条点选走路：已选中某人时再点地面——屏幕点反投影回地面坐标（与画人用的同一把投影尺，
+  // hallFrame 是含镜头变换的底图框），点到禁区/家具就落到最近合法点并闪「此处不可去」小标。
+  function groundFromScreen(px,py){
+    return {x:((px-hallFrame.left)/hallFrame.width-.5)*overview.width,
+      z:((py-hallFrame.top)/hallFrame.height-.5)*overview.depth};
+  }
+  function orderSeatWalk(seat,px,py){
+    const ground=groundFromScreen(px,py);
+    const legal=nearestLegalPoint("courier",ground.x,ground.z,{desks:deskZones});
+    if(!legal)return;
+    if(legal.adjusted)noGoMark={x:px,y:py,until:performance.now()+1800};
+    startSeatWalk(seat,{x:legal.x,z:legal.z},{holdMs:20000,speed:1.1,kind:"tap"});
+  }
+  wall.querySelectorAll("[data-scene]").forEach(button=>button.addEventListener("click",()=>requestScene(button.dataset.scene)));
+  requestDraw(true);
+})();
+
+
+
+
+
+
+

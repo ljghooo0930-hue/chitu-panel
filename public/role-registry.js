@@ -1,0 +1,2 @@
+// Generated from roles.json.
+window.chituRoleRegistry=[{"name":"老板","aliases":["总指挥"]},{"name":"主聊天（幕僚）","aliases":["主聊天","幕僚"]},{"name":"东京（世外高人）","aliases":["东京","世外高人","亲爹","work","work-new","work3-new","work4","work4-new","work5","专席"]},{"name":"宰相","aliases":["丞相"]},{"name":"纪委","aliases":[]},{"name":"锦衣卫","aliases":[]},{"name":"哮天犬","aliases":[]},{"name":"打捞队","aliases":[]},{"name":"大丰收","aliases":[]},{"name":"各部工坊（各干活线）","aliases":["各部工坊","各干活线","CO","ZZ","WB"]},{"name":"朝堂大会","aliases":[]},{"name":"清道夫","aliases":[]},{"name":"史官","aliases":[]}];
