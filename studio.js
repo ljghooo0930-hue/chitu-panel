@@ -72,6 +72,16 @@
     if(!screenMode && person.tone==="idle")
       filter=(filter==="none"?"":filter+" ")+"brightness(0.68) saturate(0.75)";
     return filter;
+  // 行走图按人（老板 2026-12-05 硬规矩：走路时衣服不许换来换去）：工位的人走动
+  // 必须穿本人那身衣服——有朝代官服的用本朝代行走条（以本人站立图为底版补的
+  // 行走帧、衣色已逐帧对回）；行走条没加载到时退本人站立图静帧（同衣同人），
+  // 不许中途换成通用行走条里的陌生人。通用条只留给本来就穿它的专职角色（跑腿等）。
+  const dynastyWalkImage=(dynasty,direction,fallbackFigure)=>{
+    const side=dynasty && asset("court-walk-official-"+dynasty+"-side");
+    if(side?.naturalWidth)return {image:side,frames:4};
+    if(fallbackFigure?.naturalWidth)return {image:fallbackFigure,frames:1};
+    return {image:walkSheet[direction==="left"?"right":direction] || walkSheet.right,frames:4};
+  };
   };
   let court3D, imagesRequested=false;
   const createAnimation=()=>window.createCourtAnimation?.({emperor:emperorPoses,women:womenPoses,officers:officerPoses,right:rightAttendant,walk:emperorWalk,walkLeft:leftWalk,walkRight:rightWalk,embrace:embracePose,dance:danceSteps,lapPair,stair:stairLeft,stairRight,stairsBoth:womenStairs,troupe:troupePoses,
@@ -157,7 +167,7 @@
   const patrolMotion=createHallPatrol();
   const yorkieTrail=createYorkieTrail();
   // 区域表逐帧自查：浏览器里跑多久就查多久，计数挂在 window.chituZoneAudit（10 分钟实跑凭据从这里取）。
-  const {deskBoxes,createZoneAudit,nearestLegalPoint,assignRestSpots,assignCourtRanks}=window.courtZones;
+  const {deskBoxes,createZoneAudit,nearestLegalPoint,assignRestSpots,assignCourtRanks,courtRankOf,COURT_FRONT_ROW,COURT_GUARD_ROW}=window.courtZones;
   const deskZones=deskBoxes([...seats,...wbStations],seat=>seat.group.depth<5?room.workstationNarrowM:room.workstationWideM);
   const zoneAudit=createZoneAudit();
   window.chituZoneAudit=zoneAudit;
@@ -411,10 +421,15 @@
     const tangbohuStand=!pose.walking && person.group?.persona==="tangbohu";
     let image,frames=1,frame=0;
     if(pose.walking){
-      image=walkImage(dynasty,pose.direction);
-      frames=4;frame=pose.frame||0;
+      const picked=dynastyWalkImage(dynasty,pose.direction,
+        dynasty ? asset("court-handoff-official-"+dynasty) : null);
+      image=picked.image;frames=picked.frames;frame=picked.frames>1?(pose.frame||0):0;
     }else if(tangbohuStand){
       image=asset("court-tangbohu-stand");
+    }else if(walk.kind==="court"){
+      // 上朝站定＝面向皇帝：用各朝代背身站立图；没有朝代官服的（WB 工位）用通用背身图。
+      image=(dynasty && asset("court-handoff-official-"+dynasty+"-back")) || walkSheet.back;
+      if(image===walkSheet.back){frames=4;frame=0;}
     }else{
       image=(dynasty && asset("court-handoff-official-"+dynasty)) || walkSheet.front;
       if(image===walkSheet.front){frames=4;frame=0;}
@@ -447,13 +462,82 @@
     }
   }
 
+  // —— 上朝班首行/侍卫行（站队图定版特别位）——
+  // 宰相、纪委、史官、打捞队、锦衣卫、幕僚长与两只狗不是工位席位，走一套与 seatWalks
+  // 平行的 castWalks：开朝时各自从现位走到定版位站定（面向龙椅），散朝原路返回。
+  // 演员靠 drawActor 读 cast 姿态（优先于出巡），锦衣卫靠 patrolFrame 覆盖（巡逻时钟
+  // 在 cast 期间冻结，归位后从冻结点续巡），幕僚长靠改 chief 坐标滑行（他没有步行帧），
+  // 狗靠在 drawTraffic 里改走 cast 落点（约克夏不再跟巡逻尾迹、雪纳瑞不再逐工位陪伴）。
+  const castWalks=new Map();  // key（人名/狗名）→ cast 记录
+  let lastYorkiePose=null;    // 约克夏上一帧的尾迹落点（开朝时作它的出发点）
+  function castPoseOf(name){
+    const cast=castWalks.get(name);
+    return cast?.pose ? {...cast.pose,phase:cast.pose.walking?"out":"court"} : null;
+  }
+  function startCastWalks(time){
+    const fronts=new Map(COURT_FRONT_ROW.map(spot=>[spot.key,spot]));
+    const guards=new Map(COURT_GUARD_ROW.map(spot=>[spot.key,spot]));
+    const addCast=(key,home,spot,kind)=>{
+      if(!spot || !home)return;
+      const existing=castWalks.get(key);
+      if(existing && existing.phase!=="back")return;
+      const from=existing?.pose ? {x:existing.pose.x,z:existing.pose.z} : home;
+      const routes=kind==="seat" ? seatRoute(from,spot,{desks:deskZones}) : roleRoute(from,spot,kind);
+      castWalks.set(key,{key,routes,home,spot,kind,started:time,phase:"out",backAt:0,pose:null,
+        outDur:routes.out.length/1.7*1000,backDur:routes.back.length/1.7*1000,
+        standPose:{...spot,walking:false,frame:0,direction:"back"}});
+    };
+    for(const actor of actors){
+      const spot=fronts.get(actor.name) || guards.get(actor.name);
+      if(spot)addCast(actor.name,{x:actor.x,z:actor.z},spot,actor.profile==="salvage"?"salvage":"officer");
+    }
+    addCast("幕僚长",{x:chief.x,z:chief.z},fronts.get("幕僚长"),"officer");
+    addCast("锦衣卫",{x:patrolFrame.lead.x,z:patrolFrame.lead.z},guards.get("锦衣卫"),"seat");
+    addCast("约克夏",lastYorkiePose || {x:patrolFrame.lead.x,z:patrolFrame.lead.z},guards.get("约克夏"),"seat");
+    const houndSeat=seats.find(isWorking);
+    addCast("雪纳瑞",houndSeat ? {x:houndSeat.x+1,z:houndSeat.z+.43}
+      : {x:patrolFrame.lead.x,z:patrolFrame.lead.z},guards.get("雪纳瑞"),"seat");
+  }
+  function tickCastWalks(time){
+    if(!time){for(const cast of castWalks.values())cast.pose=null;return;}
+    for(const [key,cast] of castWalks){
+      if(cast.phase==="out"){
+        const elapsed=time-cast.started;
+        if(elapsed>=cast.outDur){cast.phase="hold";cast.pose=cast.standPose;}
+        else cast.pose=trackWalk(cast.routes.out,elapsed/1000,cast.outDur/1000,"guard");
+      }else if(cast.phase==="hold"){
+        cast.pose=cast.standPose;
+        if(sceneState.phase==="dismiss" || sceneState.current!=="court"){
+          cast.phase="back";
+          cast.backAt=time;
+        }
+      }else{
+        const elapsed=time-cast.backAt;
+        if(elapsed>=cast.backDur){
+          if(key==="幕僚长"){chief.x=cast.home.x;chief.z=cast.home.z;}
+          castWalks.delete(key);
+          continue;
+        }
+        cast.pose=trackWalk(cast.routes.back,elapsed/1000,cast.backDur/1000,"guard");
+      }
+      if(key==="幕僚长" && cast.pose){chief.x=cast.pose.x;chief.z=cast.pose.z;}
+      if(cast.pose && (key==="宰相" || key==="纪委" || key==="史官" || key==="打捞队"))
+        zoneAudit.check(key,key==="宰相"?"minister":key==="纪委"?"discipline":key==="史官"?"historian":"salvage",
+          cast.pose.x,cast.pose.z,{desks:deskZones});
+    }
+  }
+
   // —— 柱 2 场面调度 —— 本地树里此前只有 1578 在东京仓的骨架，真身（本机）没有；
   // 本批按 1506 柱 2 口径在 studio.js 补上：只认 none/rest/court/show，同一时刻只一个、
   // 后到的排队；场面期间 sendDuty 冻结排队（见 sendDuty）、交货暂停新开一趟（在半路的
   // 先演完才开场，见 requestScene 的 pending），散场后逐个补放。纯画面，不写账。
   let sceneSig="";
   const courtAudio={};
-  function sceneMembers(){
+  function sceneMembers(name){
+    // 上朝硬规矩（2026-12-04 老板令）：全员入列、无一例外——不按可见性筛，
+    // 平日没数据的席位（小叶、调度助理等）上朝时一样离座上毯；休息维持现行口径。
+    if(name==="court")
+      return [...seats,...wbStations].filter(person=>!seatWalks.has(person));
     const activeGroups=visibleGroups();
     const present=seats.filter(seat=>visibleSeat(seat,activeGroups) && !seatWalks.has(seat));
     return [...present,...wbStations.filter(station=>!seatWalks.has(station))];
@@ -473,14 +557,33 @@
     if(delivery){sceneState.pending=name;return;}
     beginScene(name,performance.now());
   }
+  // —— 上朝与模特陪站的相互作用 —— 模特陪站开着时点上朝，模特若还留在
+  // 工位陪站位上，会混进上朝画面（实测：爬姿模特被带到龙椅台前、按爬姿帧的
+  // 矮高标定放大成巨型身影压在龙椅上）。规矩：开朝先收模特回列，散朝再恢复。
+  // 模特层（court-model-wire＋渲染段）在位时记下开关状态并关掉——关掉后模特
+  // 全体回位、画面不再画模特；模特层不在位（本分支单跑）时整段为空操作。
+  let modelTeamHeldForCourt=false;
+  function holdModelTeamForCourt(){
+    const wire=window.chituModelWireInstance;
+    if(wire?.snapshot?.().enabled && window.setModelTeamEnabled){
+      modelTeamHeldForCourt=true;
+      window.setModelTeamEnabled(false);
+    }
+  }
+  function releaseModelTeamAfterCourt(){
+    if(!modelTeamHeldForCourt)return;
+    modelTeamHeldForCourt=false;
+    window.setModelTeamEnabled?.(true);
+  }
   function beginScene(name,time){
+    if(name==="court")holdModelTeamForCourt();
     sceneState.current=name;
     try{window.chituBgm?.setScene?.(name);}catch{/* BGM 不在位静默（court-sfx.js） */}
     sceneState.phase="gather";
     sceneState.phaseAt=time;
-    sceneState.members=sceneMembers();
+    sceneState.members=sceneMembers(name);
     const people=sceneState.members.map(person=>({name:person.name,x:person.x,z:person.z,
-      groupKey:person.group?.title,groupX:person.group?.x}));
+      groupKey:person.group?.title,groupX:person.group?.x,rank:courtRankOf(person.group?.dress)}));
     if(name==="rest"){
       restSessions++;
       const spots=assignRestSpots(people,{desks:deskZones});
@@ -490,18 +593,21 @@
           action:REST_ACTIONS[(i+restSessions)%REST_ACTIONS.length]});
       });
     }else{
-      const byPerson=new Map(assignCourtRanks(people,{desks:deskZones}).map(r=>[r.person.name,r.spot]));
+      const byPerson=new Map(assignCourtRanks(people).map(r=>[r.person.name,r.spot]));
       for(const person of sceneState.members){
         const spot=byPerson.get(person.name);
         if(spot)startSeatWalk(person,spot,{holdMs:Infinity,speed:1.7,kind:"court"});
       }
+      startCastWalks(time);
     }
   }
   function endScene(){
+    const ended=sceneState.current;
     sceneState.current="none";
     try{window.chituBgm?.setScene?.("none");}catch{/* BGM 不在位静默（court-sfx.js） */}
     sceneState.phase="";
     sceneState.members=[];
+    if(ended==="court")releaseModelTeamAfterCourt();
     for(const actor of actors)resumeDuty(actor);
     const next=sceneState.queue.shift();
     if(next)requestScene(next);
@@ -761,7 +867,7 @@
   // 不再只听派单台账那份槽位账（那份全报空闲）。live.json 席位名 → 朝堂工位名；
   // work-new 在现行朝堂里没有常设工位，不接（见回执映射表）；WO 接云端 Work Buddy
   // 的调度助理席、小叶 Codex#1..#6 直对同名工位（2026-12-05 接真数据，老板亲裁）。
-  const liveSeatMap=Object.freeze({work:"主会话","work3-new":"work3-new",work4:"work4","work4-new":"work4-new",work5:"work5","专席":"专席",CO:"CO#1",WO:"调度助理","小叶 Codex#1":"小叶 Codex#1","小叶 Codex#2":"小叶 Codex#2","小叶 Codex#3":"小叶 Codex#3","小叶 Codex#4":"小叶 Codex#4","小叶 Codex#5":"小叶 Codex#5","小叶 Codex#6":"小叶 Codex#6",ZZ:"亲妈 1"});
+  const liveSeatMap=Object.freeze({work:"主会话","work3-new":"work3-new",work4:"work4","work4-new":"work4-new",work5:"work5","专席":"专席",CO:"CO#1",WO:"调度助理","小叶 Codex#1":"小叶 Codex#1","小叶 Codex#2":"小叶 Codex#2","小叶 Codex#3":"小叶 Codex#3","小叶 Codex#4":"小叶 Codex#4","小叶 Codex#5":"小叶 Codex#5","小叶 Codex#6":"小叶 Codex#6","嘉豪 Codex#1":"JH#1","嘉豪 Codex#2":"JH#2","嘉豪 Codex#3":"JH#3","嘉豪 Codex#4":"JH#4","嘉豪 Codex#5":"JH#5","嘉豪 Codex#6":"JH#6",ZZ:"亲妈 1"});
   let liveSeats=null, liveWorkingCount=null, wbSeats=null;
   function applyLiveSeats(){
     if(!liveSeats)return;
@@ -1118,7 +1224,11 @@
       if(!run?.plan || !sample)continue;
       const pose=sample.pose, dynasty=run.seat?.group.dress?.[1];
       let image=null,frames=1,frame=0;
-      if(pose.walking){image=walkImage(dynasty,pose.direction);frames=4;frame=pose.frame || 0;}
+      if(pose.walking){
+        const picked=dynastyWalkImage(dynasty,pose.direction,
+          dynasty ? asset("court-handoff-official-"+dynasty) : null);
+        image=picked.image;frames=picked.frames;frame=picked.frames>1?(pose.frame || 0):0;
+      }
       else if(dynasty)image=asset("court-handoff-official-"+dynasty+(pose.carrying?"":"-empty"));
       if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
       roleSprite(surface,image,pose,{stature:profiles.officer*(pose.stance ?? 1),frames,frame,tint:seatTintOf(run.seat)});
@@ -1468,21 +1578,32 @@
 
   function drawActor(actor,surface,time=0,collect=true) {
     const handoff=false;
-    const pose=collect?moveDuty(actor,time):null;
-    if(pose && collect && time)zoneAudit.check(actor.name,actor.profile,pose.x,pose.z,{desks:deskZones});
+    // 上朝 cast 期间以 cast 姿态为准（站队图定版位），出巡姿态让位、cast 结束自动恢复。
+    const pose=castPoseOf(actor.name) ?? (collect?moveDuty(actor,time):null);
+    if(pose && collect && time && !castWalks.has(actor.name))
+      zoneAudit.check(actor.name,actor.profile,pose.x,pose.z,{desks:deskZones});
     const activity=actor.profile==="historian" || actor.profile==="salvage";
     let feet=actor;
     let image=actor.image;
     let frames=1,frame=0;
     let stature=profiles[actor.profile]*(actor.seated?profiles.seatedRatio/.72:1);
-    if(pose && (pose.walking || pose.phase==="report" || handoff)){
+    if(pose && (pose.walking || pose.phase==="report" || pose.phase==="court" || handoff)){
       feet=pose;
+      // cast（上朝入列）期间：打捞队不留坐姿分身在本位，改按行进方向用背/正/侧
+      // 行走条站列；史官没有站立素材档，原 duty 图是数组（取不到图会退回连桌坐像），
+      // cast 期间一律换专用站立背/正图——上朝毯上不许有人坐着。
+      const fromCast=Boolean(castWalks.get(actor.name)?.pose);
       if(actor.profile==="salvage"){
-        roleSprite(surface,asset("court-duty-salvage-home"),actor,{stature:profiles.salvage});
-        image=asset("court-handoff-side");
+        if(!fromCast)roleSprite(surface,asset("court-duty-salvage-home"),actor,{stature:profiles.salvage});
+        image=asset(fromCast && pose.direction==="front" ? "court-handoff-front"
+          : fromCast && pose.direction==="back" ? "court-handoff-back" : "court-handoff-side");
       }else image=dutyAssets[actor.profile];
       if(image?.naturalWidth){frames=4;frame=pose.frame || 0;}
       else image=actor.image;
+      if(fromCast && actor.profile==="historian"){
+        const standing=asset(pose.direction==="front" ? "court-historian-front" : "court-historian-back");
+        if(standing?.naturalWidth){image=standing;frames=1;frame=0;}
+      }
       if(handoff && !pose.walking && asset("court-handoff-minister").naturalWidth){
         image=asset("court-handoff-minister");frames=1;frame=0;
       }
@@ -2034,11 +2155,12 @@
     if(sceneState.current==="none"){advanceDelivery(timestamp,moving);advanceLinkage(timestamp,moving);}
     tickScene(moving?timestamp:0);
     tickSeatWalks(moving?timestamp:0);
+    tickCastWalks(moving?timestamp:0);
     const activeGroups=visibleGroups();
     for(const seat of seats) {
       if(!visibleSeat(seat,activeGroups)) continue;
       atDepth(seat.z+.64,()=>drawFurniture(seat,traffic,moving?timestamp:0));
-      if(isWorking(seat)) {
+      if(isWorking(seat) && !castWalks.has("雪纳瑞")) {
         const half=(seat.group.depth<5?room.workstationNarrowM:room.workstationWideM)*depthScale(seat.z)/2;
         drawHound(seat.x+half+.123,seat.z+.43,traffic,"schnauzer",moving?timestamp:0,seat.group,seat.name);
       }
@@ -2048,8 +2170,16 @@
         queueSeatName(displayName(seat),point.x,point.y+point.scale*.13,personHeight(profiles.officer,seat.z),seat.z+.64);
       }
     }
-    patrolFrame=patrolMotion.tick(moving && patrolClock!==null?timestamp-patrolClock:0);
+    // 上朝 cast 期间巡逻时钟冻结：锦衣卫由 cast 接管走位，散朝归位后从冻结点续巡。
+    patrolFrame=patrolMotion.tick(moving && patrolClock!==null && !castWalks.has("锦衣卫")?timestamp-patrolClock:0);
     patrolClock=moving ? timestamp : null;
+    const guardCast=castWalks.get("锦衣卫");
+    if(guardCast?.pose){
+      const p=guardCast.pose;
+      patrolFrame={...patrolFrame,visible:true,chat:null,escorts:[],
+        lead:{x:p.x,z:p.z,direction:p.walking?p.direction:"back",frame:p.frame || 0,
+          moving:Boolean(p.walking),dx:0,dz:0}};
+    }
     if(moving && patrolFrame.visible){
       zoneAudit.check("锦衣卫","guard",patrolFrame.lead.x,patrolFrame.lead.z,{desks:deskZones});
       patrolFrame.escorts.forEach((pose,i)=>zoneAudit.check("护卫"+(i+1),"escort",pose.x,pose.z,{desks:deskZones}));
@@ -2107,10 +2237,33 @@
     drawWBTeam(traffic,moving?timestamp:0);
     drawLocalTeam(traffic,moving?timestamp:0);
     for(const [person,walk] of seatWalks)drawSeatWalker(person,walk,traffic,moving?timestamp:0);
-    const yorkie=yorkieTrail.tick(patrolFrame.lead,patrolFrame.visible);
-    if(yorkie){
-      drawYorkie(yorkie,traffic,moving?timestamp:0);
-      if(moving)zoneAudit.check("约克夏","yorkie",yorkie.x,yorkie.z,{desks:deskZones});
+    const yorkieCast=castWalks.get("约克夏");
+    if(yorkieCast){
+      // cast 期间尾迹停更（喂不可见让它清账，散朝后在主将身后重整），狗走 cast 落点。
+      yorkieTrail.tick(patrolFrame.lead,false);
+      if(yorkieCast.pose)drawYorkie({x:yorkieCast.pose.x,z:yorkieCast.pose.z,
+        direction:yorkieCast.pose.walking?yorkieCast.pose.direction:"back",
+        moving:Boolean(yorkieCast.pose.walking),frame:yorkieCast.pose.frame || 0,distanceMeters:0},
+        traffic,moving?timestamp:0);
+    }else{
+      const yorkie=yorkieTrail.tick(patrolFrame.lead,patrolFrame.visible);
+      if(yorkie){
+        lastYorkiePose={x:yorkie.x,z:yorkie.z};
+        drawYorkie(yorkie,traffic,moving?timestamp:0);
+        if(moving)zoneAudit.check("约克夏","yorkie",yorkie.x,yorkie.z,{desks:deskZones});
+      }
+    }
+    const schnauzerCast=castWalks.get("雪纳瑞");
+    if(schnauzerCast?.pose){
+      const sheet=schnauzerClear.naturalWidth?schnauzerClear:schnauzerRest;
+      if(sheet?.naturalWidth){
+        const pose=schnauzerCast.pose;
+        const drawn=roleSprite(traffic,sheet,pose,{stature:profiles.schnauzer,frames:4,
+          frame:pose.walking?(pose.frame || 0):Math.floor(timestamp/2400)%4});
+        if(drawn)dogs.push({breed:"schnauzer",seat:null,group:"侍卫行",x:drawn.point.x,y:drawn.point.y,
+          width:drawn.width,height:drawn.height,worldX:pose.x,worldZ:pose.z,frame:pose.frame || 0,
+          moving:Boolean(pose.walking),distanceMeters:0,shadowX:drawn.point.x,shadowY:drawn.point.y-drawn.height*.026});
+      }
     }
     drawDelivery(traffic);
     drawLinkage(traffic,moving?timestamp:0);
