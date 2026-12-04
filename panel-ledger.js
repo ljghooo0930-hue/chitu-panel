@@ -1,6 +1,6 @@
 // 赤兔调度台 · 面板新账模块（正式切换第 5 步，2026-12-05）。
-// 只读 ./panel-feed.json（主账喂数，与 live.json 并行产出）：
-//   六态计数＋逐单四档（没人领／领了没开工／正在干／干到几成）＋依赖加显「在等 X」。
+// 只读 ./panel-feed.json（主账数据，与 live.json 并行产出）：
+//   六态计数＋逐单四档（没人领／领了没开工／在干／干到几成）＋依赖加显「在等 X」。
 // 口径（合同 v0.4）：
 //   - 干到几成只认 progress 真值；没回报只显已干时长，不许编百分比（§6.1/§9.8）。
 //   - PENDING_CLAIM 且 depends_on_unmet 非空，加显「在等 <未清编号>」（§6.2 乙9）。
@@ -29,9 +29,23 @@
     return Math.floor(sec / 3600) + "小时" + Math.floor((sec % 3600) / 60) + "分";
   }
 
+  // 钟点一律北京时间（线9审计 S3）：feed 的 as_of／resolve_deadline 是 UTC ISO，
+  // 旧写法直截字符串会差 8 小时。走 Intl 按 Asia/Shanghai 格式化，解析不了才回退。
+  var clockFmt = null;
+  try {
+    clockFmt = new Intl.DateTimeFormat("zh-CN", {
+      timeZone: "Asia/Shanghai", hour12: false,
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+  } catch (e) { clockFmt = null; }
   function fmtClock(iso) {
     if (!iso) return "—";
-    try { return iso.slice(11, 19); } catch (e) { return "—"; }
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "—";
+    if (clockFmt) {
+      try { return clockFmt.format(d); } catch (e) { /* 落回退 */ }
+    }
+    try { return d.toISOString().slice(11, 19); } catch (e) { return "—"; }
   }
 
   var module = null, head = null, body = null;
@@ -77,7 +91,7 @@
           t.main_state === "CLAIMED_NOT_STARTED" || t.main_state === "BLOCKED");
       }).length;
       head.textContent = "调度台 · 新账：没人领 " + pending.length + " · 领了没开工 " + claimed.length +
-        " · 正在干 " + doing.length + " · 卡住 " + blocked.length +
+        " · 在干 " + doing.length + " · 卡住 " + blocked.length +
         (stale ? " · 过期 " + stale : "");
       body.innerHTML = "";
 
@@ -89,7 +103,7 @@
       tierSection("领了没开工", claimed, function (t) {
         return t.ticket_no + " · " + (t.claimant || "—") + (t.wait_seconds && t.wait_seconds.S2 != null ? " · 发号起 " + fmtDur(t.wait_seconds.S2) : "");
       });
-      tierSection("正在干", doing, function (t) {
+      tierSection("在干", doing, function (t) {
         var s = t.ticket_no + " · " + (t.claimant || "—") + " · ";
         if (typeof t.progress === "number") s += "干到 " + t.progress + "%";
         else s += "已干 " + fmtDur(t.wait_seconds ? t.wait_seconds.S2 : null);
@@ -108,8 +122,8 @@
         return t.ticket_no + (t.wait_seconds && t.wait_seconds.S4 != null ? " · 用时 " + fmtDur(t.wait_seconds.S4) : "");
       });
       var staleNote = feed.as_of
-        ? ("喂数时刻 " + fmtClock(feed.as_of) + (stale ? " · " + stale + " 单过期（10 分钟未更新）" : ""))
-        : "喂数时刻未知";
+        ? ("更新时刻 " + fmtClock(feed.as_of) + (stale ? " · " + stale + " 单过期（10 分钟未更新）" : ""))
+        : "更新时刻未知";
       body.appendChild(el("div", "color:#777;margin-top:6px", staleNote + " · 单据状态以主账为准"));
     } catch (e) { /* 模块失败不许影响面板 */ }
   }
@@ -120,9 +134,9 @@
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (data) {
           if (data) render(data);
-          else { ensureModule(); head.textContent = "调度台 · 新账：暂时读不到喂数"; }
+          else { ensureModule(); head.textContent = "调度台 · 新账：暂时读不到"; }
         })
-        .catch(function () { ensureModule(); head.textContent = "调度台 · 新账：暂时读不到喂数"; });
+        .catch(function () { ensureModule(); head.textContent = "调度台 · 新账：暂时读不到"; });
     } catch (e) { /* 同上 */ }
   }
 

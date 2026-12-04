@@ -95,6 +95,20 @@
   const floorX=scene.legacyFloorXScale;
   // 工位布局与 10 分钟越界模拟同一处定义（court-zones.mjs）。
   const seats=window.courtZones.courtSeats(registeredGroups,floorX);
+  // 合同补席（extraSeats，如东京组 work-new）：网格外手定位的常设席位，在页面席位表
+  // 里按合同声明落位（dx/dz 相对组心，x 按 floorX 缩放、z 不缩放，与网格口径一致）。
+  // 不进 courtSeats 网格表：那张表的序号被区域模拟的在跑抽样口径钉死，补席只追加
+  // 在页面席位表末尾，网格席位坐标与次序一字不动。组对象取网格席位上那一份，
+  // 保证 groupDeck 数席、分组归属与网格席位同源。
+  for(const group of registeredGroups){
+    for(const extra of group.extraSeats || []){
+      const host=seats.find(seat=>seat.group.title===group.title);
+      if(!host) continue;
+      seats.push({group:host.group,name:extra.name,
+        x:host.group.x+extra.dx*floorX,z:group.z+extra.dz,
+        tone:"unknown",job:"",variant:0});
+    }
+  }
   const groups=[...new Set(seats.map(seat=>seat.group))];
   const officerPosts=window.courtOfficerPosts;
   // 2026-12-03 布局改版（老板 18:16 令）：取经团队搬到打捞队左侧（原左下位置让给张小龙团队）。
