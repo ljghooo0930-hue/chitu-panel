@@ -47,3 +47,9 @@ if r.returncode != 0:
         print("push failed:", r.stderr[-300:]); sys.exit(1)
 print("pushed")
 PYEOF'
+
+# 第二批接线（1581 events 段的下行）：把东京已合好 events 段的 live.json 拉回本机
+# public/，4173 的朝堂页 fetch("./live.json") 才吃得到 seats+events。拉失败只警告，
+# 不许拖垮已完成的推送；页面侧有 10 分钟过期口径，旧文件不会被当新鲜数用。
+./tokyo.sh scp root@100.125.180.82:/root/chitu-panel/live.json ../public/live.json >/dev/null \
+  || echo "warn: live.json pull-back failed" >&2
