@@ -28,13 +28,16 @@
     {title:"嘉豪 Codex",x:6.55,z:1.46,width:8.4,depth:3.94,rows:[3,3],prefix:"JH#",legacy:["j","嘉豪美国 Codex#"]},
     {title:"里昂 Codex",x:15.85,z:1.46,width:9.2,depth:3.94,rows:[3,3],prefix:"LEON#"},
     {title:"Muse",x:12.06,z:6.57,width:17.7,depth:5.55,rows:[5,5],prefix:"A",legacy:["缪斯#"]},
-    // 唐伯虎（视觉总监，2026-12-05 老板亲点入殿）：一人一院，席位落位 x=9.75、z=1.47——
-    // 东侧嘉豪与里昂两阵之间的隔道里、与桌阵中段齐平，南望本机助理线阵（他的线就在那儿跑，
-    // 状态源在 studio.js 按 chat 归属认人）。落位实测：不占任何现行组工位；全席步行路线、
-    // 清道夫全席路线逐点验 0 违规、最长列队路线与无他时同为 18.5 米（站队新分配器口径）。
+    // 唐伯虎（视觉总监，2026-12-05 老板亲点入殿）：一人一院。2026-12-05 老板在截图上亲手
+    // 画圈改位：席位落位 x=19.28、z=-0.70——大殿东侧、里昂阵以东靠右柱的开阔地面，桌锚点
+    // (19.28,-0.06) 压在老板红圈中心上。落位实测（与接线同口径）：不占任何现行组工位、桌框
+    // 与任何桌不重叠；全席步行路线违规点 2 处＝基线原有的旧分配器老账（A2 擦 A1 桌角），
+    // 本次零新增；清道夫全席路线 0 违规；站队新分配器口径下他的列位由官服定位（文班
+    // rank 31），不随席位动。z 若再往南到 -0.56，清道夫去北侧工位的路线会被桌框堵死，
+    // 故定点卡在 -0.70——红圈范围内最贴圈心又全过的点。
     // 名牌就是他本人——已按序加进明朝名臣池（见 officialsByDynasty，卡在明池第 23 位，
     // 前面各组占位一位不动）。
-    {title:"唐伯虎",office:"画院",engine:"视觉总监",x:12.0,z:1.2,width:2.4,depth:3.94,rows:[1],spacing:2.21,names:["唐伯虎"],persona:"tangbohu"}
+    {title:"唐伯虎",office:"画院",engine:"视觉总监",x:23.73,z:-0.97,width:2.4,depth:3.94,rows:[1],spacing:2.21,names:["唐伯虎"],persona:"tangbohu"}
   ].map(group=>Object.freeze({...group,dress:Object.freeze(dressByTeam[group.title])})));
   const roster=Object.freeze(groups.flatMap(group=>Array.from({length:group.rows.reduce((sum,row)=>sum+row,0)},(_,i)=>{
     const ordinal=i+1;

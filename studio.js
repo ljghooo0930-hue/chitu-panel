@@ -1004,7 +1004,7 @@
       if(batched){surface.fillStyle="#c0271b";surface.fillRect(-dw*.11,-dh*1.045,dw*.20,dh*.07);}
       surface.restore();
     });
-    const image=asset(batched?"court-handoff-official-明":"court-handoff-official-明-empty");
+    const image=asset(batched?"court-hairui-mark":"court-hairui-read");
     if(image?.naturalWidth){
       const drawn=roleSprite(surface,image,HAIRUI_POST,{stature:profiles.officer*(profiles.seatedRatio/.72),frames:1});
       if(drawn)drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:HAIRUI_POST.z,standing:personHeight(profiles.officer,HAIRUI_POST.z)});
