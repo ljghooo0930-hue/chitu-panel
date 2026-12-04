@@ -70,7 +70,12 @@
       var pending = by("PENDING_CLAIM"), claimed = by("CLAIMED_NOT_STARTED"),
         doing = by("IN_PROGRESS"), blocked = by("BLOCKED"),
         verifying = by("PENDING_VERIFY"), verified = by("VERIFIED");
-      var stale = feed.stale_count || 0;
+      // 过期只对还在干的单计：已核销/待核销的单心跳本就停了，标过期是噪声（feed 的
+      // stale_count 不分状态，模块这里按状态过滤后自计）。
+      var stale = tickets.filter(function (t) {
+        return t.stale === true && (t.main_state === "IN_PROGRESS" ||
+          t.main_state === "CLAIMED_NOT_STARTED" || t.main_state === "BLOCKED");
+      }).length;
       head.textContent = "调度台 · 新账：没人领 " + pending.length + " · 领了没开工 " + claimed.length +
         " · 正在干 " + doing.length + " · 卡住 " + blocked.length +
         (stale ? " · 过期 " + stale : "");
