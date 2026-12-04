@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-05 04:31:38",
- "generatedEpoch": 1796416298,
+ "generatedAt": "2026-12-05 04:36:39",
+ "generatedEpoch": 1796416599,
  "probeError": null,
  "seats": [
   {
@@ -80,28 +80,28 @@
    "task": "visual-qc-test-r2",
    "plain": "visual-qc-test-r2",
    "queue": [],
-   "lastActive": "2026-12-05 04:27:35",
-   "lastActiveEpoch": 1796416055
+   "lastActive": "2026-12-05 04:32:34",
+   "lastActiveEpoch": 1796416354
   },
   {
    "name": "WO（WorkBuddy）",
    "group": "老板电脑",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "jw-panorama",
+   "plain": "jw-panorama",
    "queue": [],
-   "lastActive": "2026-12-04 19:12:44",
-   "lastActiveEpoch": 1796382764
+   "lastActive": "2026-12-05 04:32:34",
+   "lastActiveEpoch": 1796416354
   },
   {
    "name": "wb1",
    "group": "老板电脑 · WorkBuddy",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "jw-panorama",
+   "plain": "在干活",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-05 04:32:34",
+   "lastActiveEpoch": 1796416354
   },
   {
    "name": "wb2",
@@ -240,8 +240,8 @@
    "task": "merge-subpkg-split-p123-fix",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:43",
-   "lastActiveEpoch": 1796416303
+   "lastActive": "2026-12-05 04:36:33",
+   "lastActiveEpoch": 1796416593
   },
   {
    "name": "嘉豪 Codex#2",
@@ -250,8 +250,8 @@
    "task": "merge-func-L5-bundle-rebuild",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:53",
-   "lastActiveEpoch": 1796416313
+   "lastActive": "2026-12-05 04:36:41",
+   "lastActiveEpoch": 1796416601
   },
   {
    "name": "嘉豪 Codex#3",
@@ -260,8 +260,8 @@
    "task": "func-L5-bundle-rebuild-fix",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:09",
-   "lastActiveEpoch": 1796416269
+   "lastActive": "2026-12-05 04:36:43",
+   "lastActiveEpoch": 1796416603
   },
   {
    "name": "嘉豪 Codex#4",
@@ -297,11 +297,11 @@
    "name": "ZZ（亲妈）",
    "group": "老板电脑",
    "status": "在干",
-   "task": "wash-b13-cont",
-   "plain": "wash-b13-cont",
+   "task": "wash-b14-cont",
+   "plain": "wash-b14-cont",
    "queue": [],
-   "lastActive": "2026-12-05 04:26:17",
-   "lastActiveEpoch": 1796415977
+   "lastActive": "2026-12-05 04:28:06",
+   "lastActiveEpoch": 1796416086
   },
   {
    "name": "验线-照人",
@@ -388,30 +388,6 @@
    "chat": "清道夫"
   },
   {
-   "name": "桥-清道夫-给站立文件瘦身做「暂存版」-51cc",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-05 04:13:20",
-   "lastActiveEpoch": 1796415200,
-   "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
-   "chat": "清道夫"
-  },
-  {
-   "name": "桥-清道夫-给站立文件瘦身做「暂存版」-7269",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-05 04:13:20",
-   "lastActiveEpoch": 1796415200,
-   "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
-   "chat": "清道夫"
-  },
-  {
    "name": "桥-清道夫-范围收窄：PROACTIVE",
    "group": "本机 · 纪委助理线",
    "status": "空闲",
@@ -474,12 +450,12 @@
   {
    "name": "桥-宰相-老板电脑刚重启",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "老板电脑刚重启，亲妈五条洗图线全停了",
-   "plain": "老板电脑刚重启，亲妈五条洗图线全停了",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:19",
-   "lastActiveEpoch": 1796416279,
+   "lastActive": "2026-12-05 04:33:16",
+   "lastActiveEpoch": 1796416396,
    "chatId": "c4ce0dd5-c6b6-47f6-8ab9-341f48e0f814",
    "chat": "宰相"
   },
@@ -544,14 +520,26 @@
    "chat": "清道夫"
   },
   {
-   "name": "桥-清道夫-合并验收再补一条：TOOLS",
+   "name": "桥-清道夫-合并验收再补一条核查：老板刚",
    "group": "本机 · 纪委助理线",
    "status": "在干",
-   "task": "合并验收再补一条：TOOLS 暂存定格 13,785",
-   "plain": "合并验收再补一条：TOOLS 暂存定格 13",
+   "task": "合并验收再补一条核查：老板刚定「同类合并」——你拼 ",
+   "plain": "在核查老板刚定「同类合并」——你拼",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:19",
-   "lastActiveEpoch": 1796416279,
+   "lastActive": "2026-12-05 04:35:23",
+   "lastActiveEpoch": 1796416523,
+   "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
+   "chat": "清道夫"
+  },
+  {
+   "name": "桥-清道夫-合并验收再补一条：TOOLS",
+   "group": "本机 · 纪委助理线",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
+   "lastActive": "2026-12-05 04:35:23",
+   "lastActiveEpoch": 1796416523,
    "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
    "chat": "清道夫"
   },
@@ -570,12 +558,12 @@
   {
    "name": "桥-清道夫-给站立文件 AGENTS.m",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "给站立文件 AGENTS.md 的后半做瘦身「暂存版」",
-   "plain": "给站立文件 AGENTS.md 的后半做瘦身「暂存版」",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:19",
-   "lastActiveEpoch": 1796416279,
+   "lastActive": "2026-12-05 04:35:23",
+   "lastActiveEpoch": 1796416523,
    "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
    "chat": "清道夫"
   },
@@ -588,6 +576,18 @@
    "queue": [],
    "lastActive": "2026-12-05 04:31:19",
    "lastActiveEpoch": 1796416279,
+   "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
+   "chat": "清道夫"
+  },
+  {
+   "name": "桥-清道夫-老板刚补一条压法-21a3",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "老板刚补一条压法",
+   "plain": "老板刚补一条压法",
+   "queue": [],
+   "lastActive": "2026-12-05 04:35:23",
+   "lastActiveEpoch": 1796416523,
    "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
    "chat": "清道夫"
   },
@@ -610,8 +610,8 @@
    "task": "把老板电脑的新母仓重建做完（老板 2026-12-0",
    "plain": "把老板电脑的新母仓重建做完（老板 -12-0",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:19",
-   "lastActiveEpoch": 1796416279,
+   "lastActive": "2026-12-05 04:35:23",
+   "lastActiveEpoch": 1796416523,
    "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
    "chat": "幕僚"
   },
@@ -658,8 +658,8 @@
    "task": "你是独立验收线（等条件盯守派出）：增量验收 L5 冻",
    "plain": "你是独立验收线（等条件盯守派出）：增量验收 L5 冻",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:19",
-   "lastActiveEpoch": 1796416279,
+   "lastActive": "2026-12-05 04:35:23",
+   "lastActiveEpoch": 1796416523,
    "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
    "chat": "幕僚"
   },
@@ -678,31 +678,43 @@
   {
    "name": "桥-新纪委-续办「包体积门」落地——老板",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "续办「包体积门」落地——老板已于 2026-12-0",
-   "plain": "续办「包体积门」落地——老板已于 -12-0",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:19",
-   "lastActiveEpoch": 1796416279,
+   "lastActive": "2026-12-05 04:33:16",
+   "lastActiveEpoch": 1796416396,
    "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
    "chat": "新纪委"
   },
   {
    "name": "桥-清道夫-MEMORY 后半暂存版第二",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "MEMORY 后半暂存版第二轮压缩",
-   "plain": "MEMORY 后半暂存版第二轮压缩",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-05 04:31:19",
-   "lastActiveEpoch": 1796416279,
+   "lastActive": "2026-12-05 04:35:23",
+   "lastActiveEpoch": 1796416523,
+   "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
+   "chat": "清道夫"
+  },
+  {
+   "name": "桥-清道夫-老板刚补一条压法-c151",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "老板刚补一条压法",
+   "plain": "老板刚补一条压法",
+   "queue": [],
+   "lastActive": "2026-12-05 04:35:23",
+   "lastActiveEpoch": 1796416523,
    "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
    "chat": "清道夫"
   }
  ],
- "seatsHash": "e296ea9f93d88bc95e4122e280e5f44bd8b1075ceeea1023ac255e01b8e7ca63",
+ "seatsHash": "0c56ac1dc4e76671a14ad3563e0de8575c7dc57c2c35f09395a1ec4efa1b9cf2",
  "events": {
-  "generatedAt": "2026-12-05 04:32:06",
+  "generatedAt": "2026-12-05 04:36:56",
   "windowMinutes": 30,
   "cursor": 611,
   "issueCursor": 1640,
