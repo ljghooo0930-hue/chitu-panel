@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-04T18:15:20.344143Z",
+ "as_of": "2026-12-04T18:22:00.804469Z",
  "source": "本机主账(jw)只读；无第二本账；不从框面/信号拼凑",
  "six_states": {
   "PENDING_CLAIM": 0,
@@ -17,7 +17,7 @@
   "blocked": 0,
   "available": 5
  },
- "stale_count": 1,
+ "stale_count": 3,
  "notification_failed_count": 0,
  "tickets": [
   {
@@ -90,7 +90,7 @@
    },
    "notification_failed": false,
    "last_update_at": "2026-12-04T18:07:50.252680Z",
-   "stale": false
+   "stale": true
   },
   {
    "ticket_no": "SWITCH-MAIN",
@@ -200,7 +200,7 @@
    },
    "notification_failed": false,
    "last_update_at": "2026-12-04T18:09:29.449192Z",
-   "stale": false
+   "stale": true
   }
  ]
 }
