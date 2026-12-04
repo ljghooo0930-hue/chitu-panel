@@ -738,6 +738,7 @@
     const present=seats.filter(seat=>visibleSeat(seat,activeGroups) && !seatWalks.has(seat));
     return [...present,...wbStations.filter(station=>!seatWalks.has(station))];
   }
+  const hasManualWalk=()=>[...seatWalks.values()].some(walk=>walk.kind==="tap");
   function requestScene(name){
     if(name!=="rest" && name!=="court")return;
     // 救急口：歇进行中再点「歇」＝立即散场归位，不等静歇满 60 秒。
@@ -750,7 +751,7 @@
     }
     if(sceneState.current===name || sceneState.pending===name || sceneState.queue.includes(name))return;
     if(sceneState.current!=="none"){sceneState.queue.push(name);return;}
-    if(delivery){sceneState.pending=name;return;}
+    if(delivery || (name==="court" && hasManualWalk())){sceneState.pending=name;return;}
     beginScene(name,performance.now());
   }
   // —— 上朝与模特陪站的相互作用 —— 模特陪站开着时点上朝，模特若还留在
@@ -777,7 +778,10 @@
       holdModelTeamForCourt();
       if(!screenMode && !selected && camera.zoom===1 && !camera.target){
         const previous=camera;
-        camera={zoom:.90,target:{x:0,z:.55}};
+        const zoom=.90;
+        const scale=sceneScale(size.width,size.height).z;
+        const headroom=(size.height/2+roofSpace*scale/2)/(scale*zoom);
+        camera={zoom,target:{x:0,z:headroom-overview.depth/2-roofSpace}};
         ceremonyCamera={previous,target:camera.target};
         requestDraw(true);
       }
@@ -823,6 +827,7 @@
     sceneState.phase="";
     sceneState.members=[];
     if(ended==="court"){
+      delete wall.dataset.courtFormation;
       releaseModelTeamAfterCourt();
       if(ceremonyCamera?.target===camera.target && camera.zoom===.90){
         camera=ceremonyCamera.previous;
@@ -865,7 +870,8 @@
   }
   function tickScene(time){
     if(!time)return;
-    if(sceneState.pending && sceneState.current==="none" && !delivery){
+    if(sceneState.pending && sceneState.current==="none" && !delivery &&
+        (sceneState.pending!=="court" || !hasManualWalk())){
       const name=sceneState.pending;
       sceneState.pending=null;
       beginScene(name,time);
@@ -883,7 +889,10 @@
         if(!sceneState.members.some(person=>seatWalks.has(person)))endScene();
       }
     }else if(sceneState.current==="court"){
-      if(sceneState.phase==="gather" && (membersSettled("court") || time-sceneState.phaseAt>20000))setScenePhase("bow",time);
+      const castReady=[...castWalks.values()].every(person=>person.phase==="hold");
+      const ready=sceneState.members.filter(person=>seatWalks.get(person)?.phase==="hold").length;
+      wall.dataset.courtFormation=JSON.stringify({members:sceneState.members.length,ready,castReady});
+      if(sceneState.phase==="gather" && membersSettled("court") && castReady)setScenePhase("bow",time);
       else if(sceneState.phase==="bow" && time-sceneState.phaseAt>=1300){
         setScenePhase("herald",time);
         // 上朝人声不受声效开关管（定版七项第 6 项）：点了上朝就是要听。
