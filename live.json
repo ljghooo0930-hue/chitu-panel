@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-05 03:46:38",
- "generatedEpoch": 1796413598,
+ "generatedAt": "2026-12-05 03:51:42",
+ "generatedEpoch": 1796413902,
  "probeError": null,
  "seats": [
   {
@@ -56,12 +56,15 @@
   {
    "name": "work5",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-05 02:49:58",
-   "lastActiveEpoch": 1796410198
+   "status": "在干",
+   "task": "749 合入中；1211 Graphiti 离线小试；1227 小试结案删试验环境；",
+   "plain": "合入中",
+   "queue": [
+    "Graphiti 离线小试",
+    "小试结案删试验环境"
+   ],
+   "lastActive": "2026-12-05 03:49:58",
+   "lastActiveEpoch": 1796413798
   },
   {
    "name": "专席（work-temp-ruling）",
@@ -80,8 +83,8 @@
    "task": "huatu-cgl-cards-v3",
    "plain": "huatu-cgl-cards-v3",
    "queue": [],
-   "lastActive": "2026-12-05 03:42:21",
-   "lastActiveEpoch": 1796413341
+   "lastActive": "2026-12-05 03:47:58",
+   "lastActiveEpoch": 1796413678
   },
   {
    "name": "WO（WorkBuddy）",
@@ -236,12 +239,12 @@
   {
    "name": "嘉豪 Codex#1",
    "group": "嘉豪线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "merge-subpkg-split-p123",
+   "plain": "在干活",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-05 03:51:45",
+   "lastActiveEpoch": 1796413905
   },
   {
    "name": "嘉豪 Codex#2",
@@ -472,18 +475,6 @@
    "chat": "新纪委"
   },
   {
-   "name": "桥-唐伯虎-紧急叫停＋打回",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-05 03:28:12",
-   "lastActiveEpoch": 1796412492,
-   "chatId": "46add347-10cb-4e4a-9d38-4e4522f37e11",
-   "chat": "唐伯虎"
-  },
-  {
    "name": "桥-宰相-检查洗好的图里有没有废片-92e9",
    "group": "本机 · 纪委助理线",
    "status": "空闲",
@@ -580,18 +571,6 @@
    "chat": "宰相"
   },
   {
-   "name": "桥-幕僚-你是独立验收线-1961",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-05 03:28:12",
-   "lastActiveEpoch": 1796412492,
-   "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
-   "chat": "幕僚"
-  },
-  {
    "name": "桥-幕僚-独立验收嘉豪交的 L1 第",
    "group": "本机 · 纪委助理线",
    "status": "空闲",
@@ -658,8 +637,8 @@
    "task": "把两条卡死的洗图线停掉、错峰重派，验到出图为止。",
    "plain": "把两条卡死的洗图线停掉、错峰重派，验到出图为止",
    "queue": [],
-   "lastActive": "2026-12-05 03:46:41",
-   "lastActiveEpoch": 1796413601,
+   "lastActive": "2026-12-05 03:51:15",
+   "lastActiveEpoch": 1796413875,
    "chatId": "c4ce0dd5-c6b6-47f6-8ab9-341f48e0f814",
    "chat": "宰相"
   },
@@ -670,15 +649,39 @@
    "task": "你是统计线 A（只读分析",
    "plain": "你是统计线 A（只读分析",
    "queue": [],
-   "lastActive": "2026-12-05 03:46:41",
-   "lastActiveEpoch": 1796413601,
+   "lastActive": "2026-12-05 03:51:15",
+   "lastActiveEpoch": 1796413875,
    "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
    "chat": "新纪委"
+  },
+  {
+   "name": "桥-幕僚-你是独立验收线",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "你是独立验收线（等条件盯守派出）：增量验收嘉豪交的 ",
+   "plain": "你是独立验收线（等条件盯守派出）：增量验收嘉豪交的",
+   "queue": [],
+   "lastActive": "2026-12-05 03:51:15",
+   "lastActiveEpoch": 1796413875,
+   "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
+   "chat": "幕僚"
+  },
+  {
+   "name": "桥-唐伯虎-你是 v3 排版重投线",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "你是 v3 排版重投线",
+   "plain": "你是 v3 排版重投线",
+   "queue": [],
+   "lastActive": "2026-12-05 03:51:15",
+   "lastActiveEpoch": 1796413875,
+   "chatId": "46add347-10cb-4e4a-9d38-4e4522f37e11",
+   "chat": "唐伯虎"
   }
  ],
- "seatsHash": "7b05f128536f3aa7e2cb83cd1a23b7a7e31fae4077e48ad4338ca3c0039a2943",
+ "seatsHash": "6de2d49e8abcc502a57b5cd2465cf2713ce91cbdd83417c4bf6bf223d7a5a2a7",
  "events": {
-  "generatedAt": "2026-12-05 03:46:55",
+  "generatedAt": "2026-12-05 03:51:59",
   "windowMinutes": 30,
   "cursor": 611,
   "issueCursor": 1640,
