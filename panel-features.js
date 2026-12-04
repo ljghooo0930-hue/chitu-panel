@@ -277,6 +277,29 @@
     } catch (e) { /* 同上 */ }
   }
 
+  // ---------- 公案（角柱模块，插在等你定之后；0 件隐藏，空状态不占位） ----------
+  var gonganModule = null, gonganHead = null, gonganDetail = null;
+  function renderGongan() {
+    try {
+      if (!dock) return;
+      var g = features.gongan || { count: 0, oldest_at: null };
+      if (!gonganModule) {
+        gonganDetail = el("div");
+        gonganDetail.className = "dock-paper";
+        gonganModule = dockModule("公案", gonganDetail);
+        gonganHead = gonganModule.querySelector("summary");
+        // 等你定专区是角柱第一块，公案紧随其后（都是「等一个人来处理」的件）。
+        if (zone && zone.parentNode === dock) dock.insertBefore(gonganModule, zone.nextSibling);
+      }
+      var count = g.count || 0;
+      gonganModule.hidden = !(count > 0);
+      if (gonganHead) gonganHead.textContent = "公案 · " + count + " 件";
+      gonganDetail.innerHTML = "";
+      gonganDetail.appendChild(el("div", null, "现在堆着 " + count + " 件" + (g.oldest_at ? "，最早一件是 " + g.oldest_at + " 送到的" : "") + "。"));
+      gonganDetail.appendChild(el("div", "color:#777;margin-top:6px", "收件人认不出的信，没落到任何席位，先记在公案里，等认出来再分发。"));
+    } catch (e) { /* 同上 */ }
+  }
+
   // ---------- ⑥ 点人看履历（注入工位牌） ----------
   function stuckSentence(stuck) {
     if (!stuck) return "";
@@ -364,7 +387,7 @@
             prevDecisionCount = dc;
           }
         } catch (e) { /* 静默 */ }
-        renderBigjob(); renderDoneStrip(); renderMoney(); renderDecisions(); renderProfile();
+        renderBigjob(); renderDoneStrip(); renderMoney(); renderDecisions(); renderGongan(); renderProfile();
       })
       .catch(function () { /* 读不到就静默，下一轮再来 */ });
     fetch("./api/panel-seats", { cache: "no-store" })
@@ -377,6 +400,7 @@
     if (dock) {
       features = {};
       renderDecisions();
+      renderGongan();
       renderBigjob();
       renderDoneStrip();
       renderMoney();

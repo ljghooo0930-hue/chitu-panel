@@ -49,6 +49,30 @@
   const asset=name=>pictureByName.get(name);
   const desks=Array.from({length:6},(_,index)=>asset("court-desk-photo-"+index));
   const walkSheet={front:asset("court-handoff-front"),back:asset("court-handoff-back"),right:asset("court-handoff-side"),left:asset("court-handoff-side")};
+  // 变色 Bug 主修（2026-12-05）：工位人物走动改按本朝代官服选行走帧条，不再全员共用棕褐交货官。
+  // 资产只有 side 条：front/back 腿段也用本朝代 side 条——颜色身份全程一致优先于走向侧正；
+  // 本朝代条未就绪（无此朝代/图未加载）时退回共用 walkSheet，不让人消失。
+  const dynastyWalkSheet=dynasty=>{
+    const side=dynasty && asset("court-walk-official-"+dynasty+"-side");
+    if(!side?.naturalWidth)return walkSheet;
+    return {front:side,back:side,right:side,left:side};
+  };
+  const walkImage=(dynasty,direction)=>{
+    const sheet=dynastyWalkSheet(dynasty);
+    return sheet[direction==="left"?"right":direction] || sheet.right;
+  };
+  // 变色 Bug 次修（2026-12-05）：工位来源人物走动态补回座位同档滤镜（与 drawFurniture 同式），
+  // 消除起步/落座瞬间的明暗饱和断层。开关隔离：只有工位来源的调用点显式传 style.tint 才生效，
+  // tint 只由 seatTintOf 按本人座位 variant/tone 生成；共用 roleSprite 的护卫/侍从等永不传、永不受染。
+  // 关法：SEAT_WALK_TINT 置 false 即全员回裸画。
+  const SEAT_WALK_TINT=true;
+  const seatTintOf=person=>{
+    if(!SEAT_WALK_TINT || !person)return undefined;
+    let filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][person.variant ?? 0];
+    if(!screenMode && person.tone==="idle")
+      filter=(filter==="none"?"":filter+" ")+"brightness(0.68) saturate(0.75)";
+    return filter;
+  };
   let court3D, imagesRequested=false;
   const createAnimation=()=>window.createCourtAnimation?.({emperor:emperorPoses,women:womenPoses,officers:officerPoses,right:rightAttendant,walk:emperorWalk,walkLeft:leftWalk,walkRight:rightWalk,embrace:embracePose,dance:danceSteps,lapPair,stair:stairLeft,stairRight,stairsBoth:womenStairs,troupe:troupePoses,
     royalBack:asset("court-royal-back"),royalStairs:asset("court-royal-stairs"),
@@ -340,12 +364,12 @@
   function drawSeatWalker(person,walk,surface,time){
     const pose=walk.pose;
     if(!pose)return;
+    const dynasty=person.group?.dress?.[1];
     let image,frames=1,frame=0;
     if(pose.walking){
-      image=walkSheet[pose.direction==="left"?"right":pose.direction] || walkSheet.right;
+      image=walkImage(dynasty,pose.direction);
       frames=4;frame=pose.frame||0;
     }else{
-      const dynasty=person.group?.dress?.[1];
       image=(dynasty && asset("court-handoff-official-"+dynasty)) || walkSheet.front;
       if(image===walkSheet.front){frames=4;frame=0;}
     }
@@ -354,7 +378,7 @@
     if(walk.kind==="rest" && walk.phase==="hold" && walk.action)sway=restActionSway[walk.action]?.(time) || 0;
     if(walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow")
       sway=Math.sin(Math.PI*clamp((time-sceneState.phaseAt)/1300,0,1))*.16;
-    const drawn=roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway});
+    const drawn=roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,tint:seatTintOf(person)});
     if(!drawn)return;
     if(seats.includes(person))
       drawRoleName(displayName(person),drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:pose.z,standing:personHeight(profiles.officer,pose.z)});
@@ -389,6 +413,14 @@
   }
   function requestScene(name){
     if(name!=="rest" && name!=="court")return;
+    // 救急口：歇进行中再点「歇」＝立即散场归位，不等静歇满 60 秒。
+    if(name==="rest" && sceneState.current==="rest"){
+      if(sceneState.phase!=="return"){
+        setScenePhase("return",performance.now());
+        for(const person of sceneState.members)releaseSeatWalk(person);
+      }
+      return;
+    }
     if(sceneState.current===name || sceneState.pending===name || sceneState.queue.includes(name))return;
     if(sceneState.current!=="none"){sceneState.queue.push(name);return;}
     if(delivery){sceneState.pending=name;return;}
@@ -467,7 +499,12 @@
         setScenePhase("return",time);
         for(const person of sceneState.members)releaseSeatWalk(person);
       }
-      else if(sceneState.phase==="return" && !sceneState.members.some(person=>seatWalks.has(person)))endScene();
+      else if(sceneState.phase==="return"){
+        // 每帧重试释放：进 return 那一瞬还在路上的人，到站进 hold 后也要被放行；
+        // 一次性释放会把迟到者永久留在休息位（holdMs:Infinity），场面永不散。
+        for(const person of sceneState.members)releaseSeatWalk(person);
+        if(!sceneState.members.some(person=>seatWalks.has(person)))endScene();
+      }
     }else if(sceneState.current==="court"){
       if(sceneState.phase==="gather" && (membersSettled("court") || time-sceneState.phaseAt>20000))setScenePhase("bow",time);
       else if(sceneState.phase==="bow" && time-sceneState.phaseAt>=1300){
@@ -483,7 +520,11 @@
         setScenePhase("dismiss",time);
         for(const person of sceneState.members)releaseSeatWalk(person);
       }
-      else if(sceneState.phase==="dismiss" && !sceneState.members.some(person=>seatWalks.has(person)))endScene();
+      else if(sceneState.phase==="dismiss"){
+        // 同 return：每帧重试释放，迟到者到站后补放，不许漏人。
+        for(const person of sceneState.members)releaseSeatWalk(person);
+        if(!sceneState.members.some(person=>seatWalks.has(person)))endScene();
+      }
     }
     const sig=JSON.stringify({current:sceneState.current,phase:sceneState.phase,pending:sceneState.pending,queue:sceneState.queue});
     if(sig!==sceneSig){
@@ -495,6 +536,23 @@
       });
     }
   }
+  // 场面墙钟兜底：场面时钟原本只靠动画帧推进（drawTraffic 里 moving 为假时传 0），
+  // 页面切走/不可见/系统开「减少动态效果」时帧停表停，60 秒静歇会被无限期冻住。
+  // 低频定时器以 performance.now() 独立推进步行与场面两台状态机——两者都按绝对
+  // 时间算状态，与动画帧重复调用互不冲突；页面晾着，场面也照真实时间走完散场。
+  // 切回页面时再补踢一脚，进门即对齐，不等下一帧。
+  setInterval(()=>{
+    if(sceneState.current==="none" && !sceneState.pending)return;
+    const now=performance.now();
+    tickSeatWalks(now);
+    tickScene(now);
+  },500);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden || (sceneState.current==="none" && !sceneState.pending))return;
+    const now=performance.now();
+    tickSeatWalks(now);
+    tickScene(now);
+  });
 
   let deliveriesReady=false,delivery=null,handoffPose=null,workSource;
 
@@ -952,7 +1010,7 @@
       const no=runnerWait.shift(), target=urgentTargets.get(no);
       if(target){
         const seatLike=target.seat || {x:target.actor.x,z:target.actor.z};
-        runnerRun={no,plan:runnerPlan(seatLike),started:stamp};
+        runnerRun={no,plan:runnerPlan(seatLike),started:stamp,seat:target.seat || null};
         runnerSample=null;
         if(soundOn())drum();
         wall.dataset.linkUrgent=String(no);
@@ -1004,20 +1062,24 @@
       if(!run?.plan || !sample)continue;
       const pose=sample.pose, dynasty=run.seat?.group.dress?.[1];
       let image=null,frames=1,frame=0;
-      if(pose.walking){image=walkSheet[pose.direction==="left"?"right":pose.direction];frames=4;frame=pose.frame || 0;}
+      if(pose.walking){image=walkImage(dynasty,pose.direction);frames=4;frame=pose.frame || 0;}
       else if(dynasty)image=asset("court-handoff-official-"+dynasty+(pose.carrying?"":"-empty"));
       if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
-      roleSprite(surface,image,pose,{stature:profiles.officer*(pose.stance ?? 1),frames,frame});
+      roleSprite(surface,image,pose,{stature:profiles.officer*(pose.stance ?? 1),frames,frame,tint:seatTintOf(run.seat)});
       zoneAudit.check(id,"courier",pose.x,pose.z,{desks:deskZones});
     }
-    // 跑腿（第 11 条）
+    // 跑腿（第 11 条）：有源头工位时按其朝代选条＋座位滤镜、停步用本朝代官图（与交接/交货同口径）；
+    // 无源头工位（常驻人物处）保持共用图裸画。
     if(runnerRun && runnerSample){
-      const pose=runnerSample.pose;
+      const pose=runnerSample.pose, runnerDynasty=runnerRun.seat?.group?.dress?.[1];
       let image=null,frames=4,frame=pose.frame || 0;
-      if(pose.walking)image=walkSheet[pose.direction==="left"?"right":pose.direction];
+      if(pose.walking)image=walkImage(runnerDynasty,pose.direction);
+      else if(runnerDynasty && asset("court-handoff-official-"+runnerDynasty)?.naturalWidth){
+        image=asset("court-handoff-official-"+runnerDynasty);frames=1;frame=0;
+      }
       else image=asset("court-handoff-front");
       if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
-      roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame});
+      roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,tint:seatTintOf(runnerRun.seat)});
       zoneAudit.check("跑腿","courier",pose.x,pose.z,{desks:deskZones});
     }
     // 急递匣（第 11 条）：殿门口计数，只在有余件时出现
@@ -1032,13 +1094,9 @@
       const actor=actors.find(item=>item.name===name);
       if(actor)drawPileStack(surface,actor.x+.62,actor.z+.42,info);
     }
-    // 中央公案（补件 1）：收件人解析不出的信堆在中线台阶脚，层数/纸色与席位堆同口径
-    if(centralPile){
-      drawPileStack(surface,0,-3.32,centralPile);
-      const signPoint=projection(.95,-3.30);
-      const font=nameFont("team",personHeight(profiles.officer,-3.30));
-      atDepth(-3.30,()=>drawTeamPlaque(surface,["公案 "+centralPile.count+" 件"],signPoint.x,signPoint.y,font));
-    }
+    // 公案已挪进左上角柱（纪委 2026-12-04 定，老板口径）：殿上不再画纸堆、不再挂牌，
+    // 角柱是唯一出处，免得两处数对不上。centralPile 的解析保留（干件数等逻辑还吃这个数），
+    // 角柱数据走 panel-features 的 gongan 字段（读 live.json 的 pile 桶）。
   }
 
   function rememberAssignment(job,seat){
@@ -1339,8 +1397,11 @@
       surface.ellipse(0,-1,w*.27,h*.042,0,0,Math.PI*2);
       surface.fill();
       if(style.sway)surface.rotate(style.sway);
+      // 次修滤镜只在调用点显式传 style.tint 时生效（工位来源人物），不传即裸画、行为与从前一致。
+      if(style.tint!==undefined)surface.filter=style.tint;
       if(style.mirror || pose.direction==="left")surface.scale(-1,1);
       surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h,w,h);
+      if(style.tint!==undefined)surface.filter="none";
       surface.restore();
     });
     return {point,height:h,width:w};
@@ -1591,11 +1652,11 @@
       const dynasty=delivery.seat.group.dress[1];
       let image=null,frames=1,frame=0;
       if(worker.walking){
-        image=walkSheet[worker.direction==="left"?"right":worker.direction];
+        image=walkImage(dynasty,worker.direction);
         frames=4;frame=worker.frame || 0;
       } else image=asset("court-handoff-official-"+dynasty+(worker.carrying?"":"-empty"));
       if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
-      roleSprite(surface,image,worker,{stature:profiles.officer*(worker.stance ?? 1),frames,frame});
+      roleSprite(surface,image,worker,{stature:profiles.officer*(worker.stance ?? 1),frames,frame,tint:seatTintOf(delivery.seat)});
       zoneAudit.check("交货人","courier",worker.x,worker.z,{desks:deskZones.filter(box=>box.name!=="工位桌 "+delivery.seat.name)});
     }
     if(attendant)zoneAudit.check("右侍从","attendant",attendant.x,attendant.z,{desks:deskZones});
@@ -1754,9 +1815,14 @@
     const point=projection(first.x,first.z+.64);
     const count=group.rows.reduce((sum,value)=>sum+value,0) || group.liveNames.length;
     const font=nameFont("team",personHeight(profiles.officer,first.z));
-    // 两段式：已定衙署名的三队上行衙署名、下行英文原名；其余六队等分工，照旧单行（不自创）。
-    const lines=group.office ? [group.office,group.engine+" · "+count+" 席"] : [group.title+" · "+count];
-    const left=desk.x-desk.width/.54/2;
+    // 组牌全场统一一行、同高（一行牌现行 27.7–29.7px 为基准）：定衙署名的只留衙署名＋席数
+    // （英文行撤下），其余照旧标题＋数。
+    const lines=[group.office ? group.office+" · "+count+" 席" : group.title+" · "+count];
+    // 例外（纪委 2026-12-04 定，海瑞解挡修法甲）：集贤院的牌不挂首座——首座桌上方正压着
+    // 海瑞封驳案的画面空间（牌曾盖住海瑞全身 74%），故 contract 给集贤院标了 plaqueDx，
+    // 牌锚点东移 1.1m 挂到二座上方，与海瑞留 16px 净空；人和座一律不动，其余组照旧挂首座。
+    const plaqueShift=group.plaqueDx ? projection(first.x,first.z).scale*group.plaqueDx : 0;
+    const left=desk.x-desk.width/.54/2+plaqueShift;
     const bottom=point.y-desk.height/.57-Math.max(4,font*.35);
     atDepth(first.z-.06,()=>drawTeamPlaque(surface,lines,left,bottom,font));
   }
