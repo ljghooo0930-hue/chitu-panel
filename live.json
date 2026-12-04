@@ -1,17 +1,17 @@
 {
- "generatedAt": "2026-12-04 08:00:58",
- "generatedEpoch": 1796342458,
+ "generatedAt": "2026-12-04 08:02:40",
+ "generatedEpoch": 1796342560,
  "probeError": null,
  "seats": [
   {
    "name": "work（主会话）",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "老板 20:46 改令——新开 work-laoban 作老板专用，20:39 曾定",
+   "plain": "改令——新开 work-laoban 作老板专用，20:39 曾定",
    "queue": [],
-   "lastActive": "2026-12-04 07:54:33",
-   "lastActiveEpoch": 1796342073
+   "lastActive": "2026-12-04 08:02:14",
+   "lastActiveEpoch": 1796342534
   },
   {
    "name": "work-new",
@@ -46,12 +46,16 @@
   {
    "name": "work4-new",
    "group": "东京 · 亲爹线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-04 07:02:28",
-   "lastActiveEpoch": 1796338948
+   "status": "在干",
+   "task": "1207 565 小重考开跑令；1199 锦囊复考卷一；1243 同卷天花板跑令；甲",
+   "plain": "在给导师重新考试",
+   "queue": [
+    "在给锦囊导师重新考试",
+    "同卷天花板跑令",
+    "甲"
+   ],
+   "lastActive": "2026-12-04 08:02:28",
+   "lastActiveEpoch": 1796342548
   },
   {
    "name": "work5",
@@ -77,11 +81,11 @@
    "name": "CO（小老婆）",
    "group": "老板电脑",
    "status": "在干",
-   "task": "1616-查日志三样-zz-20261204-v3",
-   "plain": "查日志三样-zz-20261204-v3",
+   "task": "panel-sprites-batch2",
+   "plain": "panel-sprites-batch2",
    "queue": [],
-   "lastActive": "2026-12-04 07:52:47",
-   "lastActiveEpoch": 1796341967
+   "lastActive": "2026-12-04 08:00:50",
+   "lastActiveEpoch": 1796342450
   },
   {
    "name": "WO（WorkBuddy）",
@@ -184,12 +188,12 @@
    "lastActiveEpoch": 1796299925
   }
  ],
- "seatsHash": "e6540e62c64bdbccb779b79e4b6d249e49dd3608fb9779c65c9eee19a0fcd7c0",
+ "seatsHash": "35747c03b26c800bc36117ccadf7a521d61149afd0cba5665a7a037370db6298",
  "events": {
-  "generatedAt": "2026-12-04 08:01:10",
+  "generatedAt": "2026-12-04 08:03:00",
   "windowMinutes": 30,
   "cursor": 389,
-  "issueCursor": 1619,
+  "issueCursor": 1620,
   "recent": [
    {
     "key": "chg:389",
@@ -244,6 +248,15 @@
     "seat": "宰相",
     "at": "2026-12-04 07:42:44",
     "title": "回执-回1610一-创业评估已合入2.7.2远端尖a3610d357-冲突5处两边留-全量回归新增失败0-评估页两处死路请老板定甲乙见1618-work"
+   },
+   {
+    "key": "issue:1620",
+    "seq": null,
+    "no": 1620,
+    "kind": "issue",
+    "seat": null,
+    "at": "2026-12-04 08:01:46",
+    "title": "回1616查日志结果-0715两次404接口不存在-线上包与仓库对不上-请代码侧点名缺的路由"
    }
   ],
   "pile": {
@@ -264,7 +277,13 @@
     "oldestAt": "2026-12-03 13:46:10"
    }
   },
-  "urgent": []
+  "urgent": [
+   {
+    "no": 1620,
+    "seat": null,
+    "at": "2026-12-04 08:01:46"
+   }
+  ]
  },
- "eventsHash": "339c45539d87c55d900aaff3412c6b5fef2e8440bda20ec90077755a2dad18ae"
+ "eventsHash": "d23d65c2383133cc2812d120b906f8256a2f612df0f96ba2050dec460b49e962"
 }
