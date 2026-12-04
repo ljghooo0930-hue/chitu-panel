@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-04T18:27:14.549427Z",
+ "as_of": "2026-12-04T18:32:19.658123Z",
  "source": "本机主账(jw)只读；无第二本账；不从框面/信号拼凑",
  "six_states": {
   "PENDING_CLAIM": 0,
@@ -22,6 +22,8 @@
  "tickets": [
   {
    "ticket_no": "PILOT-001",
+   "ever_withdrawn": false,
+   "restore_count": 0,
    "depends_on": [],
    "depends_on_unmet": [],
    "main_state": "VERIFIED",
@@ -58,6 +60,8 @@
   },
   {
    "ticket_no": "SWITCH-BASE",
+   "ever_withdrawn": false,
+   "restore_count": 0,
    "depends_on": [],
    "depends_on_unmet": [],
    "main_state": "VERIFIED",
@@ -94,6 +98,8 @@
   },
   {
    "ticket_no": "SWITCH-MAIN",
+   "ever_withdrawn": false,
+   "restore_count": 0,
    "depends_on": [
     "SWITCH-BASE"
    ],
@@ -132,6 +138,8 @@
   },
   {
    "ticket_no": "SWITCH-NOPROG",
+   "ever_withdrawn": false,
+   "restore_count": 0,
    "depends_on": [],
    "depends_on_unmet": [],
    "main_state": "VERIFIED",
@@ -168,6 +176,8 @@
   },
   {
    "ticket_no": "SWITCH-IDLE",
+   "ever_withdrawn": false,
+   "restore_count": 0,
    "depends_on": [],
    "depends_on_unmet": [],
    "main_state": "VERIFIED",
@@ -202,5 +212,6 @@
    "last_update_at": "2026-12-04T18:09:29.449192Z",
    "stale": true
   }
- ]
+ ],
+ "history": []
 }
