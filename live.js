@@ -1,6 +1,7 @@
 // 赤兔 · 统一读数层。五页共用一个口径：在干、今天干成、卡住、警报（2 小时内）、台账四数、机房。
 // 两路只读接口：/api/operations（岗位、会话、内存、门、等待、发布链）与 /api/workbench（派单、回音、槽位）。
-// 缺源或过期的数一律给 null（页面显示「暂无」），不拿 0 顶替。
+// 缺源的数给 null（页面显示「暂无」），不拿 0 顶替；过期的数照显但逐条打 stale 标，
+// 页面挂「数据过期」标记，不许吞掉显空冒充平安（2026-12-05 线7审计 S1 修复）。
 (() => {
   const contract=window.chituContract;
   const MIN=60000, HOUR=60*MIN;
@@ -50,6 +51,12 @@
     const now=Date.now()+offset;
     const sections=operations?.sections || {};
     const ok=key=>!health(sections[key],now);
+    // 有数但过期 ≠ 没数（2026-12-05 线7审计 S1 修复）：过期节的数据照常进模型，
+    // 逐条打 stale 标、节名进 staleSections，页面挂「数据过期」标记照显（同角柱
+    // panel-features 口径）；只有真缺源（missing/invalid/无数据）才给 null 显示「暂无」，
+    // 不许再把 22 条未结等待整批吞掉报假平安。
+    const has=key=>{const g=sections[key];return Boolean(g) && g.data!==null && g.data!==undefined;};
+    const staleOf=key=>has(key) && !ok(key);
     const benchOk=Boolean(workbench) && !failedBench;
     const sources=workbench?.sources || {};
     const srcOk=key=>benchOk && sources[key]?.state==="ok";
@@ -83,22 +90,24 @@
     // 警报与卡住。警报只挂 2 小时内的；超过 2 小时还没解决的挪进「卡住」，标卡了多久。
     const alerts=[], stuck=[];
     const place=(item)=>{ if(now-item.since>ALERT_WINDOW) stuck.push({...item,fromAlert:true}); else alerts.push(item); };
-    if(ok("sessions")) for(const row of sections.sessions.data || []){
-      if(row.state==="dead") place({where:row.name+" 会话下线",who:"东京机房",since:Date.parse(row.updatedAt),level:null,ref:row.ref,kind:"session"});
+    if(has("sessions")) for(const row of sections.sessions.data || []){
+      if(row.state==="dead") place({where:row.name+" 会话下线",who:"东京机房",since:Date.parse(row.updatedAt),level:null,ref:row.ref,kind:"session",stale:staleOf("sessions")});
     }
     const thresholds=operations?.memoryThresholdsMiB || [1536,800,400];
-    const memory=ok("memory") && !health(sections.memory,now,sections.memory.data?.updatedAt) ? sections.memory.data : null;
+    const memory=has("memory") ? sections.memory.data : null;
+    const memoryStale=memory ? staleOf("memory") || Boolean(health(sections.memory,now,memory.updatedAt)) : false;
     if(memory && memory.availableMiB<thresholds[0])
-      alerts.push({where:"可用内存 "+Math.round(memory.availableMiB)+" MB",who:"东京机房",since:Date.parse(memory.updatedAt),level:null,ref:memory.ref,kind:"memory"});
-    if(ok("waiting")) for(const row of sections.waiting.data || []){
+      alerts.push({where:"可用内存 "+Math.round(memory.availableMiB)+" MB",who:"东京机房",since:Date.parse(memory.updatedAt),level:null,ref:memory.ref,kind:"memory",stale:memoryStale});
+    if(has("waiting")) for(const row of sections.waiting.data || []){
       if(row.resolved) continue;
       const due=Date.parse(row.dueAt);
       stuck.push({where:row.title,who:row.owner,since:Date.parse(row.since),level:row.exempt?"白名单":row.level===null?null:row.level,
-        overdue:Number.isFinite(due) && due<=now,ref:row.ref,kind:"waiting"});
+        overdue:Number.isFinite(due) && due<=now,ref:row.ref,kind:"waiting",stale:staleOf("waiting")});
     }
-    if(ok("roles")) for(const row of sections.roles.data || []){
-      if(row.state!=="blocked" || health(sections.roles,now,row.updatedAt)) continue;
-      stuck.push({where:row.blocker || row.task || "原因未登记",who:row.name,since:Date.parse(row.activityAt),level:null,ref:row.ref,kind:"role"});
+    if(has("roles")) for(const row of sections.roles.data || []){
+      if(row.state!=="blocked") continue;
+      stuck.push({where:row.blocker || row.task || "原因未登记",who:row.name,since:Date.parse(row.activityAt),level:null,ref:row.ref,kind:"role",
+        stale:staleOf("roles") || Boolean(health(sections.roles,now,row.updatedAt))});
     }
     if(srcOk("slots")) for(const slot of workbench.slots || []){
       if(slot.tone!=="wait") continue;
@@ -113,12 +122,12 @@
     }
     unique.sort((a,b)=>(Number.isFinite(a.since)?a.since:Infinity)-(Number.isFinite(b.since)?b.since:Infinity));
     alerts.sort((a,b)=>b.since-a.since);
-    const stuckKnown=ok("waiting") || ok("roles");
+    const stuckKnown=has("waiting") || has("roles");
 
     // 今天干成：发布链终验通过且 finalAt 在北京时间今天；跟昨天同时刻比。
     const today=dayStart(now);
     let doneToday=null, doneYesterday=null, yesterdayKnown=false;
-    if(ok("release")){
+    if(has("release")){
       const accepted=(sections.release.data || []).filter(row=>row.accepted && Number.isFinite(Date.parse(row.finalAt)));
       doneToday=accepted.filter(row=>Date.parse(row.finalAt)>=today && Date.parse(row.finalAt)<=now)
         .map(row=>({title:row.title,at:Date.parse(row.finalAt),ref:row.finalRef || row.ref}))
@@ -128,17 +137,21 @@
       doneYesterday=yesterdayKnown ? accepted.filter(row=>{const t=Date.parse(row.finalAt);return t>=today-86400000 && t<=now-86400000;}).length : null;
     }
 
-    const sessions=ok("sessions") ? sections.sessions.data : null;
-    const gates=ok("gates") ? sections.gates.data : null;
+    const sessions=has("sessions") ? sections.sessions.data : null;
+    const gates=has("gates") ? sections.gates.data : null;
     const memoryTier=memory ? memory.availableMiB<thresholds[2]?"危急":memory.availableMiB<thresholds[1]?"严重":memory.availableMiB<thresholds[0]?"偏低":"" : null;
     const deadSessions=(sessions || []).filter(row=>row.state==="dead" && now-Date.parse(row.updatedAt)<=ALERT_WINDOW);
     const machine={sessions,alive:sessions?sessions.filter(row=>row.state==="alive").length:null,dead:deadSessions,
       memory,memoryTier,gates,thresholds,
+      stale:{sessions:staleOf("sessions"),memory:memoryStale,gates:staleOf("gates")},
       abnormal:Boolean(memoryTier) || deadSessions.length>0 || !sessions || !memory || !gates};
     const gaps=["roles","sessions","memory","gates","waiting","release"].filter(key=>!ok(key));
+    const sectionKeys=["roles","sessions","memory","gates","waiting","release"];
+    const staleSections=sectionKeys.filter(staleOf);
+    const sectionAt=Object.fromEntries(sectionKeys.filter(has).map(key=>[key,Date.parse(sections[key].updatedAt)]));
     const stamps=Object.values(sections).map(group=>Date.parse(group?.updatedAt)).filter(Number.isFinite);
     const model={now,demo:Boolean(operations?.demo || workbench?.demo),readAt:operations?Date.parse(operations.readAt):NaN,
-      updatedAt:stamps.length?Math.min(...stamps):NaN,failed:failedOps || failedBench,gaps,
+      updatedAt:stamps.length?Math.min(...stamps):NaN,failed:failedOps || failedBench,gaps,staleSections,sectionAt,
       working:workingKnown?working:null,stuck:stuckKnown?unique:null,alerts,doneToday,doneYesterday,yesterdayKnown,
       ledger:benchOk?workbench.counts:null,ledgerAudits:workbench?.countAudits || {},ledgerRows:workbench||null,
       machine,today};

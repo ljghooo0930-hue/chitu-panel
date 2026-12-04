@@ -18,8 +18,14 @@
   });
   const dressAssets=([id])=>["active","rest"].map(pose=>"court-uniform-"+id+"-"+pose);
   const groups=Object.freeze([
-    {title:"日本 Claude",office:"中书省",engine:"Claude · Tokyo",x:-15.85,z:-.96,width:9.2,depth:6.1,rows:[3,3],
-      names:["主会话","work3-new","work4","work4-new","work5","专席"],legacy:["t","日本 Cloud#"]},
+    // work-new 补席（2026-12-05 线5审计问题 4）：东京组原六席没有它的工位，它一开工
+    // 面板无处显。rows [3,3]→[4,3]、名单把 work-new 插在第一行末位、组心 x 同步
+    // +1.235（半个席距）补偿网格居中——原六席坐标逐位不变（基线快照比对过），
+    // work-new 落在第一行东头（-10.91, -1.435）。落位试过第二行东头：纪委巡查
+    // 动线正穿那块桌占地（区域表模拟实测），故改第一行。名牌：唐池在魏徵后插入
+    // 「张说」给 work-new，其余逐名不变（work4-new 仍狄仁杰、CO#1 仍张九龄）。
+    {title:"日本 Claude",office:"中书省",engine:"Claude · Tokyo",x:-14.615,z:-.96,width:9.2,depth:6.1,rows:[4,3],
+      names:["主会话","work3-new","work4","work-new","work4-new","work5","专席"],legacy:["t","日本 Cloud#"]},
     {title:"本地 Codex",x:-7.15,z:-.96,width:8.4,depth:6.1,rows:[3,3],spacing:2.21,prefix:"亲妈 ",legacy:["z","zz#","zz"]},
     {title:"小老婆队",office:"文思院",engine:"Codex · 小老婆",x:-7.15,z:5.08,width:8.4,depth:6.1,rows:[3,2],spacing:2.21,prefix:"小老婆队#"},
     {title:"云端 Work Buddy",x:-15.85,z:3.62,width:9.2,depth:2.62,rows:[],liveNames:["调度助理"]},
@@ -52,7 +58,7 @@
     for (const key of [seat.id,...seat.keys]) aliases.set(key.toLowerCase(),seat.id);
   }
   [
-    ["亲爹","主会话"],["work","主会话"],["work-temp-ruling","专席"],
+    ["亲爹","主会话"],["work","主会话"],["work-new","work-new"],["work-temp-ruling","专席"],
     ["调度助理","调度助理"]
   ].forEach(([key,value])=>aliases.set(key,value));
   const seatFor=id=>typeof id==="string" ? aliases.get(id.toLowerCase()) || null : null;
@@ -63,7 +69,7 @@
   "court-dance-steps","court-lap-pair","court-stair-left","court-stair-right","court-women-stairs","court-troupe-poses","court-royal-back","court-royal-stairs","court-attendant-red-stairs","court-attendant-white-stairs","court-attendant-red-dance","court-attendant-white-dance","court-royal-side","court-turns"])});
   // Nameplates follow the dynasty of the assigned court dress.
   const officialsByDynasty=Object.freeze({
-    唐:Object.freeze(["房玄龄","杜如晦","魏徵","狄仁杰","姚崇","宋璟","张九龄","褚遂良","刘仁轨","陆贽","裴度","李德裕","韩愈","柳宗元"]),
+    唐:Object.freeze(["房玄龄","杜如晦","魏徵","张说","狄仁杰","姚崇","宋璟","张九龄","褚遂良","刘仁轨","陆贽","裴度","李德裕","韩愈","柳宗元"]),
     宋:Object.freeze(["范仲淹","包拯","欧阳修","韩琦","富弼","司马光","王安石","苏轼","赵普","寇准","文彦博","文天祥","李纲","张浚"]),
     明:Object.freeze(["张居正","严嵩","海瑞","于谦","王守仁","徐阶","高拱","夏言","李东阳","刘基","宋濂","李善长","杨士奇","杨荣","杨溥","夏原吉","商辂","王鏊","戚继光","胡宗宪","孙承宗","史可法","唐伯虎","徐光启","申时行"]),
     清:Object.freeze(["张廷玉","刘统勋","纪昀","林则徐","曾国藩","左宗棠","李鸿章","鄂尔泰","于成龙"])
