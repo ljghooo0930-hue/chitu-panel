@@ -137,7 +137,7 @@ def default_sweep_path():
                         "sweep-log.jsonl")
 
 
-def read_sweep_log(path, since, now):
+def read_sweep_log(path, since, now, seats=SWEEP_SEATS):
     """读扫除记录（append-only jsonl，一行一个对象），拼成 sweep 事件。
     只取 at 落在 30 分钟窗口 [since, now] 内、seat 在白名单里的行；同一 id 只吐一次
     （取文件里第一次出现的那行）；count 是整数才带进事件，缺了面板按标题「清出 N 项」兜底。
@@ -167,7 +167,7 @@ def read_sweep_log(path, since, now):
             title = row.get("title")
             if not rid or not isinstance(rid, str) or rid in seen:
                 continue
-            if seat not in SWEEP_SEATS:
+            if seat not in seats:
                 continue
             if not at or not isinstance(at, str) or not (since <= at <= now):
                 continue
@@ -183,7 +183,7 @@ def read_sweep_log(path, since, now):
     return events
 
 
-def compute(db_path, inbox, now=None, sweep_path=None):
+def compute(db_path, inbox, now=None, sweep_path=None, ledger_sweep_path=None):
     now = now or beijing_now()
     since = (dt.datetime.strptime(now, FMT) - dt.timedelta(minutes=WINDOW_MIN)).strftime(FMT)
     con = sqlite3.connect("file:" + db_path + "?mode=ro", uri=True)
@@ -238,6 +238,8 @@ def compute(db_path, inbox, now=None, sweep_path=None):
     # 一字不动（扫除不减信堆）。sweep_path 为 None 时不读扫除记录（库调用方默认无 sweep 事件；
     # 命令行入口 main() 会代入 default_sweep_path()）。
     recent.extend(read_sweep_log(sweep_path, since, now))
+    # The timeout executor is a system producer without a human seat.
+    recent.extend(read_sweep_log(ledger_sweep_path, since, now, seats={None}))
     recent.sort(key=lambda e: (e["at"], e["key"]))
 
     pile, urgent = {}, []
@@ -290,7 +292,10 @@ def main(argv=None):
     ap.add_argument("--sweep", default=None,
                     help="扫除记录文件路径；不给时默认取本脚本所在仓根下的 sweep-log.jsonl")
     a = ap.parse_args(argv)
-    events = compute(a.db, a.inbox, a.now, a.sweep if a.sweep is not None else default_sweep_path())
+    sweep_path = a.sweep if a.sweep is not None else default_sweep_path()
+    ledger_sweep_path = os.path.join(os.path.dirname(default_sweep_path()),
+                                     ".git", "ledger-sweep-log.jsonl")
+    events = compute(a.db, a.inbox, a.now, sweep_path, ledger_sweep_path)
     if a.merge:
         merge_into(a.merge, events)
     else:
