@@ -18,13 +18,36 @@ function releaseCache() {
   return cachePromise;
 }
 
-async function cached(url) {
+async function responseFromHttpCache(requestURL, version) {
+  try {
+    // Cache-only retrieval can adopt a response the page already obtained.
+    const response = await fetch(requestURL, {cache: "only-if-cached", mode: "same-origin"});
+    if (!response.ok || response.status !== 200) return;
+    const hash = await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer());
+    const actual = Array.from(new Uint8Array(hash).slice(0, 10),
+      byte => byte.toString(16).padStart(2, "0")).join("");
+    if (actual === version) return response;
+  } catch {
+    // A cache miss or unsupported cache mode falls through to the versioned URL.
+  }
+}
+
+const pendingResponses = new Map();
+async function cached(url, requestURL) {
   const cache = await releaseCache();
   const hit = await cache.match(url.href);
   if (hit) return hit;
-  const response = await fetch(url.href, {cache: "no-cache"});
-  if (response.ok && response.status === 200) await cache.put(url.href, response.clone());
-  return response;
+  let pending = pendingResponses.get(url.href);
+  if (!pending) {
+    pending = (async () => {
+      const response = (requestURL && await responseFromHttpCache(requestURL, url.searchParams.get("panel-cache")))
+        || await fetch(url.href, {cache: "no-cache"});
+      if (response.ok && response.status === 200) await cache.put(url.href, response.clone());
+      return response;
+    })().finally(() => pendingResponses.delete(url.href));
+    pendingResponses.set(url.href, pending);
+  }
+  return (await pending).clone();
 }
 
 async function reuseUnchangedAssets() {
@@ -63,10 +86,10 @@ self.addEventListener("activate", event => {
 
 async function serve(request, url) {
   const range = request.headers.get("Range");
-  if (!range) return cached(url);
+  if (!range) return cached(url, request.url);
   const match = /^bytes=(\d+)-(\d*)$/.exec(range);
   if (!match) return fetch(request);
-  const full = await cached(url);
+  const full = await cached(url, request.url);
   if (!full.ok) return full;
   const bytes = await full.arrayBuffer();
   const start = Number(match[1]);

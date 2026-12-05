@@ -1,4 +1,4 @@
-const PANEL_CACHE_VERSION = "66983cb4f1230681e515";
+const PANEL_CACHE_VERSION = "2faa7a76fd11fd3d5765";
 const PANEL_STATIC = {
   "assets/bronze-button.webp": "d0504794559d2743eb05",
   "assets/court-attendant-left.webp": "54886cdfa127217f0a8c",
