@@ -27,7 +27,7 @@
   const seatLabels={run:"在干",idle:"空闲",wait:"等待",late:"异常",unknown:"未确认"};
   const folkStyles=["folk-ash","folk-indigo","folk-ochre","folk-olive"];
   const kneelAssets=["唐","宋","明","清",...folkStyles].map(dynasty=>"court-kneel-official-"+dynasty);
-  const studioAssets=[...kneelAssets,...window.chituContract.assets.names,"court-chief-walk-side",...folkStyles.flatMap(style=>
+  const studioAssets=[...kneelAssets,...window.chituContract.assets.names,"court-duty-historian-seated-0","court-duty-historian-seated-1","court-hairui-workstation-read","court-hairui-workstation-mark","court-chief-walk-side",...folkStyles.flatMap(style=>
     ["active","rest"].map(pose=>"court-uniform-"+style+"-"+pose))];
   const imageNames=studioAssets.map(name=>"./assets/"+window.chituContract.assets.file(name));
   const scene=window.courtSceneCalibration;
@@ -482,7 +482,7 @@
   let cuesReady=false, pilgrimBusy=false, lastFinished=-Infinity, taskFocus=null, lastNotice=-Infinity, lastMinisterRound=-Infinity;
   const dutyAssets={
     minister:asset("court-duty-minister"),discipline:asset("court-duty-discipline"),
-    historian:[asset("court-duty-historian-0"),asset("court-duty-historian-1")],
+    historian:[asset("court-duty-historian-seated-0"),asset("court-duty-historian-seated-1")],
     salvage:[asset("court-duty-salvage-0"),asset("court-duty-salvage-1")]
   };
   const isPilgrimTask=value=>typeof value==="string" && /^(?:【)?取经团队(?:】|[ ·：:\s-]|$)/.test(value);
@@ -1337,6 +1337,7 @@
   const urgentTargets=new Map();
   const MINISTER_FRONT={x:officerPosts.minister.x,z:-3.47};   // 宰相站位正下方台阶脚
   const HAIRUI_POST={x:3.65,z:-3.38}, HAIRUI_FRONT={x:3.65,z:-2.55};  // 海瑞坐案后，送卷人立案前南侧
+  const HAIRUI_WORKSTATION={x:HAIRUI_POST.x,z:-2.9}; // 画面对齐封驳案前沿，送卷脚点沿用原落位
   let seatPiles=new Map(), actorPiles=new Map(), centralPile=null;
   const completions=[]; let completion=null, completionSample=null, completionQingDone=false;
   const rejectRuns=[]; let rejectRun=null, rejectSample=null, rejectBatchedAt=-Infinity;
@@ -1540,6 +1541,14 @@
 
   function drawHairui(surface,time){
     const batched=Boolean(time && time-rejectBatchedAt<2600);
+    const composite=asset(batched?"court-hairui-workstation-mark":"court-hairui-workstation-read");
+    const workImage=composite?.naturalWidth ? composite : asset("court-hairui-workstation-read");
+    if(workImage?.naturalWidth){
+      const post=HAIRUI_WORKSTATION;
+      const drawn=roleSprite(surface,workImage,post,{stature:profiles.officer*(profiles.seatedRatio/.72)});
+      drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:post.z,standing:personHeight(profiles.officer,post.z)});
+      return;
+    }
     const deskPoint=projection(HAIRUI_POST.x,-3.02);
     const dw=deskPoint.scale*1.34*depthScale(-3.02), dh=dw*.30;
     atDepth(HAIRUI_POST.z-.03,()=>{
