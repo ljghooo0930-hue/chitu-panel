@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-05 09:16:41",
- "generatedEpoch": 1796433401,
+ "generatedAt": "2026-12-05 09:21:52",
+ "generatedEpoch": 1796433712,
  "probeError": null,
  "seats": [
   {
@@ -80,8 +80,8 @@
    "task": "collect-ecommerce-r2",
    "plain": "collect-ecommerce-r2",
    "queue": [],
-   "lastActive": "2026-12-05 09:12:23",
-   "lastActiveEpoch": 1796433143
+   "lastActive": "2026-12-05 09:17:25",
+   "lastActiveEpoch": 1796433445
   },
   {
    "name": "WO（WorkBuddy）",
@@ -207,16 +207,6 @@
    "name": "小叶 Codex#4",
    "group": "小叶线",
    "status": "在干",
-   "task": "a1r2",
-   "plain": "在干活",
-   "queue": [],
-   "lastActive": "2026-12-05 08:26:42",
-   "lastActiveEpoch": 1796430402
-  },
-  {
-   "name": "小叶 Codex#5",
-   "group": "小叶线",
-   "status": "在干",
    "task": "newenv",
    "plain": "在干活",
    "queue": [],
@@ -224,7 +214,7 @@
    "lastActiveEpoch": 1796431095
   },
   {
-   "name": "小叶 Codex#6",
+   "name": "小叶 Codex#5",
    "group": "小叶线",
    "status": "在干",
    "task": "s14chase",
@@ -234,24 +224,34 @@
    "lastActiveEpoch": 1796432770
   },
   {
-   "name": "嘉豪 Codex#1",
-   "group": "嘉豪线",
-   "status": "在干",
-   "task": "fix278-flow-regressions",
-   "plain": "在干活",
-   "queue": [],
-   "lastActive": "2026-12-05 09:16:41",
-   "lastActiveEpoch": 1796433401
-  },
-  {
-   "name": "嘉豪 Codex#2",
-   "group": "嘉豪线",
+   "name": "小叶 Codex#6",
+   "group": "小叶线",
    "status": "空闲",
    "task": "",
    "plain": "",
    "queue": [],
    "lastActive": null,
    "lastActiveEpoch": null
+  },
+  {
+   "name": "嘉豪 Codex#1",
+   "group": "嘉豪线",
+   "status": "在干",
+   "task": "fix278-flow-regressions",
+   "plain": "在干活",
+   "queue": [],
+   "lastActive": "2026-12-05 09:21:50",
+   "lastActiveEpoch": 1796433710
+  },
+  {
+   "name": "嘉豪 Codex#2",
+   "group": "嘉豪线",
+   "status": "在干",
+   "task": "audit278-dh-wiring",
+   "plain": "在干活",
+   "queue": [],
+   "lastActive": "2026-12-05 09:22:01",
+   "lastActiveEpoch": 1796433721
   },
   {
    "name": "嘉豪 Codex#3",
@@ -296,12 +296,12 @@
   {
    "name": "ZZ（亲妈）",
    "group": "老板电脑",
-   "status": "在干",
-   "task": "plan278-shengtu-design",
-   "plain": "plan-shengtu-design",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-05 09:10:23",
-   "lastActiveEpoch": 1796433023
+   "lastActive": "2026-12-05 09:15:41",
+   "lastActiveEpoch": 1796433341
   },
   {
    "name": "验线-照人",
@@ -378,19 +378,79 @@
   {
    "name": "桥-分析 GitHub 仓库任务-你是返修战役的验收线-4699",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "你是返修战役的验收线",
-   "plain": "你是返修战役的验收线",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-05 09:15:15",
-   "lastActiveEpoch": 1796433315,
+   "lastActive": "2026-12-05 09:21:15",
+   "lastActiveEpoch": 1796433675,
    "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
    "chat": "分析 GitHub 仓库任务"
+  },
+  {
+   "name": "桥-新纪委-你是纪委验收分段 A",
+   "group": "本机 · 纪委助理线",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
+   "lastActive": "2026-12-05 09:21:15",
+   "lastActiveEpoch": 1796433675,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
+  },
+  {
+   "name": "桥-新纪委-你是纪委验收分段 B",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "你是纪委验收分段 B（画面类）",
+   "plain": "你是纪委验收分段 B（画面类）",
+   "queue": [],
+   "lastActive": "2026-12-05 09:21:15",
+   "lastActiveEpoch": 1796433675,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
+  },
+  {
+   "name": "桥-新纪委-你是纪委验收分段 C（卡面",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "你是纪委验收分段 C（卡面",
+   "plain": "你是纪委验收分段 C（卡面",
+   "queue": [],
+   "lastActive": "2026-12-05 09:21:15",
+   "lastActiveEpoch": 1796433675,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
+  },
+  {
+   "name": "桥-分析 GitHub 仓库任务-你是投递线，把一本方案书投到",
+   "group": "本机 · 纪委助理线",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
+   "lastActive": "2026-12-05 09:21:15",
+   "lastActiveEpoch": 1796433675,
+   "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
+   "chat": "分析 GitHub 仓库任务"
+  },
+  {
+   "name": "桥-新纪委-你是纪委派出的独立核销执行线",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "你是纪委派出的独立核销执行线（非施工线）",
+   "plain": "你是纪委派出的独立核销执行线（非施工线）",
+   "queue": [],
+   "lastActive": "2026-12-05 09:21:15",
+   "lastActiveEpoch": 1796433675,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
   }
  ],
- "seatsHash": "bb3f6bbb5e8a2e00ed01088b58af53e76952c1b5d458bd0e93cf531954484669",
+ "seatsHash": "b02542f05b4d61928311c3084e5b2e24c5c207aed4aad156df40bdf4943f8353",
  "events": {
-  "generatedAt": "2026-12-05 09:17:08",
+  "generatedAt": "2026-12-05 09:22:13",
   "windowMinutes": 30,
   "cursor": 611,
   "issueCursor": 1640,
