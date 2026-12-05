@@ -1804,7 +1804,7 @@
   }
   // 队牌：木牌（深漆底、细金边、金字），永远画出来，不参与避让；放在队区首排上方固定距离、左对齐。
   // 进深排序里按「首排后面一点」入层，所以从牌前面走过的人会挡住牌，牌不躲（1019 第四节、1090 第 1 条）。
-  function drawTeamPlaque(surface,lines,left,bottom,font){
+  function drawTeamPlaque(surface,lines,left,bottom,font,rightLimit=Infinity){
     surface.save();
     const sub=font*.62;
     surface.font="700 "+font+"px "+NAME_FONT;
@@ -1813,6 +1813,7 @@
     const w2=lines[1]?surface.measureText(lines[1]).width:0;
     const padX=font*.5,padY=font*.28;
     const w=Math.max(w1,w2)+padX*2, h=font*1.12+(lines[1]?sub*1.2:0)+padY*2;
+    if(left<rightLimit && left+w>rightLimit)left=rightLimit-w;
     const top=bottom-h;
     const wood=surface.createLinearGradient(0,top,0,bottom);
     wood.addColorStop(0,"#4a200f");wood.addColorStop(.5,"#2c1208");wood.addColorStop(1,"#1d0b05");
@@ -2478,7 +2479,7 @@
     const clearance=projection(HAIRUI_POST.x,-3).x+personHeight(profiles.officer,-3)*.55+12;
     const left=group.office==="集贤院"?Math.max(plaqueLeft,clearance):plaqueLeft;
     const bottom=point.y-desk.height/.57-Math.max(4,font*.35)-plaqueLift;
-    atDepth(first.z-.06,()=>drawTeamPlaque(surface,lines,left,bottom,font));
+    atDepth(first.z-.06,()=>drawTeamPlaque(surface,lines,left,bottom,font,size.width-12));
   }
 
   function drawLocalWalkCue(surface,pose,project) {
