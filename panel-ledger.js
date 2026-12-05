@@ -57,11 +57,11 @@
     head.className = "dock-head";
     body = el("div");
     module.appendChild(head);
-    freshness = el("span", "color:#ffbf9b;font-weight:700;margin-inline-start:0.5em", "数据已过期");
+    freshness = el("div", "position:absolute;left:10px;top:48px;z-index:8;padding:5px 10px;border-radius:4px;background:#402019;color:#ffddba;font-weight:700;pointer-events:none", "数据已过期");
     freshness.setAttribute("role", "status");
     freshness.hidden = true;
     module.appendChild(body);
-    (dock.querySelector("[data-report-toggle]") || dock).appendChild(freshness);
+    dock.parentElement.appendChild(freshness);
     dock.appendChild(module);
   }
 
@@ -73,7 +73,7 @@
       var row = el("div", "padding:2px 0");
       row.appendChild(el("div", null, renderItem(t)));
       if (Object.prototype.hasOwnProperty.call(t, "total_seconds")) {
-        var details = el("details");
+        var details = el("details", "overflow-wrap:anywhere");
         details.appendChild(el("summary", null, "时间账与合入"));
         var basis = t.estimate_basis;
         var samples = basis && basis.samples.map(function (sample) {
