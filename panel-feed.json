@@ -1,21 +1,21 @@
 {
- "as_of": "2026-12-05T16:19:53.137717Z",
+ "as_of": "2026-12-05T16:20:41.535816Z",
  "source": "本机主账公开投影",
  "six_states": {
-  "PENDING_CLAIM": 66,
-  "CLAIMED_NOT_STARTED": 10,
-  "IN_PROGRESS": 25,
-  "PENDING_VERIFY": 5,
+  "PENDING_CLAIM": 72,
+  "CLAIMED_NOT_STARTED": 11,
+  "IN_PROGRESS": 27,
+  "PENDING_VERIFY": 7,
   "BLOCKED": 12,
-  "VERIFIED": 268
+  "VERIFIED": 271
  },
  "hard_counts": {
-  "total": 118,
-  "claimed": 10,
-  "in_progress": 25,
-  "pending_verify": 5,
+  "total": 129,
+  "claimed": 11,
+  "in_progress": 27,
+  "pending_verify": 7,
   "blocked": 12,
-  "available": 66
+  "available": 72
  },
  "stale_count": 62,
  "notification_failed_count": 0,
@@ -452,7 +452,7 @@
     "S1": 59.874519,
     "S2": 72.445284,
     "S3": null,
-    "S4": 66859.087261
+    "S4": 66907.48536
    },
    "depends_on": [],
    "depends_on_unmet": [],
@@ -487,7 +487,7 @@
      }
     ]
    },
-   "total_seconds": 66963.447588,
+   "total_seconds": 67011.845687,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -829,7 +829,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 51843.17287,
+   "total_seconds": 51891.570969,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -1200,7 +1200,7 @@
    "wait_seconds": {
     "S1": 0.734222,
     "S2": 0.889601,
-    "S3": 51808.694624,
+    "S3": 51857.092723,
     "S4": 0.149387
    },
    "depends_on": [],
@@ -1256,7 +1256,7 @@
    },
    "wait_seconds": {
     "S1": 0.142581,
-    "S2": 51807.682139,
+    "S2": 51856.080238,
     "S3": null,
     "S4": null
    },
@@ -1285,7 +1285,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 51807.682139,
+   "total_seconds": 51856.080238,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -1711,8 +1711,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 51791.92567,
-    "S2": 51791.92567,
+    "S1": 51840.323769,
+    "S2": 51840.323769,
     "S3": null,
     "S4": null
    },
@@ -1741,7 +1741,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 51791.92567,
+   "total_seconds": 51840.323769,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -1768,8 +1768,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 51790.326655,
-    "S2": 51790.326655,
+    "S1": 51838.724754,
+    "S2": 51838.724754,
     "S3": null,
     "S4": null
    },
@@ -1798,7 +1798,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 51790.326655,
+   "total_seconds": 51838.724754,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -2055,7 +2055,7 @@
    "wait_seconds": {
     "S1": 2.071183,
     "S2": 2.25395,
-    "S3": 51782.194742,
+    "S3": 51830.592841,
     "S4": 0.173338
    },
    "depends_on": [
@@ -3026,8 +3026,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 49515.795164,
-    "S2": 49515.795164,
+    "S1": 49564.193263,
+    "S2": 49564.193263,
     "S3": 0.0,
     "S4": null
    },
@@ -3056,7 +3056,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 49515.795164,
+   "total_seconds": 49564.193263,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -3209,8 +3209,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 15652.333569,
-    "S2": 15652.333569,
+    "S1": 15700.731668,
+    "S2": 15700.731668,
     "S3": null,
     "S4": null
    },
@@ -3239,7 +3239,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 15652.333569,
+   "total_seconds": 15700.731668,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -3553,7 +3553,7 @@
    "wait_seconds": {
     "S1": 555.402123,
     "S2": 555.782248,
-    "S3": 15433.953799,
+    "S3": 15482.351898,
     "S4": 0.282818
    },
    "depends_on": [],
@@ -3610,7 +3610,7 @@
    "wait_seconds": {
     "S1": 0.297702,
     "S2": 0.490207,
-    "S3": 15433.84377,
+    "S3": 15482.241869,
     "S4": 1.15717
    },
    "depends_on": [],
@@ -4522,7 +4522,7 @@
    "wait_seconds": {
     "S1": 130.291521,
     "S2": 130.53627,
-    "S3": 15377.159765,
+    "S3": 15425.557864,
     "S4": 0.223771
    },
    "depends_on": [
@@ -6464,7 +6464,7 @@
    "wait_seconds": {
     "S1": 2.096026,
     "S2": 2.347706,
-    "S3": 15379.387676,
+    "S3": 15427.785775,
     "S4": 0.250551
    },
    "depends_on": [],
@@ -7431,8 +7431,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3597.982977,
-    "S2": 3597.982977,
+    "S1": 3646.381076,
+    "S2": 3646.381076,
     "S3": null,
     "S4": null
    },
@@ -7461,7 +7461,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3597.982977,
+   "total_seconds": 3646.381076,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -7488,8 +7488,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3585.112186,
-    "S2": 3585.112186,
+    "S1": 3633.510285,
+    "S2": 3633.510285,
     "S3": 0.0,
     "S4": null
    },
@@ -7518,7 +7518,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3585.112186,
+   "total_seconds": 3633.510285,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -7575,7 +7575,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3584.288838,
+   "total_seconds": 3632.686937,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -7660,7 +7660,7 @@
    },
    "wait_seconds": {
     "S1": 0.869555,
-    "S2": 3579.905343,
+    "S2": 3628.303442,
     "S3": 0.0,
     "S4": null
    },
@@ -7689,7 +7689,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3579.905343,
+   "total_seconds": 3628.303442,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -7774,7 +7774,7 @@
    },
    "wait_seconds": {
     "S1": 0.901911,
-    "S2": 3578.030868,
+    "S2": 3626.428967,
     "S3": 0.265775,
     "S4": null
    },
@@ -7803,7 +7803,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3578.030868,
+   "total_seconds": 3626.428967,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -7832,7 +7832,7 @@
    "wait_seconds": {
     "S1": 0.59931,
     "S2": 1.14748,
-    "S3": 3373.972843,
+    "S3": 3422.370942,
     "S4": null
    },
    "depends_on": [],
@@ -7860,7 +7860,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3575.179332,
+   "total_seconds": 3623.577431,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -7889,7 +7889,7 @@
    "wait_seconds": {
     "S1": 0.803564,
     "S2": 1.235806,
-    "S3": 3373.806862,
+    "S3": 3422.204961,
     "S4": null
    },
    "depends_on": [],
@@ -7917,7 +7917,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3573.117341,
+   "total_seconds": 3621.51544,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -8003,7 +8003,7 @@
    "wait_seconds": {
     "S1": 2.629617,
     "S2": 3.10628,
-    "S3": 3373.644399,
+    "S3": 3422.042498,
     "S4": null
    },
    "depends_on": [],
@@ -8031,7 +8031,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3561.245073,
+   "total_seconds": 3609.643172,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -8116,7 +8116,7 @@
    },
    "wait_seconds": {
     "S1": 4.766036,
-    "S2": 3557.385037,
+    "S2": 3605.783136,
     "S3": 92.077562,
     "S4": null
    },
@@ -8145,7 +8145,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3557.385037,
+   "total_seconds": 3605.783136,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -8229,8 +8229,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3531.679845,
-    "S2": 3531.679845,
+    "S1": 3580.077944,
+    "S2": 3580.077944,
     "S3": 0.0,
     "S4": null
    },
@@ -8259,7 +8259,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3531.679845,
+   "total_seconds": 3580.077944,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -8286,8 +8286,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3523.559533,
-    "S2": 3523.559533,
+    "S1": 3571.957632,
+    "S2": 3571.957632,
     "S3": 0.0,
     "S4": null
    },
@@ -8316,7 +8316,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3523.559533,
+   "total_seconds": 3571.957632,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -8344,7 +8344,7 @@
    },
    "wait_seconds": {
     "S1": 0.326312,
-    "S2": 3523.135975,
+    "S2": 3571.534074,
     "S3": 146.184963,
     "S4": null
    },
@@ -8373,7 +8373,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3523.135975,
+   "total_seconds": 3571.534074,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -8630,7 +8630,7 @@
    "wait_seconds": {
     "S1": 11.65561,
     "S2": 84.187724,
-    "S3": 2712.512004,
+    "S3": 2760.910103,
     "S4": null
    },
    "depends_on": [],
@@ -8658,7 +8658,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3487.252534,
+   "total_seconds": 3535.650633,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -8685,8 +8685,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3437.986849,
-    "S2": 3437.986849,
+    "S1": 3486.384948,
+    "S2": 3486.384948,
     "S3": null,
     "S4": null
    },
@@ -8715,7 +8715,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3437.986849,
+   "total_seconds": 3486.384948,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -9399,7 +9399,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3371.330262,
+   "total_seconds": 3419.728361,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -9426,8 +9426,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3312.903173,
-    "S2": 3312.903173,
+    "S1": 3361.301272,
+    "S2": 3361.301272,
     "S3": null,
     "S4": null
    },
@@ -9456,7 +9456,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3312.903173,
+   "total_seconds": 3361.301272,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -9827,7 +9827,7 @@
    "wait_seconds": {
     "S1": 0.494493,
     "S2": 0.89714,
-    "S3": 3066.991492,
+    "S3": 3115.389591,
     "S4": null
    },
    "depends_on": [],
@@ -9855,7 +9855,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3252.919994,
+   "total_seconds": 3301.318093,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -10338,8 +10338,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3128.67353,
-    "S2": 3128.67353,
+    "S1": 3177.071629,
+    "S2": 3177.071629,
     "S3": null,
     "S4": null
    },
@@ -10368,7 +10368,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3128.67353,
+   "total_seconds": 3177.071629,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -10395,8 +10395,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3126.175018,
-    "S2": 3126.175018,
+    "S1": 3174.573117,
+    "S2": 3174.573117,
     "S3": null,
     "S4": null
    },
@@ -10425,7 +10425,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3126.175018,
+   "total_seconds": 3174.573117,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -10510,7 +10510,7 @@
    },
    "wait_seconds": {
     "S1": 213.410454,
-    "S2": 3114.371225,
+    "S2": 3162.769324,
     "S3": 0.206873,
     "S4": null
    },
@@ -10539,7 +10539,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3114.371225,
+   "total_seconds": 3162.769324,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -10795,7 +10795,7 @@
    },
    "wait_seconds": {
     "S1": 4.405308,
-    "S2": 3112.318324,
+    "S2": 3160.716423,
     "S3": 119.829148,
     "S4": null
    },
@@ -10824,7 +10824,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3112.318324,
+   "total_seconds": 3160.716423,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -10852,7 +10852,7 @@
    },
    "wait_seconds": {
     "S1": 413.72898,
-    "S2": 3111.984682,
+    "S2": 3160.382781,
     "S3": 0.0,
     "S4": null
    },
@@ -10881,7 +10881,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3111.984682,
+   "total_seconds": 3160.382781,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -10966,7 +10966,7 @@
    },
    "wait_seconds": {
     "S1": 6.600867,
-    "S2": 3111.281538,
+    "S2": 3159.679637,
     "S3": 0.204346,
     "S4": null
    },
@@ -10995,7 +10995,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3111.281538,
+   "total_seconds": 3159.679637,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -11421,8 +11421,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3107.417481,
-    "S2": 3107.417481,
+    "S1": 3155.81558,
+    "S2": 3155.81558,
     "S3": 0.0,
     "S4": null
    },
@@ -11451,7 +11451,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3107.417481,
+   "total_seconds": 3155.81558,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -12163,7 +12163,7 @@
    },
    "wait_seconds": {
     "S1": 11.337249,
-    "S2": 3076.299099,
+    "S2": 3124.697198,
     "S3": 63.674484,
     "S4": null
    },
@@ -12192,7 +12192,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3076.299099,
+   "total_seconds": 3124.697198,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -12220,7 +12220,7 @@
    },
    "wait_seconds": {
     "S1": 10.292242,
-    "S2": 3074.153747,
+    "S2": 3122.551846,
     "S3": 0.39161,
     "S4": null
    },
@@ -12249,7 +12249,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3074.153747,
+   "total_seconds": 3122.551846,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -12276,8 +12276,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3071.467858,
-    "S2": 3071.467858,
+    "S1": 3119.865957,
+    "S2": 3119.865957,
     "S3": 0.001004,
     "S4": null
    },
@@ -12306,7 +12306,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3071.467858,
+   "total_seconds": 3119.865957,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -12334,7 +12334,7 @@
    },
    "wait_seconds": {
     "S1": 19.544102,
-    "S2": 3070.523031,
+    "S2": 3118.92113,
     "S3": 118.891187,
     "S4": null
    },
@@ -12363,7 +12363,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3070.523031,
+   "total_seconds": 3118.92113,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -12678,7 +12678,7 @@
     "S1": 0.348196,
     "S2": 9.332085,
     "S3": null,
-    "S4": 2983.060556
+    "S4": 3031.458655
    },
    "depends_on": [],
    "depends_on_unmet": [],
@@ -12705,7 +12705,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2993.009047,
+   "total_seconds": 3041.407146,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -12791,7 +12791,7 @@
    "wait_seconds": {
     "S1": 111.248256,
     "S2": 119.501031,
-    "S3": 2881.160389,
+    "S3": 2929.558488,
     "S4": 0.637715
    },
    "depends_on": [
@@ -12909,8 +12909,8 @@
    "wait_seconds": {
     "S1": 15.017948,
     "S2": 103.967859,
-    "S3": 2978.542652,
-    "S4": 2884.800815
+    "S3": 3026.940751,
+    "S4": 2933.198914
    },
    "depends_on": [],
    "depends_on_unmet": [],
@@ -12937,7 +12937,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2990.272371,
+   "total_seconds": 3038.67047,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -12965,7 +12965,7 @@
    },
    "wait_seconds": {
     "S1": 8.371923,
-    "S2": 2974.096064,
+    "S2": 3022.494163,
     "S3": 112.405144,
     "S4": null
    },
@@ -12994,7 +12994,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2974.096064,
+   "total_seconds": 3022.494163,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -13022,7 +13022,7 @@
    },
    "wait_seconds": {
     "S1": 8.50677,
-    "S2": 2972.944817,
+    "S2": 3021.342916,
     "S3": 111.975106,
     "S4": null
    },
@@ -13051,7 +13051,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2972.944817,
+   "total_seconds": 3021.342916,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -13137,7 +13137,7 @@
    "wait_seconds": {
     "S1": 5.56392,
     "S2": 6.239046,
-    "S3": 2765.30438,
+    "S3": 2813.702479,
     "S4": null
    },
    "depends_on": [
@@ -13167,7 +13167,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2960.162833,
+   "total_seconds": 3008.560932,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -13195,7 +13195,7 @@
    },
    "wait_seconds": {
     "S1": 64.184608,
-    "S2": 2957.649452,
+    "S2": 3006.047551,
     "S3": 55.348187,
     "S4": null
    },
@@ -13228,7 +13228,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2957.649452,
+   "total_seconds": 3006.047551,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -13713,7 +13713,7 @@
    "wait_seconds": {
     "S1": 130.345782,
     "S2": 130.969881,
-    "S3": 2719.451078,
+    "S3": 2767.849177,
     "S4": 0.530689
    },
    "depends_on": [
@@ -13944,7 +13944,7 @@
    },
    "wait_seconds": {
     "S1": 10.473045,
-    "S2": 2822.826437,
+    "S2": 2871.224536,
     "S3": 125.419787,
     "S4": null
    },
@@ -13973,7 +13973,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2822.826437,
+   "total_seconds": 2871.224536,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -14002,7 +14002,7 @@
    "wait_seconds": {
     "S1": 16.29954,
     "S2": 166.746353,
-    "S3": 1693.798792,
+    "S3": 1742.196891,
     "S4": null
    },
    "depends_on": [],
@@ -14030,7 +14030,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2821.657202,
+   "total_seconds": 2870.055301,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -14057,8 +14057,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2819.67206,
-    "S2": 2819.67206,
+    "S1": 2868.070159,
+    "S2": 2868.070159,
     "S3": 0.0,
     "S4": null
    },
@@ -14087,7 +14087,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2819.67206,
+   "total_seconds": 2868.070159,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -14114,8 +14114,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2817.197604,
-    "S2": 2817.197604,
+    "S1": 2865.595703,
+    "S2": 2865.595703,
     "S3": 0.0,
     "S4": null
    },
@@ -14144,7 +14144,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2817.197604,
+   "total_seconds": 2865.595703,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -14971,7 +14971,7 @@
    "wait_seconds": {
     "S1": 5.18644,
     "S2": 102.503972,
-    "S3": 2668.382667,
+    "S3": 2716.780766,
     "S4": 0.397382
    },
    "depends_on": [],
@@ -15028,7 +15028,7 @@
    "wait_seconds": {
     "S1": 170.081741,
     "S2": 170.535631,
-    "S3": 2501.301265,
+    "S3": 2549.699364,
     "S4": 0.754622
    },
    "depends_on": [
@@ -16229,7 +16229,7 @@
    "wait_seconds": {
     "S1": 0.585497,
     "S2": 4.163099,
-    "S3": 2291.984865,
+    "S3": 2340.382964,
     "S4": null
    },
    "depends_on": [],
@@ -16257,7 +16257,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2480.023007,
+   "total_seconds": 2528.421106,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -16285,7 +16285,7 @@
    },
    "wait_seconds": {
     "S1": 3.835365,
-    "S2": 2479.090668,
+    "S2": 2527.488767,
     "S3": 120.157465,
     "S4": null
    },
@@ -16314,7 +16314,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2479.090668,
+   "total_seconds": 2527.488767,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -16391,7 +16391,7 @@
    "wait_origin": "2026-12-05T15:41:15.379375Z",
    "lease_expiry": "2026-12-05T15:49:14.719833Z",
    "heartbeat_at": "2026-12-05T15:46:14.719833Z",
-   "last_update_at": "2026-12-05T15:49:55.565760Z",
+   "last_update_at": "2026-12-05T16:20:38.587522Z",
    "evidence": {
     "start": true,
     "completion": true,
@@ -16400,8 +16400,8 @@
    "wait_seconds": {
     "S1": 163.706157,
     "S2": 296.516527,
-    "S3": 1809.217044,
-    "S4": 1797.571957
+    "S3": 1857.615143,
+    "S4": 1845.970056
    },
    "depends_on": [],
    "depends_on_unmet": [],
@@ -16428,7 +16428,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2317.758342,
+   "total_seconds": 2366.156441,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -16627,7 +16627,7 @@
    },
    "wait_seconds": {
     "S1": 3.621028,
-    "S2": 2269.485426,
+    "S2": 2317.883525,
     "S3": 0.25758,
     "S4": null
    },
@@ -16656,7 +16656,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2269.485426,
+   "total_seconds": 2317.883525,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -16685,7 +16685,7 @@
    "wait_seconds": {
     "S1": 0.468824,
     "S2": 1.48067,
-    "S3": 2049.484075,
+    "S3": 2097.882174,
     "S4": null
    },
    "depends_on": [],
@@ -16713,7 +16713,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2264.391298,
+   "total_seconds": 2312.789397,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -16797,8 +16797,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2249.000496,
-    "S2": 2249.000496,
+    "S1": 2297.398595,
+    "S2": 2297.398595,
     "S3": 0.0,
     "S4": null
    },
@@ -16827,7 +16827,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2249.000496,
+   "total_seconds": 2297.398595,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -16941,7 +16941,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2241.466106,
+   "total_seconds": 2289.864205,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -16970,7 +16970,7 @@
    "wait_seconds": {
     "S1": 0.574209,
     "S2": 0.98241,
-    "S3": 1870.922283,
+    "S3": 1919.320382,
     "S4": null
    },
    "depends_on": [],
@@ -16998,7 +16998,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2194.13949,
+   "total_seconds": 2242.537589,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -17025,8 +17025,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2186.764789,
-    "S2": 2186.764789,
+    "S1": 2235.162888,
+    "S2": 2235.162888,
     "S3": 0.0,
     "S4": null
    },
@@ -17055,7 +17055,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2186.764789,
+   "total_seconds": 2235.162888,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -17082,8 +17082,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2182.908641,
-    "S2": 2182.908641,
+    "S1": 2231.30674,
+    "S2": 2231.30674,
     "S3": 0.001005,
     "S4": null
    },
@@ -17112,7 +17112,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2182.908641,
+   "total_seconds": 2231.30674,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -17140,7 +17140,7 @@
    },
    "wait_seconds": {
     "S1": 2.491534,
-    "S2": 2182.397751,
+    "S2": 2230.79585,
     "S3": 0.255716,
     "S4": null
    },
@@ -17169,7 +17169,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2182.397751,
+   "total_seconds": 2230.79585,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -17226,7 +17226,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2175.995899,
+   "total_seconds": 2224.393998,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -17254,7 +17254,7 @@
    },
    "wait_seconds": {
     "S1": 2.762107,
-    "S2": 2172.861717,
+    "S2": 2221.259816,
     "S3": 0.233991,
     "S4": null
    },
@@ -17283,7 +17283,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2172.861717,
+   "total_seconds": 2221.259816,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -17312,7 +17312,7 @@
    "wait_seconds": {
     "S1": 0.78528,
     "S2": 19.361788,
-    "S3": 1867.342344,
+    "S3": 1915.740443,
     "S4": null
    },
    "depends_on": [],
@@ -17340,7 +17340,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2169.294534,
+   "total_seconds": 2217.692633,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18110,7 +18110,7 @@
    "wait_seconds": {
     "S1": 12.856639,
     "S2": 33.355457,
-    "S3": 1572.509236,
+    "S3": 1620.907335,
     "S4": null
    },
    "depends_on": [],
@@ -18138,7 +18138,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2143.756228,
+   "total_seconds": 2192.154327,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18165,8 +18165,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2143.188034,
-    "S2": 2143.188034,
+    "S1": 2191.586133,
+    "S2": 2191.586133,
     "S3": 0.001,
     "S4": null
    },
@@ -18195,7 +18195,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2143.188034,
+   "total_seconds": 2191.586133,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18224,7 +18224,7 @@
    "wait_seconds": {
     "S1": 14.566821,
     "S2": 27.541476,
-    "S3": 1572.27245,
+    "S3": 1620.670549,
     "S4": null
    },
    "depends_on": [],
@@ -18252,7 +18252,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2142.686402,
+   "total_seconds": 2191.084501,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18280,7 +18280,7 @@
    },
    "wait_seconds": {
     "S1": 12.922049,
-    "S2": 2141.927554,
+    "S2": 2190.325653,
     "S3": 0.243764,
     "S4": null
    },
@@ -18309,7 +18309,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2141.927554,
+   "total_seconds": 2190.325653,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18336,8 +18336,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2138.624733,
-    "S2": 2138.624733,
+    "S1": 2187.022832,
+    "S2": 2187.022832,
     "S3": 0.02856,
     "S4": null
    },
@@ -18366,7 +18366,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2138.624733,
+   "total_seconds": 2187.022832,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18394,7 +18394,7 @@
    },
    "wait_seconds": {
     "S1": 10.754574,
-    "S2": 2137.857488,
+    "S2": 2186.255587,
     "S3": 0.245665,
     "S4": null
    },
@@ -18423,7 +18423,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2137.857488,
+   "total_seconds": 2186.255587,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18450,8 +18450,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 1856.568256,
-    "S2": 1856.568256,
+    "S1": 1904.966355,
+    "S2": 1904.966355,
     "S3": 0.001048,
     "S4": null
    },
@@ -18480,7 +18480,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 1856.568256,
+   "total_seconds": 1904.966355,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18508,7 +18508,7 @@
    },
    "wait_seconds": {
     "S1": 0.660541,
-    "S2": 170.541912,
+    "S2": 218.940011,
     "S3": null,
     "S4": null
    },
@@ -18537,7 +18537,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 170.541912,
+   "total_seconds": 218.940011,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18555,9 +18555,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:17:03.625344Z",
-   "lease_expiry": "2026-12-05T16:22:06.910582Z",
-   "heartbeat_at": "2026-12-05T16:19:06.910582Z",
-   "last_update_at": "2026-12-05T16:19:06.910582Z",
+   "lease_expiry": "2026-12-05T16:23:07.088065Z",
+   "heartbeat_at": "2026-12-05T16:20:07.088065Z",
+   "last_update_at": "2026-12-05T16:20:07.088065Z",
    "evidence": {
     "start": true,
     "completion": false,
@@ -18594,7 +18594,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 169.512373,
+   "total_seconds": 217.910472,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18621,8 +18621,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 169.017739,
-    "S2": 169.017739,
+    "S1": 217.415838,
+    "S2": 217.415838,
     "S3": null,
     "S4": null
    },
@@ -18651,7 +18651,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 169.017739,
+   "total_seconds": 217.415838,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18669,9 +18669,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:17:04.612619Z",
-   "lease_expiry": "2026-12-05T16:22:09.863499Z",
-   "heartbeat_at": "2026-12-05T16:19:09.863499Z",
-   "last_update_at": "2026-12-05T16:19:09.863499Z",
+   "lease_expiry": "2026-12-05T16:23:11.338999Z",
+   "heartbeat_at": "2026-12-05T16:20:11.338999Z",
+   "last_update_at": "2026-12-05T16:20:11.338999Z",
    "evidence": {
     "start": false,
     "completion": false,
@@ -18679,7 +18679,7 @@
    },
    "wait_seconds": {
     "S1": 23.510813,
-    "S2": 168.525098,
+    "S2": 216.923197,
     "S3": null,
     "S4": null
    },
@@ -18708,7 +18708,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 168.525098,
+   "total_seconds": 216.923197,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18728,7 +18728,7 @@
    "wait_origin": "2026-12-05T16:17:05.946697Z",
    "lease_expiry": "2026-12-05T16:20:10.133213Z",
    "heartbeat_at": null,
-   "last_update_at": "2026-12-05T16:17:47.975618Z",
+   "last_update_at": "2026-12-05T16:20:38.931007Z",
    "evidence": {
     "start": true,
     "completion": true,
@@ -18738,7 +18738,7 @@
     "S1": 4.186516,
     "S2": 11.772166,
     "S3": null,
-    "S4": 125.163161
+    "S4": 173.56126
    },
    "depends_on": [],
    "depends_on_unmet": [],
@@ -18765,7 +18765,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 167.19102,
+   "total_seconds": 215.589119,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18849,8 +18849,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 163.639843,
-    "S2": 163.639843,
+    "S1": 212.037942,
+    "S2": 212.037942,
     "S3": null,
     "S4": null
    },
@@ -18879,7 +18879,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 163.639843,
+   "total_seconds": 212.037942,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18906,8 +18906,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 161.815322,
-    "S2": 161.815322,
+    "S1": 210.213421,
+    "S2": 210.213421,
     "S3": null,
     "S4": null
    },
@@ -18936,7 +18936,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 161.815322,
+   "total_seconds": 210.213421,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -18963,8 +18963,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 160.838828,
-    "S2": 160.838828,
+    "S1": 209.236927,
+    "S2": 209.236927,
     "S3": null,
     "S4": null
    },
@@ -18993,7 +18993,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 160.838828,
+   "total_seconds": 209.236927,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19020,8 +19020,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 159.811962,
-    "S2": 159.811962,
+    "S1": 208.210061,
+    "S2": 208.210061,
     "S3": null,
     "S4": null
    },
@@ -19050,7 +19050,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 159.811962,
+   "total_seconds": 208.210061,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19059,8 +19059,8 @@
   },
   {
    "ticket_no": "EXAM-FINAL3-STRESS-STAGES-1-X13-00",
-   "main_state": "PENDING_CLAIM",
-   "ledger_status": "PENDING_CLAIM",
+   "main_state": "IN_PROGRESS",
+   "ledger_status": "IN_PROGRESS",
    "abnormal": false,
    "restricted_access": false,
    "ever_withdrawn": false,
@@ -19068,23 +19068,23 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:17:14.339133Z",
-   "lease_expiry": null,
+   "lease_expiry": "2026-12-05T16:23:40.217834Z",
    "heartbeat_at": null,
-   "last_update_at": "2026-12-05T16:17:14.339133Z",
+   "last_update_at": "2026-12-05T16:20:40.848607Z",
    "evidence": {
-    "start": false,
+    "start": true,
     "completion": false,
     "ready": false
    },
    "wait_seconds": {
-    "S1": 158.798584,
-    "S2": 158.798584,
+    "S1": 205.878701,
+    "S2": 206.509474,
     "S3": null,
     "S4": null
    },
    "depends_on": [],
    "depends_on_unmet": [],
-   "claimant": null,
+   "claimant": "local-slot-1",
    "verify_owner": null,
    "progress": null,
    "slot_status": {
@@ -19098,8 +19098,8 @@
    "slot": "local-slot-1",
    "segments": {
     "t_issue": "2026-12-05T16:17:14.339133Z",
-    "t_claim": null,
-    "t_start": null,
+    "t_claim": "2026-12-05T16:20:40.217834Z",
+    "t_start": "2026-12-05T16:20:40.848607Z",
     "t_dispose": null,
     "t_dispose_done": null,
     "t_evidence_submit": null,
@@ -19107,7 +19107,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 158.798584,
+   "total_seconds": 207.196683,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19134,8 +19134,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 157.723505,
-    "S2": 157.723505,
+    "S1": 206.121604,
+    "S2": 206.121604,
     "S3": null,
     "S4": null
    },
@@ -19164,7 +19164,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 157.723505,
+   "total_seconds": 206.121604,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19191,8 +19191,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 156.70379,
-    "S2": 156.70379,
+    "S1": 205.101889,
+    "S2": 205.101889,
     "S3": null,
     "S4": null
    },
@@ -19221,7 +19221,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 156.70379,
+   "total_seconds": 205.101889,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19239,9 +19239,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:17:19.068597Z",
-   "lease_expiry": "2026-12-05T16:22:29.301191Z",
-   "heartbeat_at": "2026-12-05T16:19:29.301191Z",
-   "last_update_at": "2026-12-05T16:19:29.301191Z",
+   "lease_expiry": "2026-12-05T16:23:33.627364Z",
+   "heartbeat_at": "2026-12-05T16:20:33.627364Z",
+   "last_update_at": "2026-12-05T16:20:33.627364Z",
    "evidence": {
     "start": true,
     "completion": false,
@@ -19278,7 +19278,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 154.06912,
+   "total_seconds": 202.467219,
    "rework_rounds": 1,
    "merge_required": null,
    "merge_line": null,
@@ -19305,8 +19305,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 153.322789,
-    "S2": 153.322789,
+    "S1": 201.720888,
+    "S2": 201.720888,
     "S3": null,
     "S4": null
    },
@@ -19335,7 +19335,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 153.322789,
+   "total_seconds": 201.720888,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19355,7 +19355,7 @@
    "wait_origin": "2026-12-05T16:17:20.425302Z",
    "lease_expiry": "2026-12-05T16:20:24.148379Z",
    "heartbeat_at": null,
-   "last_update_at": "2026-12-05T16:17:32.936111Z",
+   "last_update_at": "2026-12-05T16:20:39.243461Z",
    "evidence": {
     "start": true,
     "completion": false,
@@ -19364,7 +19364,7 @@
    "wait_seconds": {
     "S1": 3.723077,
     "S2": 12.510809,
-    "S3": null,
+    "S3": 2.292355,
     "S4": null
    },
    "depends_on": [],
@@ -19385,14 +19385,14 @@
     "t_issue": "2026-12-05T16:17:20.425302Z",
     "t_claim": "2026-12-05T16:17:24.148379Z",
     "t_start": "2026-12-05T16:17:32.936111Z",
-    "t_dispose": null,
+    "t_dispose": "2026-12-05T16:20:39.243461Z",
     "t_dispose_done": null,
     "t_evidence_submit": null,
     "t_cancel": null
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 152.712415,
+   "total_seconds": 201.110514,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19410,9 +19410,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:17:20.818603Z",
-   "lease_expiry": "2026-12-05T16:21:53.398947Z",
-   "heartbeat_at": "2026-12-05T16:18:53.398947Z",
-   "last_update_at": "2026-12-05T16:18:53.398947Z",
+   "lease_expiry": "2026-12-05T16:22:59.522888Z",
+   "heartbeat_at": "2026-12-05T16:19:59.522888Z",
+   "last_update_at": "2026-12-05T16:19:59.522888Z",
    "evidence": {
     "start": true,
     "completion": false,
@@ -19449,7 +19449,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 152.319114,
+   "total_seconds": 200.717213,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19476,8 +19476,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 151.688513,
-    "S2": 151.688513,
+    "S1": 200.086612,
+    "S2": 200.086612,
     "S3": null,
     "S4": null
    },
@@ -19506,7 +19506,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 151.688513,
+   "total_seconds": 200.086612,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19563,7 +19563,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 149.684735,
+   "total_seconds": 198.082834,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19581,9 +19581,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:17:31.661979Z",
-   "lease_expiry": "2026-12-05T16:22:37.357468Z",
-   "heartbeat_at": "2026-12-05T16:19:37.357468Z",
-   "last_update_at": "2026-12-05T16:19:37.357468Z",
+   "lease_expiry": "2026-12-05T16:23:34.547862Z",
+   "heartbeat_at": "2026-12-05T16:20:34.547862Z",
+   "last_update_at": "2026-12-05T16:20:34.547862Z",
    "evidence": {
     "start": true,
     "completion": false,
@@ -19620,7 +19620,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 141.475738,
+   "total_seconds": 189.873837,
    "rework_rounds": 1,
    "merge_required": null,
    "merge_line": null,
@@ -19647,8 +19647,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 132.74116,
-    "S2": 132.74116,
+    "S1": 181.139259,
+    "S2": 181.139259,
     "S3": null,
     "S4": null
    },
@@ -19677,7 +19677,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 132.74116,
+   "total_seconds": 181.139259,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19734,7 +19734,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 127.863056,
+   "total_seconds": 176.261155,
    "rework_rounds": 1,
    "merge_required": null,
    "merge_line": null,
@@ -19761,8 +19761,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 126.783688,
-    "S2": 126.783688,
+    "S1": 175.181787,
+    "S2": 175.181787,
     "S3": null,
     "S4": null
    },
@@ -19791,7 +19791,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 126.783688,
+   "total_seconds": 175.181787,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19809,9 +19809,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:17:47.018026Z",
-   "lease_expiry": "2026-12-05T16:21:57.363292Z",
-   "heartbeat_at": "2026-12-05T16:18:57.363292Z",
-   "last_update_at": "2026-12-05T16:18:57.363292Z",
+   "lease_expiry": "2026-12-05T16:23:00.665205Z",
+   "heartbeat_at": "2026-12-05T16:20:00.665205Z",
+   "last_update_at": "2026-12-05T16:20:00.665205Z",
    "evidence": {
     "start": false,
     "completion": false,
@@ -19819,7 +19819,7 @@
    },
    "wait_seconds": {
     "S1": 27.47843,
-    "S2": 126.119691,
+    "S2": 174.51779,
     "S3": null,
     "S4": null
    },
@@ -19848,7 +19848,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 126.119691,
+   "total_seconds": 174.51779,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -19905,7 +19905,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 124.191349,
+   "total_seconds": 172.589448,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20047,7 +20047,7 @@
    },
    "wait_seconds": {
     "S1": 16.559722,
-    "S2": 118.792888,
+    "S2": 167.190987,
     "S3": null,
     "S4": null
    },
@@ -20076,7 +20076,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 118.792888,
+   "total_seconds": 167.190987,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20094,9 +20094,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:17:56.238961Z",
-   "lease_expiry": "2026-12-05T16:22:21.467019Z",
-   "heartbeat_at": "2026-12-05T16:19:21.467019Z",
-   "last_update_at": "2026-12-05T16:19:21.467019Z",
+   "lease_expiry": "2026-12-05T16:23:15.108000Z",
+   "heartbeat_at": "2026-12-05T16:20:15.108000Z",
+   "last_update_at": "2026-12-05T16:20:15.108000Z",
    "evidence": {
     "start": true,
     "completion": false,
@@ -20133,7 +20133,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 116.898756,
+   "total_seconds": 165.296855,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20160,8 +20160,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 116.245432,
-    "S2": 116.245432,
+    "S1": 164.643531,
+    "S2": 164.643531,
     "S3": null,
     "S4": null
    },
@@ -20190,7 +20190,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 116.245432,
+   "total_seconds": 164.643531,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20256,8 +20256,8 @@
   },
   {
    "ticket_no": "EXAM-FINAL3-F6-STAGES-1-F6",
-   "main_state": "PENDING_CLAIM",
-   "ledger_status": "PENDING_CLAIM",
+   "main_state": "CLAIMED_NOT_STARTED",
+   "ledger_status": "CLAIMED_NOT_STARTED",
    "abnormal": false,
    "restricted_access": false,
    "ever_withdrawn": false,
@@ -20265,23 +20265,23 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:18:03.067284Z",
-   "lease_expiry": null,
+   "lease_expiry": "2026-12-05T16:22:55.484962Z",
    "heartbeat_at": null,
-   "last_update_at": "2026-12-05T16:18:03.067284Z",
+   "last_update_at": "2026-12-05T16:19:55.484962Z",
    "evidence": {
     "start": false,
     "completion": false,
     "ready": false
    },
    "wait_seconds": {
-    "S1": 110.070433,
-    "S2": 110.070433,
+    "S1": 112.417678,
+    "S2": 158.468532,
     "S3": null,
     "S4": null
    },
    "depends_on": [],
    "depends_on_unmet": [],
-   "claimant": null,
+   "claimant": "local-slot-1",
    "verify_owner": null,
    "progress": null,
    "slot_status": {
@@ -20295,7 +20295,7 @@
    "slot": "local-slot-1",
    "segments": {
     "t_issue": "2026-12-05T16:18:03.067284Z",
-    "t_claim": null,
+    "t_claim": "2026-12-05T16:19:55.484962Z",
     "t_start": null,
     "t_dispose": null,
     "t_dispose_done": null,
@@ -20304,7 +20304,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 110.070433,
+   "total_seconds": 158.468532,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20436,9 +20436,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:18:07.090800Z",
-   "lease_expiry": "2026-12-05T16:22:29.993246Z",
-   "heartbeat_at": "2026-12-05T16:19:29.993246Z",
-   "last_update_at": "2026-12-05T16:19:29.993246Z",
+   "lease_expiry": "2026-12-05T16:23:17.197821Z",
+   "heartbeat_at": "2026-12-05T16:20:17.197821Z",
+   "last_update_at": "2026-12-05T16:20:17.197821Z",
    "evidence": {
     "start": true,
     "completion": false,
@@ -20475,7 +20475,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 106.046917,
+   "total_seconds": 154.445016,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20502,8 +20502,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 103.326294,
-    "S2": 103.326294,
+    "S1": 151.724393,
+    "S2": 151.724393,
     "S3": null,
     "S4": null
    },
@@ -20532,7 +20532,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 103.326294,
+   "total_seconds": 151.724393,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20550,9 +20550,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:18:12.380562Z",
-   "lease_expiry": "2026-12-05T16:22:33.077897Z",
-   "heartbeat_at": "2026-12-05T16:19:33.077897Z",
-   "last_update_at": "2026-12-05T16:19:33.077897Z",
+   "lease_expiry": "2026-12-05T16:23:18.123052Z",
+   "heartbeat_at": "2026-12-05T16:20:18.123052Z",
+   "last_update_at": "2026-12-05T16:20:18.123052Z",
    "evidence": {
     "start": false,
     "completion": false,
@@ -20560,7 +20560,7 @@
    },
    "wait_seconds": {
     "S1": 23.362652,
-    "S2": 100.757155,
+    "S2": 149.155254,
     "S3": null,
     "S4": null
    },
@@ -20589,7 +20589,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 100.757155,
+   "total_seconds": 149.155254,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20664,9 +20664,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:18:16.482793Z",
-   "lease_expiry": "2026-12-05T16:22:23.484971Z",
-   "heartbeat_at": "2026-12-05T16:19:23.484971Z",
-   "last_update_at": "2026-12-05T16:19:23.484971Z",
+   "lease_expiry": "2026-12-05T16:23:16.725118Z",
+   "heartbeat_at": "2026-12-05T16:20:16.725118Z",
+   "last_update_at": "2026-12-05T16:20:16.725118Z",
    "evidence": {
     "start": false,
     "completion": false,
@@ -20674,7 +20674,7 @@
    },
    "wait_seconds": {
     "S1": 15.843153,
-    "S2": 96.654924,
+    "S2": 145.053023,
     "S3": null,
     "S4": null
    },
@@ -20703,7 +20703,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 96.654924,
+   "total_seconds": 145.053023,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20760,7 +20760,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 88.099365,
+   "total_seconds": 136.497464,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20787,8 +20787,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 84.102178,
-    "S2": 84.102178,
+    "S1": 132.500277,
+    "S2": 132.500277,
     "S3": null,
     "S4": null
    },
@@ -20817,7 +20817,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 84.102178,
+   "total_seconds": 132.500277,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20844,8 +20844,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 79.293484,
-    "S2": 79.293484,
+    "S1": 127.691583,
+    "S2": 127.691583,
     "S3": null,
     "S4": null
    },
@@ -20874,7 +20874,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 79.293484,
+   "total_seconds": 127.691583,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -20901,8 +20901,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 72.906427,
-    "S2": 72.906427,
+    "S1": 121.304526,
+    "S2": 121.304526,
     "S3": null,
     "S4": null
    },
@@ -20931,7 +20931,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 72.906427,
+   "total_seconds": 121.304526,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21015,8 +21015,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 65.467685,
-    "S2": 65.467685,
+    "S1": 113.865784,
+    "S2": 113.865784,
     "S3": null,
     "S4": null
    },
@@ -21045,7 +21045,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 65.467685,
+   "total_seconds": 113.865784,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21072,8 +21072,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 64.943613,
-    "S2": 64.943613,
+    "S1": 113.341712,
+    "S2": 113.341712,
     "S3": null,
     "S4": null
    },
@@ -21102,7 +21102,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 64.943613,
+   "total_seconds": 113.341712,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21120,9 +21120,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:18:48.659027Z",
-   "lease_expiry": "2026-12-05T16:22:47.586362Z",
-   "heartbeat_at": "2026-12-05T16:19:47.586362Z",
-   "last_update_at": "2026-12-05T16:19:47.586362Z",
+   "lease_expiry": "2026-12-05T16:23:28.411850Z",
+   "heartbeat_at": "2026-12-05T16:20:28.411850Z",
+   "last_update_at": "2026-12-05T16:20:28.411850Z",
    "evidence": {
     "start": false,
     "completion": false,
@@ -21130,7 +21130,7 @@
    },
    "wait_seconds": {
     "S1": 3.513953,
-    "S2": 64.47869,
+    "S2": 112.876789,
     "S3": null,
     "S4": null
    },
@@ -21159,7 +21159,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 64.47869,
+   "total_seconds": 112.876789,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21186,8 +21186,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 61.782583,
-    "S2": 61.782583,
+    "S1": 110.180682,
+    "S2": 110.180682,
     "S3": null,
     "S4": null
    },
@@ -21216,7 +21216,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 61.782583,
+   "total_seconds": 110.180682,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21243,8 +21243,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 60.122379,
-    "S2": 60.122379,
+    "S1": 108.520478,
+    "S2": 108.520478,
     "S3": null,
     "S4": null
    },
@@ -21273,7 +21273,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 60.122379,
+   "total_seconds": 108.520478,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21330,7 +21330,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 57.851582,
+   "total_seconds": 106.249681,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21405,9 +21405,9 @@
    "verify_deadline": null,
    "resolve_deadline": null,
    "wait_origin": "2026-12-05T16:19:04.872716Z",
-   "lease_expiry": "2026-12-05T16:22:45.440155Z",
-   "heartbeat_at": "2026-12-05T16:19:45.440155Z",
-   "last_update_at": "2026-12-05T16:19:45.440155Z",
+   "lease_expiry": "2026-12-05T16:23:22.669285Z",
+   "heartbeat_at": "2026-12-05T16:20:22.669285Z",
+   "last_update_at": "2026-12-05T16:20:22.669285Z",
    "evidence": {
     "start": false,
     "completion": false,
@@ -21415,7 +21415,7 @@
    },
    "wait_seconds": {
     "S1": 2.774082,
-    "S2": 48.265001,
+    "S2": 96.6631,
     "S3": null,
     "S4": null
    },
@@ -21444,7 +21444,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 48.265001,
+   "total_seconds": 96.6631,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21528,8 +21528,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 44.375106,
-    "S2": 44.375106,
+    "S1": 92.773205,
+    "S2": 92.773205,
     "S3": null,
     "S4": null
    },
@@ -21558,7 +21558,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 44.375106,
+   "total_seconds": 92.773205,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21615,7 +21615,64 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 42.79267,
+   "total_seconds": 91.190769,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-BOSS-1-B4",
+   "main_state": "VERIFIED",
+   "ledger_status": "VERIFIED",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": true,
+   "restore_count": 1,
+   "verify_deadline": "2026-12-05T16:50:25.890820Z",
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:19:19.525087Z",
+   "lease_expiry": "2026-12-05T16:23:21.533132Z",
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:20:27.367057Z",
+   "evidence": {
+    "start": true,
+    "completion": true,
+    "ready": true
+   },
+   "wait_seconds": {
+    "S1": 62.008045,
+    "S2": 65.736057,
+    "S3": null,
+    "S4": 1.468056
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": "local-slot-1",
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-BOSS-1-B4 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:19:19.525087Z",
+    "t_claim": "2026-12-05T16:20:21.533132Z",
+    "t_start": "2026-12-05T16:20:25.261144Z",
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": "2026-12-05T16:20:25.890820Z",
+    "t_cancel": "2026-12-05T16:20:27.358876Z"
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 67.833789,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21642,8 +21699,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 29.01457,
-    "S2": 29.01457,
+    "S1": 77.412669,
+    "S2": 77.412669,
     "S3": null,
     "S4": null
    },
@@ -21672,7 +21729,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 29.01457,
+   "total_seconds": 77.412669,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21681,8 +21738,8 @@
   },
   {
    "ticket_no": "EXAM-FINAL3-TIMED-2-F5",
-   "main_state": "CLAIMED_NOT_STARTED",
-   "ledger_status": "CLAIMED_NOT_STARTED",
+   "main_state": "IN_PROGRESS",
+   "ledger_status": "IN_PROGRESS",
    "abnormal": false,
    "restricted_access": false,
    "ever_withdrawn": false,
@@ -21692,15 +21749,15 @@
    "wait_origin": "2026-12-05T16:19:28.286082Z",
    "lease_expiry": "2026-12-05T16:22:44.103045Z",
    "heartbeat_at": null,
-   "last_update_at": "2026-12-05T16:19:44.103045Z",
+   "last_update_at": "2026-12-05T16:20:09.688786Z",
    "evidence": {
-    "start": false,
+    "start": true,
     "completion": false,
     "ready": false
    },
    "wait_seconds": {
     "S1": 15.816963,
-    "S2": 24.851635,
+    "S2": 40.541462,
     "S3": null,
     "S4": null
    },
@@ -21721,7 +21778,7 @@
    "segments": {
     "t_issue": "2026-12-05T16:19:28.286082Z",
     "t_claim": "2026-12-05T16:19:44.103045Z",
-    "t_start": null,
+    "t_start": "2026-12-05T16:20:08.827544Z",
     "t_dispose": null,
     "t_dispose_done": null,
     "t_evidence_submit": null,
@@ -21729,7 +21786,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 24.851635,
+   "total_seconds": 73.249734,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21813,8 +21870,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 3.342016,
-    "S2": 3.342016,
+    "S1": 51.740115,
+    "S2": 51.740115,
     "S3": null,
     "S4": null
    },
@@ -21843,7 +21900,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 3.342016,
+   "total_seconds": 51.740115,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21870,8 +21927,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2.829304,
-    "S2": 2.829304,
+    "S1": 51.227403,
+    "S2": 51.227403,
     "S3": null,
     "S4": null
    },
@@ -21900,7 +21957,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2.829304,
+   "total_seconds": 51.227403,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21927,8 +21984,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 2.428272,
-    "S2": 2.428272,
+    "S1": 50.826371,
+    "S2": 50.826371,
     "S3": null,
     "S4": null
    },
@@ -21957,7 +22014,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 2.428272,
+   "total_seconds": 50.826371,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -21984,8 +22041,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 1.83389,
-    "S2": 1.83389,
+    "S1": 50.231989,
+    "S2": 50.231989,
     "S3": null,
     "S4": null
    },
@@ -22014,7 +22071,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 1.83389,
+   "total_seconds": 50.231989,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -22041,8 +22098,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 0.656237,
-    "S2": 0.656237,
+    "S1": 49.054336,
+    "S2": 49.054336,
     "S3": null,
     "S4": null
    },
@@ -22071,7 +22128,748 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 0.656237,
+   "total_seconds": 49.054336,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-QUICK-1-X13-01",
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:19:53.426618Z",
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:19:53.426618Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 48.109198,
+    "S2": 48.109198,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": null,
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-QUICK-1-X13-01 纪委二轮实操",
+   "slot": "codex-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:19:53.426618Z",
+    "t_claim": null,
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 48.109198,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-QUICK-1-X13-04",
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:19:54.444545Z",
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:19:54.444545Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 47.091271,
+    "S2": 47.091271,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": null,
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-QUICK-1-X13-04 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:19:54.444545Z",
+    "t_claim": null,
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 47.091271,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-QUICK-1-X13-07",
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:19:56.739983Z",
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:19:56.739983Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 44.795833,
+    "S2": 44.795833,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": null,
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-QUICK-1-X13-07 纪委二轮实操",
+   "slot": "codex-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:19:56.739983Z",
+    "t_claim": null,
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 44.795833,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-QUICK-1-X13-05",
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:19:57.640404Z",
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:19:57.640404Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 43.895412,
+    "S2": 43.895412,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": null,
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-QUICK-1-X13-05 纪委二轮实操",
+   "slot": "codex-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:19:57.640404Z",
+    "t_claim": null,
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 43.895412,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-X10-RESTART-2-X10-0",
+   "main_state": "VERIFIED",
+   "ledger_status": "VERIFIED",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": "2026-12-05T16:50:24.141702Z",
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:19:58.341195Z",
+   "lease_expiry": "2026-12-05T16:23:22.156000Z",
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:20:24.625214Z",
+   "evidence": {
+    "start": true,
+    "completion": true,
+    "ready": true
+   },
+   "wait_seconds": {
+    "S1": 23.814805,
+    "S2": 25.297969,
+    "S3": null,
+    "S4": 0.476005
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": "local-slot-1",
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-X10-RESTART-2-X10-0 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:19:58.341195Z",
+    "t_claim": "2026-12-05T16:20:22.156000Z",
+    "t_start": "2026-12-05T16:20:23.639164Z",
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": "2026-12-05T16:20:24.141702Z",
+    "t_cancel": "2026-12-05T16:20:24.617707Z"
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 26.276512,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-QUICK-1-X13-06",
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:19:58.839387Z",
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:19:58.839387Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 42.696429,
+    "S2": 42.696429,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": null,
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-QUICK-1-X13-06 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:19:58.839387Z",
+    "t_claim": null,
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 42.696429,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-X10-RESTART-2-X10-1",
+   "main_state": "VERIFIED",
+   "ledger_status": "VERIFIED",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": "2026-12-05T16:50:32.532148Z",
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:20:01.971302Z",
+   "lease_expiry": "2026-12-05T16:23:26.313139Z",
+   "heartbeat_at": "2026-12-05T16:20:26.313139Z",
+   "last_update_at": "2026-12-05T16:20:36.105124Z",
+   "evidence": {
+    "start": true,
+    "completion": true,
+    "ready": true
+   },
+   "wait_seconds": {
+    "S1": 0.677555,
+    "S2": 28.888402,
+    "S3": null,
+    "S4": 3.560982
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": "local-slot-1",
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-X10-RESTART-2-X10-1 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:20:01.971302Z",
+    "t_claim": "2026-12-05T16:20:02.648857Z",
+    "t_start": "2026-12-05T16:20:30.859704Z",
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": "2026-12-05T16:20:32.532148Z",
+    "t_cancel": "2026-12-05T16:20:36.093130Z"
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 34.121828,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-X10-RESTART-2-X10-2",
+   "main_state": "PENDING_VERIFY",
+   "ledger_status": "PENDING_VERIFY",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": "2026-12-05T16:50:37.446832Z",
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:20:03.181485Z",
+   "lease_expiry": "2026-12-05T16:23:36.988861Z",
+   "heartbeat_at": "2026-12-05T16:20:36.988861Z",
+   "last_update_at": "2026-12-05T16:20:37.447832Z",
+   "evidence": {
+    "start": true,
+    "completion": true,
+    "ready": true
+   },
+   "wait_seconds": {
+    "S1": 0.469915,
+    "S2": 0.965715,
+    "S3": null,
+    "S4": 4.088984
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": "local-slot-1",
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-X10-RESTART-2-X10-2 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:20:03.181485Z",
+    "t_claim": "2026-12-05T16:20:03.651400Z",
+    "t_start": "2026-12-05T16:20:04.147200Z",
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": "2026-12-05T16:20:37.446832Z",
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 38.354331,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-X10-RESTART-2-X10-3",
+   "main_state": "PENDING_VERIFY",
+   "ledger_status": "PENDING_VERIFY",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": "2026-12-05T16:50:06.328118Z",
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:20:04.688760Z",
+   "lease_expiry": "2026-12-05T16:23:05.172235Z",
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:20:06.328118Z",
+   "evidence": {
+    "start": true,
+    "completion": true,
+    "ready": true
+   },
+   "wait_seconds": {
+    "S1": 0.483475,
+    "S2": 1.085705,
+    "S3": null,
+    "S4": 35.207698
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": "local-slot-1",
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-X10-RESTART-2-X10-3 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:20:04.688760Z",
+    "t_claim": "2026-12-05T16:20:05.172235Z",
+    "t_start": "2026-12-05T16:20:05.774465Z",
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": "2026-12-05T16:20:06.328118Z",
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 36.847056,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-TIMED-2-C3",
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:20:15.648977Z",
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:20:15.648977Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 25.886839,
+    "S2": 25.886839,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": null,
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-TIMED-2-C3 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:20:15.648977Z",
+    "t_claim": null,
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 25.886839,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-TIMED-2-C3-2",
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:20:26.804923Z",
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:20:26.804923Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 14.730893,
+    "S2": 14.730893,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": null,
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-TIMED-2-C3-2 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:20:26.804923Z",
+    "t_claim": null,
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 14.730893,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-TIMED-2-C3-3",
+   "main_state": "CLAIMED_NOT_STARTED",
+   "ledger_status": "CLAIMED_NOT_STARTED",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:20:29.445131Z",
+   "lease_expiry": "2026-12-05T16:23:30.005767Z",
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:20:30.005767Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 0.560636,
+    "S2": 12.090685,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": "local-slot-1",
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-TIMED-2-C3-3 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:20:29.445131Z",
+    "t_claim": "2026-12-05T16:20:30.005767Z",
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 12.090685,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-TIMED-2-X3",
+   "main_state": "PENDING_CLAIM",
+   "ledger_status": "PENDING_CLAIM",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": null,
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T16:20:32.933522Z",
+   "lease_expiry": null,
+   "heartbeat_at": null,
+   "last_update_at": "2026-12-05T16:20:32.933522Z",
+   "evidence": {
+    "start": false,
+    "completion": false,
+    "ready": false
+   },
+   "wait_seconds": {
+    "S1": 8.602294,
+    "S2": 8.602294,
+    "S3": null,
+    "S4": null
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": null,
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": "未知",
+    "capacity": "未知",
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "EXAM-FINAL3-TIMED-2-X3 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:20:32.933522Z",
+    "t_claim": null,
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 8.602294,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -26753,38 +27551,6 @@
    "merge_at": null
   },
   {
-   "ticket_no": "EXAM-FINAL3-BOSS-1-B4",
-   "withdrawn_at": "2026-12-05T16:19:45.002012Z",
-   "withdrawn_by": null,
-   "withdraw_reason": null,
-   "ledger_status": "WITHDRAWN",
-   "wait_seconds": {
-    "S1": 0.479943,
-    "S2": 12.846215,
-    "S3": null,
-    "S4": null
-   },
-   "title": "EXAM-FINAL3-BOSS-1-B4 纪委二轮实操",
-   "slot": "local-slot-1",
-   "segments": {
-    "t_issue": "2026-12-05T16:19:19.525087Z",
-    "t_claim": "2026-12-05T16:19:20.005030Z",
-    "t_start": "2026-12-05T16:19:32.371302Z",
-    "t_dispose": null,
-    "t_dispose_done": null,
-    "t_evidence_submit": null,
-    "t_cancel": null
-   },
-   "estimated_completion_at": null,
-   "estimate_basis": null,
-   "total_seconds": 25.476925,
-   "rework_rounds": 0,
-   "merge_required": null,
-   "merge_line": null,
-   "merge_commit": null,
-   "merge_at": null
-  },
-  {
    "ticket_no": "EXAM-FINAL3-BOSS-1-B4-BAD",
    "withdrawn_at": "2026-12-05T16:19:47.196367Z",
    "withdrawn_by": null,
@@ -26810,6 +27576,38 @@
    "estimated_completion_at": null,
    "estimate_basis": null,
    "total_seconds": 0.507086,
+   "rework_rounds": 0,
+   "merge_required": null,
+   "merge_line": null,
+   "merge_commit": null,
+   "merge_at": null
+  },
+  {
+   "ticket_no": "EXAM-FINAL3-BOSS-1-B4-BUSY",
+   "withdrawn_at": "2026-12-05T16:20:38.067671Z",
+   "withdrawn_by": null,
+   "withdraw_reason": null,
+   "ledger_status": "WITHDRAWN",
+   "wait_seconds": {
+    "S1": 1.504504,
+    "S2": null,
+    "S3": null,
+    "S4": null
+   },
+   "title": "EXAM-FINAL3-BOSS-1-B4-BUSY 纪委二轮实操",
+   "slot": "local-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T16:20:10.858334Z",
+    "t_claim": "2026-12-05T16:20:12.362838Z",
+    "t_start": null,
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": null,
+    "t_cancel": null
+   },
+   "estimated_completion_at": null,
+   "estimate_basis": null,
+   "total_seconds": 27.209337,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
