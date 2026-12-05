@@ -1,4 +1,4 @@
-const PANEL_CACHE_VERSION = "9755079a30bf3ef644d3";
+const PANEL_CACHE_VERSION = "9308d0b17cbdff10707e";
 const PANEL_STATIC = {
   "assets/bronze-button.webp": "d0504794559d2743eb05",
   "assets/court-attendant-left.webp": "54886cdfa127217f0a8c",
@@ -329,7 +329,7 @@ const PANEL_STATIC = {
   "court-model-wire.js": "26ef5e144c72ef8d4df6",
   "court-sfx.js": "fa89df5a8c2975c9adad",
   "court.css": "c7e39cbb2101c8fa63d6",
-  "court.html": "09a029bad85e33c34494",
+  "court.html": "2765f330ad48869191f5",
   "demo-data.js": "10ae9c3f7efe34a62150",
   "duty.js": "4e03437b81e7c2495cf2",
   "face-switch.js": "e31e41051819138e22d0",

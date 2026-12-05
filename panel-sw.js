@@ -12,8 +12,14 @@ function staticURL(input) {
   return new URL(path + "?panel-cache=" + PANEL_STATIC[path], scope);
 }
 
+let cachePromise;
+function releaseCache() {
+  if (!cachePromise) cachePromise = caches.open(cacheName);
+  return cachePromise;
+}
+
 async function cached(url) {
-  const cache = await caches.open(cacheName);
+  const cache = await releaseCache();
   const hit = await cache.match(url.href);
   if (hit) return hit;
   const response = await fetch(url.href, {cache: "no-cache"});
@@ -21,8 +27,24 @@ async function cached(url) {
   return response;
 }
 
+async function reuseUnchangedAssets() {
+  const current = await releaseCache();
+  const prior = (await caches.keys()).filter(key => key.startsWith(prefix) && key !== cacheName);
+  for (const key of prior) {
+    const previous = await caches.open(key);
+    for (const request of await previous.keys()) {
+      // A URL includes the file's content revision. Only byte-identical revisions migrate.
+      if (staticURL(request.url)?.href !== request.url) continue;
+      if (await current.match(request)) continue;
+      const response = await previous.match(request);
+      if (response) await current.put(request, response);
+    }
+  }
+}
+
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
+    await reuseUnchangedAssets();
     const pages = Object.keys(PANEL_STATIC).filter(path => path.endsWith(".html"));
     const responses = await Promise.all(pages.map(path => cached(staticURL(new URL(path, scope)))));
     if (responses.some(response => !response.ok)) throw new Error("Panel shell unavailable");
@@ -32,10 +54,10 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
+    await self.clients.claim();
     const keys = await caches.keys();
     await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName)
       .map(key => caches.delete(key)));
-    await self.clients.claim();
   })());
 });
 
