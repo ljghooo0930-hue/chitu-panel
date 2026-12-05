@@ -3366,7 +3366,7 @@
       if(camera.zoom<=1)camera.target=null;
       else if(selected===patrol) {
         camera.target=patrolFrame.lead;
-      } else if(selected)camera.target=selected;
+      } else if(selected)camera.target=floorPeople.get(selected)?.pose || selected;
     }
     if(action==="control"){
       if(camera.target===control)camera=initial();
