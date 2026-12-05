@@ -625,7 +625,7 @@
     if(walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow")
       sway=Math.sin(Math.PI*clamp((time-sceneState.phaseAt)/1300,0,1))*.16;
     const drawn=tangbohuStand ? drawTangbohuStanding(surface,pose,sway)
-      : roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,tint:seatTintOf(person)});
+      : roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,tint:walk.kind==="court"?undefined:seatTintOf(person)});
     if(!drawn)return;
     movingHits.set(person,{seat:person,x:drawn.point.x,y:drawn.point.y-drawn.height*.5,
       width:drawn.width*.5,height:drawn.height*.5});
