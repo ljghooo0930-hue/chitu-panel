@@ -574,13 +574,13 @@
   }
   // 唐伯虎站立图是他本人整幅单帧（不是朝代官服图）：按他自己的标定锚脚位画——
   // 身高定比例、footX 锚脚、bottomGap 贴地（与模特帧同一套画法），不走官服染色。
-  function drawTangbohuStanding(surface,pose,sway){
+  function drawTangbohuStanding(surface,pose,sway,heightRatio=1){
     const image=asset("court-tangbohu-stand");
     if(!image?.naturalWidth)return null;
     const calib=TANGBOHU_STAND_CALIB;
     const point=window.courtProjectGround(projection,pose.x,pose.z);
     const scale=personHeight(profiles.officer,pose.z)/calib.height;
-    const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+    const w=image.naturalWidth*scale,h=image.naturalHeight*scale*heightRatio;
     obstacles.push(spriteBox(point.x,point.y,w,h));
     atDepth(pose.z,()=>{
       surface.save();
@@ -594,7 +594,7 @@
       if(sway)surface.rotate(sway);
       if(mirror)surface.scale(-1,1);
       const dx=mirror ? -(image.naturalWidth-calib.footX)*scale : -calib.footX*scale;
-      surface.drawImage(image,dx,-(image.naturalHeight-calib.bottomGap)*scale,w,h);
+      surface.drawImage(image,dx,-(image.naturalHeight-calib.bottomGap)*scale*heightRatio,w,h);
       surface.restore();
     });
     return {point,height:h,width:w};
@@ -622,10 +622,11 @@
     if(!image?.naturalWidth)return;
     let sway=0;
     if(walk.kind==="rest" && walk.phase==="hold" && walk.action)sway=restActionSway[walk.action]?.(time) || 0;
-    if(walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow")
-      sway=Math.sin(Math.PI*clamp((time-sceneState.phaseAt)/1300,0,1))*.16;
-    const drawn=tangbohuStand ? drawTangbohuStanding(surface,pose,sway)
-      : roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,tint:walk.kind==="court"?undefined:seatTintOf(person)});
+    const bow=walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow"
+      ? Math.sin(Math.PI*clamp((time-sceneState.phaseAt)/COURT_BOW_MS,0,1)) : 0;
+    const heightRatio=1-bow*.28;
+    const drawn=tangbohuStand ? drawTangbohuStanding(surface,pose,sway,heightRatio)
+      : roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,heightRatio,tint:walk.kind==="court"?undefined:seatTintOf(person)});
     if(!drawn)return;
     movingHits.set(person,{seat:person,x:drawn.point.x,y:drawn.point.y-drawn.height*.5,
       width:drawn.width*.5,height:drawn.height*.5});
@@ -867,6 +868,7 @@
       if(played?.catch)played.catch(()=>{sceneState.audioDone=true;});
     }catch{sceneState.audioDone=true;}
   }
+  const COURT_BOW_MS=2400;
   function tickScene(time){
     if(!time)return;
     if(sceneState.pending && sceneState.current==="none" && !delivery &&
@@ -892,7 +894,7 @@
       const ready=sceneState.members.filter(person=>seatWalks.get(person)?.phase==="hold").length;
       wall.dataset.courtFormation=JSON.stringify({members:sceneState.members.length,ready,castReady});
       if(sceneState.phase==="gather" && membersSettled("court") && castReady)setScenePhase("bow",time);
-      else if(sceneState.phase==="bow" && time-sceneState.phaseAt>=1300){
+      else if(sceneState.phase==="bow" && time-sceneState.phaseAt>=COURT_BOW_MS){
         setScenePhase("herald",time);
         // 上朝人声不受声效开关管（定版七项第 6 项）：点了上朝就是要听。
         playCourtAudio("herald","./assets/court-voice-chant.mp3");
@@ -1982,9 +1984,10 @@
     const count=style.frames || 1;
     const vat=style.frame ?? 0;
     const point=window.courtProjectGround(projection,pose.x,pose.z);
-    const h=point.scale*(style.stature || profiles.officer)*room.standingProjection*depthScale(pose.z);
+    const standingHeight=point.scale*(style.stature || profiles.officer)*room.standingProjection*depthScale(pose.z);
+    const h=standingHeight*(style.heightRatio ?? 1);
     const frameWidth=image.naturalWidth/count;
-    const w=h*frameWidth/image.naturalHeight;
+    const w=standingHeight*frameWidth/image.naturalHeight;
     obstacles.push(spriteBox(point.x,point.y,w,h));
     atDepth(pose.z,()=>{
       surface.save();
