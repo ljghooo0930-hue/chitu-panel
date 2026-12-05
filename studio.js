@@ -1526,7 +1526,7 @@
     const walking=sprite==="walk" || sprite==="return";
     // 去程素材向右，提袋回程素材向左。两张各自跟行进方向翻面。
     const mirror=walking && (sprite==="return"?direction==="right":direction==="left");
-    const drawn=roleSprite(surface,image,{...at,direction:null},{stature:1.06,mirror});
+    const drawn=roleSprite(surface,image,{...at,direction:null},{stature:1.06,mirror,groundContact:true});
     if(pose)zoneAudit.check("清道夫","sweeper",pose.x,pose.z,{desks:deskZones});
     if(drawn)drawRoleName("清道夫",drawn.point,drawn.height,surface,{meters:1.06,depthZ:at.z,standing:personHeight(1.06,at.z)});
   }
@@ -1537,7 +1537,7 @@
     const workImage=imageReady(composite) ? composite : asset("court-hairui-workstation-read");
     if(imageReady(workImage)){
       const post=HAIRUI_WORKSTATION;
-      const drawn=roleSprite(surface,workImage,post,{stature:profiles.officer*(profiles.seatedRatio/.72)});
+      const drawn=roleSprite(surface,workImage,post,{stature:profiles.officer*(profiles.seatedRatio/.72),groundContact:true});
       drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:post.z,standing:personHeight(profiles.officer,post.z)});
       return;
     }
@@ -2107,7 +2107,7 @@
       // cast 期间一律换专用站立背/正图——上朝毯上不许有人坐着。
       const fromCast=Boolean(castWalks.get(actor.name)?.pose);
       if(actor.profile==="salvage"){
-        if(!fromCast)roleSprite(surface,asset("court-duty-salvage-home"),actor,{stature:profiles.salvage});
+        if(!fromCast)roleSprite(surface,asset("court-duty-salvage-home"),actor,{stature:profiles.salvage,groundContact:true});
         image=asset(fromCast && pose.direction==="front" ? "court-handoff-front"
           : fromCast && pose.direction==="back" ? "court-handoff-back" : "court-handoff-side");
       }else image=dutyAssets[actor.profile];
@@ -2141,7 +2141,7 @@
     const h=point.scale*stature*room.standingProjection*depthScale(feet.z);
     const w=h*(imageReady(image) ? image.naturalWidth/frames/image.naturalHeight : .53);
     if(collect){
-      const drawn=roleSprite(surface,image,feet,{stature,frames,frame,mirror:Boolean(handoff && !pose.walking && pose.direction==="right")});
+      const drawn=roleSprite(surface,image,feet,{stature,frames,frame,groundContact:true,mirror:Boolean(handoff && !pose.walking && pose.direction==="right")});
       if(drawn){
         const meters=profiles[actor.profile] || profiles.officer;
         drawRoleName(actor.label,drawn.point,drawn.height,surface,{meters,depthZ:feet.z,standing:personHeight(meters,feet.z)});
@@ -2164,9 +2164,9 @@
         surface.drawImage(table,point.x-w/2,point.y-h,w,h);surface.restore();});
     }
     if(imageReady(cushion)){
-      const p=pilgrimProps.cushion, point=projection(p.x,p.z);
+      const p=pilgrims.find(member=>member.seated), point=projection(p.x,p.z);
       const w=point.scale*.55*depthScale(p.z), h=w*cushion.naturalHeight/cushion.naturalWidth;
-      atDepth(p.z-.3,()=>surface.drawImage(cushion,point.x-w/2,point.y-h*.78,w,h));
+      atDepth(p.z-.3,()=>surface.drawImage(cushion,point.x-w/2,point.y-h,w,h));
     }
   }
   function drawJourney(surface,time) {
