@@ -20,7 +20,6 @@
   const seatDress=tip.querySelector("[data-seat-dress]");
   const seatTeam=tip.querySelector("[data-seat-team]");
   const seatRef=tip.querySelector("[data-seat-ref]");
-  const controlButton=wall.querySelector('[data-camera="control"]');
   const fullscreenButton=wall.querySelector('[data-camera="fullscreen"]');
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   const colors={run:"#6af4cd",idle:"#a6b9d1",wait:"#c49afc",late:"#ff829f",unknown:"#a6b9d1"};
@@ -488,16 +487,6 @@
   }
   let patrolFrame=patrolMotion.tick(0);
   const displayName=person=>person.group ? (courtName(person.name) ?? person.label ?? person.name) : person.label;
-  let seatFilter="";
-  let seatActivity=new Map();
-  function matchesSeatFilter(seat){
-    if(seatFilter==="working") return (wbSeats?.get(seat.name)?.tone ?? seat.tone)==="run";
-    if(seatFilter==="fresh"){
-      const age=Date.now()/1000-seatActivity.get(seat.name);
-      return age>=0 && age<=30*60;
-    }
-    return true;
-  }
   const workingGroups=()=>new Set(seats.filter(isWorking).map(seat=>seat.group));
   const visibleGroups=()=>{
     const inUse=workingGroups();
@@ -1245,12 +1234,6 @@
   function updateLiveStaleBadge(){
     const stale=liveDataEpoch>0 && Date.now()/1000-liveDataEpoch>600;
     liveStaleBadge.hidden=!stale;
-    const summary=wall.querySelector("[data-report-toggle]");
-    if(summary){
-      const label=stale?"情况汇报（席位数据过期）":"情况汇报";
-      summary.title=label;
-      summary.setAttribute("aria-label",label);
-    }
   }
   setInterval(updateLiveStaleBadge,30000);
   let liveSeats=null, liveWorkingCount=null, wbSeats=null;
@@ -1281,10 +1264,6 @@
       if(!Number.isFinite(data.generatedEpoch) || Date.now()/1000-data.generatedEpoch>600)throw new Error("live.json stale");
       const next=new Map();
       const wbNext=new Map();
-      const activity=new Map();
-      const recordActivity=(name,epoch)=>{
-        if(Number.isFinite(epoch) && epoch>(activity.get(name) ?? 0))activity.set(name,epoch);
-      };
       let working=0;      // 有合同工位且在干的席位数：只管席位姿态，不当头条
       let totalWorking=0; // 头条口径：live.json 全场在干行数（各井真源之和；本机行＝桥/db 真值）
       let tbhJob=null;   // 唐伯虎名下在干的活（他那个对话的线，第一条在干的为准）
@@ -1295,7 +1274,6 @@
           const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
           // 唐伯虎的线按对话归属认人：不落动态工位，聚合到他本人席位（见下）。
           if(row.chatId===TANGBOHU_CHAT_ID || (!row.chatId && TANGBOHU_CHAT_TITLES.has(row.chat))){
-            recordActivity(TANGBOHU_SEAT,row.lastActiveEpoch);
             if(tone==="run" && !tbhJob)tbhJob={job:row.plain || row.task || "",jobRaw:row.task || ""};
             continue;
           }
@@ -1304,7 +1282,6 @@
         // 张小龙团队席位（wb1..wb8）：单存一张表，画人物时照它定姿态与名牌。
         if(/^wb[1-8]$/.test(String(row.name || ""))){
           const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
-          recordActivity(row.name,row.lastActiveEpoch);
           wbNext.set(row.name,{tone,task:tone==="run"?(row.task || ""):"",
             plain:tone==="run"?(row.plain || row.task || ""):"",status:row.status || ""});
           continue;
@@ -1314,7 +1291,6 @@
         // 东京探针出错时东京席位全是「未知」，那不是真状态，跳过不覆盖。
         if(data.probeError && row.group==="东京 · 亲爹线")continue;
         const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
-        recordActivity(name,row.lastActiveEpoch);
         if(tone==="run")working++;
         next.set(name,{tone,job:tone==="run"?(row.plain || row.task || ""):"",
           jobRaw:tone==="run"?(row.task || ""):"",status:row.status || "",
@@ -1323,7 +1299,6 @@
       // 唐伯虎席位状态只认他那个对话的线：有线在跑＝在干，没线＝空闲（缺行也是没线）。
       if(tbhJob){next.set(TANGBOHU_SEAT,{tone:"run",job:tbhJob.job,jobRaw:tbhJob.jobRaw,status:"在干",queue:[]});working++;}
       else next.set(TANGBOHU_SEAT,{tone:"idle",job:"",jobRaw:"",status:"空闲",queue:[]});
-      seatActivity=activity;
       wbSeats=wbNext;
       liveSeats=next;
       liveWorkingCount=totalWorking;
@@ -2205,7 +2180,6 @@
       station.job=state.plain || "";
       station.jobRaw=state.task || "";
       station.status=state.status || "";
-      if(!matchesSeatFilter(station))continue;
       atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
       if(state.tone==="run" && !awaySeats.has(station)){
         // 工位名牌跟工位席同一落点：钉在桌前正下方固定距离（0.13 米）。
@@ -2723,7 +2697,7 @@
     tickCastWalks(moving?timestamp:0);
     const activeGroups=visibleGroups();
     for(const seat of seats) {
-      if(!visibleSeat(seat,activeGroups) || !matchesSeatFilter(seat)) continue;
+      if(!visibleSeat(seat,activeGroups)) continue;
       atDepth(seat.z+.64,()=>drawFurniture(seat,traffic,moving?timestamp:0));
       if(isWorking(seat) && !castWalks.has("雪纳瑞")) {
         const half=(seat.group.depth<5?room.workstationNarrowM:room.workstationWideM)*depthScale(seat.z)/2;
@@ -2806,7 +2780,7 @@
     }
     const pilgrimsState=drawJourney(traffic,moving?timestamp:0);
     drawWBTeam(traffic,moving?timestamp:0);
-    for(const [person,walk] of seatWalks)if(matchesSeatFilter(person))drawSeatWalker(person,walk,traffic,moving?timestamp:0);
+    for(const [person,walk] of seatWalks)drawSeatWalker(person,walk,traffic,moving?timestamp:0);
     const yorkieCast=castWalks.get("约克夏");
     if(yorkieCast){
       // cast 期间尾迹停更（喂不可见让它清账，散朝后在主将身后重整），狗走 cast 落点。
@@ -2980,8 +2954,8 @@
     controlDeck();
     if(!hasCourt3D())drawAttendants();
     const activeGroups=visibleGroups();
-    for(const seat of seats) if(visibleSeat(seat,activeGroups) && matchesSeatFilter(seat)) hitboxes.push(drawFurniture(seat,ctx,0,false));
-    for(const station of wbStations)if(matchesSeatFilter(station))hitboxes.push(drawFurniture(station,ctx,0,false));
+    for(const seat of seats) if(visibleSeat(seat,activeGroups)) hitboxes.push(drawFurniture(seat,ctx,0,false));
+    for(const station of wbStations)hitboxes.push(drawFurniture(station,ctx,0,false));
     for(const actor of actors) if(actor!==patrol) hitboxes.push(drawActor(actor,traffic,0,false));
     const chiefHit=drawChief(traffic,0,false);
     if(chiefHit)hitboxes.push(chiefHit);
@@ -3072,27 +3046,7 @@
     let mark=document.querySelector(".demo-mark");
     if(model.demo && !mark){mark=document.createElement("div");mark.className="demo-mark";mark.textContent="示例数据";document.body.append(mark);}
   });
-  const reportToggle=wall.querySelector("[data-report-toggle]");
-  const reportDock=wall.querySelector("[data-court-dock]");
-  const setReports=open=>{
-    if(!reportToggle)return;
-    reportToggle.setAttribute("aria-expanded",String(open));
-    reportDock.dataset.expanded=String(open);
-  };
-  reportToggle?.addEventListener("click",()=>{
-    const open=reportDock.dataset.expanded!=="true";
-    setReports(open);
-    if(open && tabletDetail){
-      tabletDetail.hidden=false;
-      tablet?.setAttribute("aria-expanded","true");
-      if(window.chituLiveModel)renderTabletDetail(window.chituLiveModel);
-    }
-  });
-  wall.addEventListener("pointerdown",event=>{
-    if(!event.target.closest("[data-court-dock],[data-report-toggle]"))setReports(false);
-  });
   tablet?.addEventListener("click",()=>{
-    setReports(true);
     tabletDetail.hidden=!tabletDetail.hidden;
     tablet.setAttribute("aria-expanded",String(!tabletDetail.hidden));
     if(!tabletDetail.hidden && window.chituLiveModel)renderTabletDetail(window.chituLiveModel);
@@ -3134,7 +3088,7 @@
   }
   const soundButton=wall.querySelector("[data-sound]");
   const soundOn=()=>{try{return localStorage.getItem("chitu.sound")==="on";}catch{return false;}};
-  function syncSound(){soundButton?.setAttribute("aria-pressed",String(soundOn()));if(soundButton)soundButton.title=soundOn()?"声音总开关：开（全场声音都过它）":"声音总开关（全场声音：背景音乐、事件音、模特队声音都过它，默认关；上朝人声除外）";}
+  function syncSound(){soundButton?.setAttribute("aria-pressed",String(soundOn()));}
   soundButton?.addEventListener("click",()=>{try{localStorage.setItem("chitu.sound",soundOn()?"off":"on");}catch{}syncSound();try{window.chituBgm?.refresh?.();}catch{}if(soundOn())chime();else stopAudienceVoice();});
   syncSound();
   const modelButton=wall.querySelector("[data-model-team]");
@@ -3264,16 +3218,14 @@
   });
 
   function sync(){
-    controlButton.setAttribute("aria-pressed",String(camera.target===control));
-    fullscreenButton.setAttribute("aria-pressed",String(document.fullscreenElement===wall));
+    fullscreenButton?.setAttribute("aria-pressed",String(document.fullscreenElement===wall));
     const fullscreenLabel=document.fullscreenElement===wall?"退出全屏":"全屏";
-    fullscreenButton.setAttribute("aria-label",fullscreenLabel);
-    fullscreenButton.title=fullscreenLabel;
+    fullscreenButton?.setAttribute("aria-label",fullscreenLabel);
+    if(fullscreenButton)fullscreenButton.title=fullscreenLabel;
     requestDraw(true);
   }
 
   function adjust(action){
-    if(action==="reset"){camera=initial();select(null);}
     if(action==="in" || action==="out"){
       const direction=action==="in"?1:-1;
       camera.zoom=clamp(camera.zoom*Math.pow(1.24,direction),.72,4);
@@ -3295,14 +3247,7 @@
     }
     sync();
   }
-  const filterButtons=wall.querySelectorAll("[data-seat-filter]");
-  filterButtons.forEach(button=>button.addEventListener("click",()=>{
-    seatFilter=seatFilter===button.dataset.seatFilter?"":button.dataset.seatFilter;
-    filterButtons.forEach(item=>item.setAttribute("aria-pressed",String(item.dataset.seatFilter===seatFilter)));
-    if(selected && (seats.includes(selected) || wbStations.includes(selected)) && !matchesSeatFilter(selected)) select(null);
-    requestDraw(true);
-  }));
-  wall.querySelectorAll("[data-camera]").forEach(button=>button.addEventListener("click",()=>adjust(button.dataset.camera)));
+  fullscreenButton?.addEventListener("click",()=>adjust("fullscreen"));
   tip.querySelector("[data-close-seat]").addEventListener("click",()=>{const last=selected;select(null);buttons.get(last)?.focus();});
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape" && selected){ const last=selected; select(null);buttons.get(last)?.focus(); }

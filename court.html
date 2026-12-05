@@ -6,14 +6,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>赤兔 · 朝堂</title>
   <link rel="stylesheet" href="./theme.css?v=927dea8429">
-  <link rel="stylesheet" href="./court.css?v=ae0ba8e058">
+  <link rel="stylesheet" href="./court.css?v=3d429b0862">
   <script src="./gate-clock.js?v=9da020d7bd" data-gate="visit"></script>
   <script src="./role-registry.js?v=d2cd1d0095" defer></script>
   <script src="./workbench-contract.js?v=ae90d46af8" defer></script>
   <script src="./live.js?v=6e0085758a" defer></script>
   <script src="./court-animation.js?v=9f84b512f9" defer></script>
   <script src="./court-model-wire.js?v=26ef5e144c" defer></script>
-  <script src="./face-switch.js?v=76fe3c991e" defer></script>
+  <script src="./face-switch.js?v=e14c1ea1b0" defer></script>
   <script src="./court-sfx.js?v=3fc7b1c7c3" defer></script>
   <link rel="preload" href="./assets/court-plaque-mashanzheng.woff2" as="font" type="font/woff2" crossorigin>
   <style>
@@ -23,12 +23,10 @@
       font-display: swap;
     }
   </style>
-  <script src="./studio.js?v=149c9d0d7d" defer></script>
-  <script src="./panel-dispatch.js?v=c9fd324960" defer></script>
+  <script src="./studio.js?v=18a9309ec6" defer></script>
+  <script src="./panel-dispatch.js?v=d03a454f77" defer></script>
   <script src="./panel-features.js?v=6695e984f1" defer></script>
   <script src="./panel-ledger.js?v=73d7eedbd3" defer></script>
-  <link rel="stylesheet" href="./panel-controls.css?v=a43ccee89b">
-  <script src="./panel-controls.js?v=14524ae75d" defer></script>
 </head>
 <body class="court-page-body">
 <div id="watchdesk" class="court-page">
@@ -37,7 +35,7 @@
     <canvas class="studio-canvas" aria-label="朝堂实景。点任一人物或工位查看在干什么。"></canvas>
     <canvas class="office-routes" aria-hidden="true"></canvas>
     <div class="office-hotspots" aria-label="可查看的工位"></div>
-    <aside class="court-dock" data-court-dock aria-label="朝堂信息" data-expanded="false">
+    <aside class="court-dock" data-court-dock aria-label="朝堂信息">
       <details class="court-metrics">
         <summary class="dock-head">主牌指标</summary>
         <div class="tablet-board">
@@ -61,25 +59,11 @@
     <a data-court-annex="left" class="court-annex" href="./home.html" hidden>调度台</a>
     <a data-court-annex="right" class="court-annex" href="./roster.html" hidden>查看各队名册</a>
     <div class="court-view">
-      <nav class="office-camera panel-controls" data-panel-controls aria-label="朝堂操作">
+      <nav class="office-camera" aria-label="朝堂操作">
         <button type="button" class="bronze" data-camera="fullscreen" aria-label="全屏" title="全屏" aria-pressed="false">全屏</button>
-        <button type="button" class="bronze" data-controls-toggle aria-expanded="false" aria-controls="panel-tools">展开</button>
-        <div class="panel-tools" id="panel-tools" hidden>
-          <button type="button" class="bronze" data-seat-filter="fresh" aria-label="鲜：最近有新动静的席位" aria-pressed="false">鲜</button>
-          <button type="button" class="bronze" data-seat-filter="working" aria-label="潮：正在干活的席位" aria-pressed="false">潮</button>
-          <button type="button" class="bronze" data-camera="control" aria-label="御座" title="近看御座" aria-pressed="false">御</button>
-          <button type="button" class="bronze" data-camera="out" aria-label="缩小" title="缩小">−</button>
-          <button type="button" class="bronze" data-camera="in" aria-label="放大" title="放大">＋</button>
-          <button type="button" class="bronze" data-camera="reset" aria-label="全景" title="回到全景">全</button>
-          <button type="button" class="bronze" data-sound aria-label="声音总开关" title="声音总开关（全场声音：背景音乐、事件音、模特队声音都过它，默认关；上朝人声除外）" aria-pressed="false">钟</button>
-          <button type="button" class="bronze" data-model-team aria-label="模特队" title="模特队（默认关）" aria-pressed="false">模</button>
-          <button type="button" class="bronze" data-scene="rest" aria-label="全体休息" title="全体休息（静歇 1 分钟，歇完自动归位；歇的过程中再点一次立即归位）" aria-pressed="false">歇</button>
-          <button type="button" class="bronze" data-scene="court" aria-label="上朝" title="上朝" aria-pressed="false">朝</button>
-          <a class="court-tool" href="./home.html" data-office-exit>首页</a>
-          <a class="court-tool" href="./live.html">实时值班</a>
-          <button type="button" class="court-entry" data-report-toggle aria-expanded="false">情况汇报</button>
-          <a class="court-tool" href="./roster.html">查看各队名册</a>
-        </div>
+        <button type="button" class="bronze" data-scene="court" aria-pressed="false">上朝</button>
+        <button type="button" class="bronze" data-model-team aria-pressed="false">按摩</button>
+        <button type="button" class="bronze" data-sound title="背景音乐与声效" aria-pressed="false">音乐</button>
       </nav>
     </div>
     <div class="office-live" role="status" aria-live="polite"></div>
