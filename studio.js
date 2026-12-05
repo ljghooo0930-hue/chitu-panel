@@ -26,7 +26,8 @@
   const colors={run:"#6af4cd",idle:"#a6b9d1",wait:"#c49afc",late:"#ff829f",unknown:"#a6b9d1"};
   const seatLabels={run:"在干",idle:"空闲",wait:"等待",late:"异常",unknown:"未确认"};
   const folkStyles=["folk-ash","folk-indigo","folk-ochre","folk-olive"];
-  const studioAssets=[...window.chituContract.assets.names,"court-chief-walk-side",...folkStyles.flatMap(style=>
+  const kneelAssets=["唐","宋","明","清"].map(dynasty=>"court-kneel-official-"+dynasty);
+  const studioAssets=[...window.chituContract.assets.names,...kneelAssets,"court-chief-walk-side",...folkStyles.flatMap(style=>
     ["active","rest"].map(pose=>"court-uniform-"+style+"-"+pose))];
   const imageNames=studioAssets.map(name=>"./assets/"+window.chituContract.assets.file(name));
   const scene=window.courtSceneCalibration;
@@ -611,9 +612,14 @@
     const pose=walk.pose;
     if(!pose)return;
     const dynasty=person.group?.dress?.[1];
-    const tangbohuStand=!pose.walking && person.group?.persona==="tangbohu";
+    const bowing=walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow";
+    const kneeling=bowing && dynasty && asset("court-kneel-official-"+dynasty);
+    const hasKneel=Boolean(kneeling?.naturalWidth);
+    const tangbohuStand=!hasKneel && !pose.walking && person.group?.persona==="tangbohu";
     let image,frames=1,frame=0;
-    if(pose.walking){
+    if(hasKneel){
+      image=kneeling;
+    }else if(pose.walking){
       const picked=dynastyWalkImage(dynasty,pose.direction,
         dynasty ? asset("court-handoff-official-"+dynasty) : null);
       image=picked.image;frames=picked.frames;frame=picked.frames>1?(pose.frame||0):0;
@@ -632,11 +638,11 @@
     if(!image?.naturalWidth)return;
     let sway=0;
     if(walk.kind==="rest" && walk.phase==="hold" && walk.action)sway=restActionSway[walk.action]?.(time) || 0;
-    const bow=walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow"
+    const bow=bowing && !hasKneel
       ? Math.sin(Math.PI*clamp((time-sceneState.phaseAt)/COURT_BOW_MS,0,1)) : 0;
     const heightRatio=1-bow*.28;
     const drawn=tangbohuStand ? drawTangbohuStanding(surface,pose,sway,heightRatio)
-      : roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,sway,heightRatio,tint:walk.kind==="court"?undefined:seatTintOf(person)});
+      : roleSprite(surface,image,pose,{stature:profiles.officer*(hasKneel?.60:1),frames,frame,sway,heightRatio,tint:walk.kind==="court"?undefined:seatTintOf(person)});
     if(!drawn)return;
     movingHits.set(person,{seat:person,x:drawn.point.x,y:drawn.point.y-drawn.height*.5,
       width:drawn.width*.5,height:drawn.height*.5});
