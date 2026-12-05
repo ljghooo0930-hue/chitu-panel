@@ -11,11 +11,28 @@ if ("serviceWorker" in navigator) {
     .then(() => navigator.serviceWorker.ready)
     .then(registration => {
       if (wasControlled) return;
-      const warm = () => registration.active.postMessage({
-        urls: performance.getEntriesByType("resource").map(entry => entry.name)
+      const sent = new Set();
+      let pending = [];
+      let timer;
+      const observer = new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          const url = new URL(entry.name);
+          if (url.origin !== location.origin || sent.has(url.href)) continue;
+          sent.add(url.href);
+          pending.push(url.href);
+        }
+        if (!pending.length || timer) return;
+        timer = setTimeout(() => {
+          registration.active.postMessage({urls: pending});
+          pending = [];
+          timer = undefined;
+        }, 300);
       });
-      if (document.readyState === "complete") warm();
-      else window.addEventListener("load", warm, {once: true});
+      observer.observe({type: "resource", buffered: true});
+      window.addEventListener("pagehide", () => {
+        observer.disconnect();
+        if (pending.length) registration.active.postMessage({urls: pending});
+      }, {once: true});
     })
     .catch(error => console.warn("Panel cache registration failed", error));
 }
