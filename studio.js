@@ -531,13 +531,16 @@
     "扭脖子":t=>Math.sin(t/700)*.035,"喝茶":t=>Math.sin(t/1500)*.015,
     "甩手":t=>Math.sin(t/120)*.03,"打哈欠":t=>Math.sin(t/1800)*.025};
   let restSessions=0;
-  function startSeatWalk(person,target,{holdMs=0,speed=1.1,kind="tap",action=null,startedAt=null}={}){
+  function startSeatWalk(person,target,{
+    holdMs=0,speed=1.1,kind="tap",action=null,startedAt=null,from=null,returnTo=null
+  }={}){
     if(!person || !target || seatWalks.has(person))return false;
-    const routes=seatRoute({x:person.x,z:person.z+1.05},target,{desks:deskZones});
+    const routes=seatRoute(from ?? {x:person.x,z:person.z+1.05},target,{desks:deskZones});
+    if(returnTo)routes.back=seatRoute(target,returnTo,{desks:deskZones}).out;
     seatWalks.set(person,{person,routes,started:startedAt ?? performance.now(),phase:"out",kind,action,
       outDur:routes.out.length/speed*1000,backDur:routes.back.length/speed*1000,
       holdMs,holdUntil:0,backAt:0,pose:null,
-      standPose:{...routes.out.points.at(-1),walking:false,frame:0,direction:"front"}});
+      standPose:{...routes.out.points.at(-1),walking:false,frame:0,direction:kind==="court"?"back":"front"}});
     return true;
   }
   function releaseSeatWalk(person){
@@ -550,9 +553,9 @@
     for(const [person,walk] of seatWalks){
       if(walk.phase==="out"){
         const elapsed=time-walk.started;
-        // 出发次序未到（上朝按路线长度排出发）：人还坐在座位上，pose 留空——
-        // 家具图照常画本人、桌子不空，到点那帧自动换成行走姿态离座。
-        if(elapsed<0)walk.pose=null;
+        // A rank waiting to move from the gate holds its visible starting point.
+        if(elapsed<0)walk.pose=walk.kind==="court"
+          ? {...walk.routes.out.points[0],walking:false,frame:0,direction:"back"} : null;
         else if(elapsed>=walk.outDur){walk.phase="hold";walk.holdUntil=walk.holdMs===Infinity?Infinity:time+walk.holdMs;walk.pose=walk.standPose;}
         else walk.pose=trackWalk(walk.routes.out,elapsed/1000,walk.outDur/1000,"guard");
       }else if(walk.phase==="hold"){
@@ -774,6 +777,27 @@
     if(modelTeamOn){window.setModelTeamEnabled?.(true);renderWorkList(workSource);}
   }
   let ceremonyCamera=null;
+  let courtEntries=[];
+  const COURT_WALK_SPEED=1.7;
+  const COURT_ENTRY_Z=10.5;
+  const COURT_GATHER_GAP=1.45;
+  function startCourtFormation(time){
+    const castPlans=prepareCastWalks();
+    const seatPlans=courtEntries.map(({person,gather,spot})=>{
+      const route=seatRoute(gather,spot,{desks:deskZones}).out;
+      return {person,gather,spot,duration:route.length/COURT_WALK_SPEED};
+    });
+    const delays=formationDepartureDelays([...seatPlans.map(p=>p.duration),...castPlans.map(p=>p.duration)]);
+    seatPlans.forEach(({person,gather,spot},i)=>{
+      seatWalks.delete(person);
+      startSeatWalk(person,spot,{
+        holdMs:Infinity,speed:COURT_WALK_SPEED,kind:"court",startedAt:time+delays[i]*1000,
+        from:gather,returnTo:{x:person.x,z:person.z+1.05}
+      });
+    });
+    castPlans.forEach((plan,j)=>{plan.cast.started=time+delays[seatPlans.length+j]*1000;});
+    setScenePhase("gather",time);
+  }
   function beginScene(name,time){
     if(name==="court"){
       holdModelTeamForCourt();
@@ -789,7 +813,7 @@
     }
     sceneState.current=name;
     try{window.chituBgm?.setScene?.(name);}catch{/* BGM 不在位静默（court-sfx.js） */}
-    sceneState.phase="gather";
+    sceneState.phase=name==="court"?"gate":"gather";
     sceneState.phaseAt=time;
     sceneState.members=sceneMembers(name);
     const people=sceneState.members.map(person=>({name:person.name,x:person.x,z:person.z,
@@ -803,22 +827,14 @@
           action:REST_ACTIONS[(i+restSessions)%REST_ACTIONS.length]});
       });
     }else{
-      const byPerson=new Map(assignCourtRanks(people).map(r=>[r.person.name,r.spot]));
-      // 出发次序（2026-12-05 纪委裁）：席位与 cast 一起算路线时长，最远的先走、
-      // 最近的后走，全员同一时刻到列（formationDepartureDelays）。唐伯虎席位在东侧
-      // （老板圈定）单趟 19.2 秒超阈值，靠次序消化——步速 1.7 不动、阈值不放宽。
-      const seatPlans=[];
-      for(const person of sceneState.members){
-        const spot=byPerson.get(person.name);
-        if(!spot)continue;
-        const routes=seatRoute({x:person.x,z:person.z+1.05},spot,{desks:deskZones});
-        seatPlans.push({person,spot,duration:routes.out.length/1.7});
+      const byName=new Map(sceneState.members.map(person=>[person.name,person]));
+      courtEntries=assignCourtRanks(people).map(({person,spot,row})=>({
+        person:byName.get(person.name),spot,gather:{x:spot.x,z:spot.z+COURT_GATHER_GAP},
+        gate:{x:spot.x,z:COURT_ENTRY_Z+row*.72}
+      }));
+      for(const {person,gather,gate} of courtEntries){
+        startSeatWalk(person,gather,{holdMs:Infinity,speed:COURT_WALK_SPEED,kind:"court",from:gate,startedAt:time});
       }
-      const castPlans=prepareCastWalks();
-      const delays=formationDepartureDelays([...seatPlans.map(p=>p.duration),...castPlans.map(p=>p.duration)]);
-      seatPlans.forEach((plan,i)=>startSeatWalk(plan.person,plan.spot,
-        {holdMs:Infinity,speed:1.7,kind:"court",startedAt:time+delays[i]*1000}));
-      castPlans.forEach((plan,j)=>{plan.cast.started=time+delays[seatPlans.length+j]*1000;});
     }
   }
   function endScene(){
@@ -828,6 +844,7 @@
     sceneState.phase="";
     sceneState.members=[];
     if(ended==="court"){
+      courtEntries=[];
       delete wall.dataset.courtFormation;
       releaseModelTeamAfterCourt();
       if(ceremonyCamera?.target===camera.target && camera.zoom===.90){
@@ -894,7 +911,8 @@
       const castReady=[...castWalks.values()].every(person=>person.phase==="hold");
       const ready=sceneState.members.filter(person=>seatWalks.get(person)?.phase==="hold").length;
       wall.dataset.courtFormation=JSON.stringify({members:sceneState.members.length,ready,castReady});
-      if(sceneState.phase==="gather" && membersSettled("court") && castReady)setScenePhase("bow",time);
+      if(sceneState.phase==="gate" && membersSettled("court"))startCourtFormation(time);
+      else if(sceneState.phase==="gather" && membersSettled("court") && castReady)setScenePhase("bow",time);
       else if(sceneState.phase==="bow" && time-sceneState.phaseAt>=COURT_BOW_MS){
         setScenePhase("herald",time);
         // 上朝人声不受声效开关管（定版七项第 6 项）：点了上朝就是要听。
