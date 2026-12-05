@@ -3540,10 +3540,13 @@
       const foot=stairs.findIndex(point=>point.z>=-3.48);
       // 接回最近的合法台阶路径节点，御座区与龙案之间沿定版绕行线走。
       const exits=stairs.slice(0,foot+1);
-      const options=exits.map((_,index)=>[from,...exits.slice(index)])
-        .map(points=>({points,track:makeTrack(points)}))
-        .filter(({points,track})=>Math.abs(points[1].x-from.x)<=(from.z>=ZONE.daisFront?.08:8)
-          && (from.z<ZONE.daisFront || points[1].z>=ZONE.daisFront) && clear(track,"emperor"));
+      const onStairs=from.z>=ZONE.daisFront;
+      const options=exits.flatMap((point,index)=>{
+        if(onStairs ? point.z<ZONE.daisFront || Math.abs(point.x-from.x)>.08 : point.z>=ZONE.daisFront)return [];
+        const points=[from,...exits.slice(index)];
+        const track=makeTrack(points);
+        return clear(track,"emperor")?[{points,track}]:[];
+      });
       const best=options.sort((a,b)=>a.track.length-b.track.length)[0];
       if(!best)return null;
       prefix=best.points;
