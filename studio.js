@@ -251,7 +251,11 @@
   const zoneAudit=createZoneAudit();
   window.chituZoneAudit=zoneAudit;
   // 两队在幡旗下方的地面等候。席位工作状态只在点按钮时用于发起一轮。
-  const modelHome=modelFlagPoint;
+  function modelHome(index){
+    const point=modelFlagPoint(index);
+    // 最外两位避开柱脚，在柱脚前方的殿地站定。
+    return index===4 || index===9 ? {...point,z:-3.42} : point;
+  }
   const MODEL_HOME_Z=modelHome(0).z;
   const serviceModels=window.chituModelWire?.MODEL_IDS || [];
   const olKneelFile="court-model-ol-kneel-calibrated.webp";
