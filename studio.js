@@ -2634,52 +2634,51 @@
     });
   }
 
-  function drawHound(x,z,surface,breed,time=0,group=null,seatName=null) {
+  const houndRoutes=new WeakMap();
+  function houndTrack(seat){
+    if(houndRoutes.has(seat))return houndRoutes.get(seat);
+    const desk=deskZones.find(box=>box.name==="工位桌 "+seat.name);
+    const start=nearestLegalPoint("schnauzer",seat.x+.24,(desk?.maxZ ?? seat.z+.64)+.16,{desks:deskZones});
+    if(!start)return null;
+    let endZ=start.z;
+    const {zoneViolation}=window.courtZones;
+    for(let step=1;step<=12;step++){
+      const nextZ=start.z+step*.045;
+      if(zoneViolation("schnauzer",start.x,nextZ,{desks:deskZones}))break;
+      endZ=nextZ;
+    }
+    const track={x:start.x,startZ:start.z,endZ};
+    houndRoutes.set(seat,track);
+    return track;
+  }
+
+  function drawHound(seat,surface,time=0) {
+    const track=houndTrack(seat);
+    if(!track)return;
+    const {x,startZ,endZ}=track;
+    const breed="schnauzer";
     const running=imageReady(schnauzerClearRun)?schnauzerClearRun:schnauzerRun;
     const resting=imageReady(schnauzerClear)?schnauzerClear:schnauzerRest;
     if(!imageReady(resting) && !imageReady(hound))return;
-    const seed=Math.abs(Math.round(x*199+z*273));
+    const seed=Math.abs(Math.round(seat.x*199+seat.z*273));
     const period=17500+seed%7200;
     const t=time ? (time+(seed%17000))%period : 0;
-    const run=t>=11400 && t<14800 && imageReady(running);
+    const run=t>=11400 && t<14800 && endZ>startZ && imageReady(running);
     const p=run ? (t-11400)/3400 : 0;
-    const travel=run ? (p<.5 ? p*2 : (1-p)*2) : 0;
+    const travel=p<.5 ? p*2 : (1-p)*2;
     const restPose=t<6400?0:t<10400?1:t<11150?2:t<15140?3:0;
     const image=run ? running : imageReady(resting)?resting:hound;
     if(!imageReady(image))return;
-    const frameWidth=image===hound?image.naturalWidth:image.naturalWidth/4;
-    const project=projection;
-    const origin=project(x,z);
-    const h=origin.scale*profiles[breed]*room.standingProjection*depthScale(z);
-    const w=h*frameWidth/image.naturalHeight;
-    const floorY=hallFrame.top+hallFrame.height*.326;
-    const zScale=hallFrame.height/overview.depth;
-    const groundMinZ=(floorY+h-hallFrame.top)/zScale-overview.depth/2;
-    const startZ=Math.max(z,groundMinZ);
-    const endZ=Math.max(startZ-.60,groundMinZ,group.z-group.depth/2+.12+h/zScale);
-    const stride=(startZ-endZ)/room.depthProjection;
-    const distanceMeters=run?p*2*stride:0;
+    const count=image===hound?1:4;
+    const distanceMeters=p*2*(endZ-startZ)/room.depthProjection;
     const pose=run?Math.floor(distanceMeters/.44*4)%4:restPose;
     const footZ=startZ+(endZ-startZ)*travel;
-    const desired=project(x,footZ);
-    const point=group ? {
-      x:clamp(desired.x,project(group.x-group.width/2+.12,z).x+w/2,project(group.x+group.width/2-.12,z).x-w/2),
-      y:Math.max(floorY+h,clamp(desired.y,project(x,group.z-group.depth/2+.12).y+h,project(x,group.z+group.depth/2-.12).y))
-    } : {...desired,y:Math.max(desired.y,floorY+h)};
-    obstacles.push(spriteBox(point.x,point.y,w,h));
-    dogs.push({breed,seat:seatName,group:group?.title,x:point.x,y:point.y,width:w,height:h,floorY,frame:pose,moving:Boolean(run),distanceMeters,shadowX:point.x,shadowY:point.y-h*.026});
-    atDepth(footZ,()=>{
-    surface.save();
-    surface.translate(point.x,point.y);
-    if(run && p>=.5)surface.scale(-1,1);
-    surface.fillStyle="#140b086c";
-    surface.beginPath();
-    surface.ellipse(0,-h*.026,w*.35,h*.059,0,0,Math.PI*2);
-    surface.fill();
-    const frame=image===hound?0:pose;
-    surface.drawImage(image,frame*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h,w,h);
-    surface.restore();
+    const drawn=roleSprite(surface,image,{x,z:footZ},{
+      stature:profiles[breed],frames:count,frame:count===1?0:pose,mirror:run && p>=.5,anchorFeet:true
     });
+    if(drawn)dogs.push({breed,seat:seat.name,group:seat.group.title,x:drawn.point.x,y:drawn.point.y,
+      width:drawn.width,height:drawn.height,floorY:hallFrame.top+hallFrame.height*.326,frame:pose,moving:Boolean(run),
+      distanceMeters,shadowX:drawn.point.x,shadowY:drawn.point.y-1});
   }
 
   function updatePatrol() {
@@ -2768,10 +2767,7 @@
     for(const seat of seats) {
       if(!visibleSeat(seat,activeGroups)) continue;
       atDepth(seat.z+.64,()=>drawFurniture(seat,traffic,moving?timestamp:0));
-      if(isWorking(seat) && !castWalks.has("雪纳瑞")) {
-        const half=(seat.group.depth<5?room.workstationNarrowM:room.workstationWideM)*depthScale(seat.z)/2;
-        drawHound(seat.x+half+.123,seat.z+.43,traffic,"schnauzer",moving?timestamp:0,seat.group,seat.name);
-      }
+      if(isWorking(seat) && !castWalks.has("雪纳瑞"))drawHound(seat,traffic,moving?timestamp:0);
       if(isWorking(seat) && !awaySeats.has(seat)){
         // 工位名牌：钉在桌前正下方固定距离（0.13 米），全场一致（第四轮 C2）。
         const point=projection(seat.x,seat.z+.64);
