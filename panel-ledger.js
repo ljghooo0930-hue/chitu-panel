@@ -111,6 +111,9 @@
     try {
       ensureModule();
       updateFreshness(feed, meta);
+      if (meta && meta.as_of === feed.as_of && Date.parse(meta.expires_at) > Date.now()) {
+        window.dispatchEvent(new CustomEvent("chitu:ledger-feed", {detail: feed}));
+      }
       var tickets = feed.tickets || [];
       var by = function (state) {
         return tickets.filter(function (t) { return t.main_state === state; });

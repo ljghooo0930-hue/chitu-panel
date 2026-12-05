@@ -97,6 +97,32 @@
     return played;
   }
 
+  // 新主账不走 live.json 的登记表事件，按同一公开喂数的连续快照判断。
+  var previousLedger = null;
+  var previousLedgerAt = 0;
+  window.addEventListener("chitu:ledger-feed", function (event) {
+    var feed = event.detail;
+    var at = Date.parse(feed.as_of);
+    if (!Number.isFinite(at) || at <= previousLedgerAt || !Array.isArray(feed.tickets)) return;
+    var next = new Map();
+    var fresh = [];
+    var rows = feed.tickets.concat(Array.isArray(feed.history) ? feed.history : []);
+    rows.forEach(function (ticket) {
+      var id = ticket.ticket_no;
+      var previous = previousLedger && previousLedger.get(id);
+      var verified = ticket.ledger_status === "VERIFIED";
+      var rounds = ticket.rework_rounds || 0;
+      next.set(id, {verified: verified, rounds: rounds});
+      if (!previousLedger || ticket.ledger_status === "WITHDRAWN") return; // 首批只立基线。
+      if (!previous) fresh.push({kind: "issue"});
+      if (verified && !(previous && previous.verified)) fresh.push({kind: "done"});
+      if (rounds > (previous ? previous.rounds : 0)) fresh.push({kind: "reject"});
+    });
+    previousLedger = next;
+    previousLedgerAt = at;
+    notify(fresh);
+  });
+
   window.chituSfx = Object.freeze({
     play: play,
     notify: notify,
