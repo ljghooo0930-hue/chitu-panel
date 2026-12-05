@@ -297,7 +297,7 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
   min-height:32px;padding:5px 12px;border:1px solid #b58a508c;border-radius:5px;background:#211711e8;
   color:#fae3b6;font:600 14px/1.35 var(--sans,system-ui);text-decoration:none;cursor:pointer;white-space:nowrap}
 .court-entry:is(:hover,:focus-visible),.court-tool:is(:hover,:focus-visible){background:#463025;outline:1px solid #e7bb75}
-.court-dock[data-expanded="false"] > :not([data-report-toggle]){display:none!important}
+.court-dock[data-expanded="false"] > *{display:none!important}
 .court-view{position:absolute;z-index:6;top:10px;right:12px}
 .court-view > summary{list-style:none;display:flex;width:max-content;margin-left:auto}
 .court-view > summary::-webkit-details-marker{display:none}
@@ -319,6 +319,4 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
 }
 
 .court-view > .office-camera{position:static;transform:none;padding:0;background:none}
-.court-view .office-camera button[data-camera="fullscreen"]{width:auto;padding-inline:12px}
-.court-view .office-camera > :not([data-camera="fullscreen"]){display:none!important}
-.court-dock > [data-report-toggle]{display:none!important}
+.office-wall-stage:has([data-controls-toggle][aria-expanded="false"]) :is(.court-dock,.court-annex){display:none!important}

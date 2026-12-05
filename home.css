@@ -15,7 +15,6 @@ body.home-page::before{content:"";position:fixed;inset:-20px;z-index:-1;
 .bigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .big{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:end;column-gap:18px;text-align:left;
   padding:14px 24px 16px;border:0;cursor:pointer;color:var(--ink);font:inherit}
-.big:hover{filter:brightness(1.08)}
 .big-label{grid-column:1/3;font:600 18px/1.2 var(--song);color:var(--ink-dim);letter-spacing:.2em}
 .big-num{font-size:76px;line-height:1;font-weight:700;letter-spacing:-.02em}
 .big-note{padding-bottom:10px;font:500 17px/1.35 var(--song);color:var(--ink)}
@@ -106,3 +105,6 @@ dialog.records li a{color:var(--ink)}
   .work-row{grid-template-columns:1fr auto}.work-row .progress{grid-column:1/3;grid-row:2}.age{font-size:14px}
   .working header .steps,.working header .age-head{display:none}
 }
+.topbar .panel-controls{margin-inline-start:auto;z-index:6}
+.topbar .panel-tools{justify-content:flex-start}
+.big[data-big]{cursor:default}
