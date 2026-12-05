@@ -77,7 +77,6 @@
       /^(?:court-(?:emperor-poses|women-poses|minister|discipline|clerk-pose-0|hairui-workstation-read))$/.test(name)?"high":undefined)
   ]));
   const asset=name=>pictureByName.get(name);
-  const dragonScreen=deferredImage("./assets/court-dragon-screen.webp");
   const hall=asset("court-hall-hd");
   const station=asset("court-desk");
   const resting=asset("court-rest");
@@ -2519,10 +2518,6 @@
     ctx.save();
     ctx.imageSmoothingQuality="high";
     ctx.drawImage(continuousHall,left,top,width,height);
-    if(imageReady(dragonScreen)){
-      // Registered to the screen crop in the 4096 × 2048 panorama.
-      ctx.drawImage(dragonScreen,left+width*1694/4096,top+height*278/2048,width*716/4096,height*222/2048);
-    }
     const center=left+width*.5, y=top+height*.081;
     const font=Math.min(height*.027,width*.028);
     if(y+font>=0){
