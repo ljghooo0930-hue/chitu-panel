@@ -2402,6 +2402,11 @@
     return {...hallFrame,top:hallFrame.top-height*artHallTop,height};
   }
 
+  document.fonts.load('18px "Court Plaque Calligraphy"', "赤兔营").then(
+    () => requestDraw(true),
+    () => {} // Keep the system calligraphy fallback if the font cannot load.
+  );
+
   function drawContinuousHall(){
     if(screenMode || !continuousHall.naturalWidth)return false;
     const {left,top,width,height}=continuousFrame();
@@ -2416,12 +2421,12 @@
       gold.addColorStop(.57,"#e0b66b");
       gold.addColorStop(1,"#b17a2d");
       ctx.fillStyle=gold;
-      ctx.font="700 "+font+"px KaiTi, STKaiti, "+NAME_FONT;
+      ctx.font=font+'px "Court Plaque Calligraphy", KaiTi, STKaiti, '+NAME_FONT;
       ctx.textAlign="center";
       ctx.textBaseline="middle";
       ctx.shadowOffsetY=1;
       ctx.shadowColor="#2b1409";
-      const title="赤兔银";
+      const title="赤兔营";
       for(let i=0;i<title.length;i++)ctx.fillText(title[i],center+(i-1)*width*.036,y);
     }
     ctx.restore();
