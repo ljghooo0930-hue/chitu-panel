@@ -499,7 +499,7 @@
       }
       return;
     }
-    roleMoves.set(actor.name,{routes:roleRoute(actor,target,kind),start:performance.now()});
+    roleMoves.set(actor.name,{routes:roleRoute(actor,target,kind,{desks:deskZones,role:actor.profile}),start:performance.now()});
   }
   function moveDuty(actor,time){
     const work=roleMoves.get(actor.name);
@@ -2628,7 +2628,7 @@
         inner:Math.abs(seat.group.x)<8,x:seat.x,z:seat.z+1.32,facing:"back"
       }))
     ];
-    patrolMotion.set(active.length,[...visibleGroups()],stops);
+    patrolMotion.set(active.length,[...visibleGroups()],stops,deskZones);
   }
 
   function paintCourtRemark(surface,text,x,bottom){
