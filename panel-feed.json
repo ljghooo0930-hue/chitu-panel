@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-05T08:21:22.270537Z",
+ "as_of": "2026-12-05T08:24:28.488668Z",
  "source": "本机主账公开投影",
  "six_states": {
   "PENDING_CLAIM": 3,
@@ -7,15 +7,15 @@
   "IN_PROGRESS": 0,
   "PENDING_VERIFY": 1,
   "BLOCKED": 1,
-  "VERIFIED": 47
+  "VERIFIED": 48
  },
  "hard_counts": {
-  "total": 53,
+  "total": 54,
   "claimed": 1,
   "in_progress": 0,
   "pending_verify": 1,
   "blocked": 1,
-  "available": 50
+  "available": 51
  },
  "stale_count": 5,
  "notification_failed_count": 0,
@@ -452,7 +452,7 @@
     "S1": 59.874519,
     "S2": 72.445284,
     "S3": null,
-    "S4": 38148.220081
+    "S4": 38334.438212
    },
    "depends_on": [],
    "depends_on_unmet": [],
@@ -487,7 +487,7 @@
      }
     ]
    },
-   "total_seconds": 38252.580408,
+   "total_seconds": 38438.798539,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -829,7 +829,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 23132.30569,
+   "total_seconds": 23318.523821,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -1200,7 +1200,7 @@
    "wait_seconds": {
     "S1": 0.734222,
     "S2": 0.889601,
-    "S3": 23097.827444,
+    "S3": 23284.045575,
     "S4": 0.149387
    },
    "depends_on": [],
@@ -1256,7 +1256,7 @@
    },
    "wait_seconds": {
     "S1": 0.142581,
-    "S2": 23096.814959,
+    "S2": 23283.03309,
     "S3": null,
     "S4": null
    },
@@ -1285,7 +1285,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 23096.814959,
+   "total_seconds": 23283.03309,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -1711,8 +1711,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 23081.05849,
-    "S2": 23081.05849,
+    "S1": 23267.276621,
+    "S2": 23267.276621,
     "S3": null,
     "S4": null
    },
@@ -1741,7 +1741,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 23081.05849,
+   "total_seconds": 23267.276621,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -1768,8 +1768,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 23079.459475,
-    "S2": 23079.459475,
+    "S1": 23265.677606,
+    "S2": 23265.677606,
     "S3": null,
     "S4": null
    },
@@ -1798,7 +1798,7 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 23079.459475,
+   "total_seconds": 23265.677606,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
@@ -2055,7 +2055,7 @@
    "wait_seconds": {
     "S1": 2.071183,
     "S2": 2.25395,
-    "S3": 23071.327562,
+    "S3": 23257.545693,
     "S4": 0.173338
    },
    "depends_on": [
@@ -3026,8 +3026,8 @@
     "ready": false
    },
    "wait_seconds": {
-    "S1": 20804.927984,
-    "S2": 20804.927984,
+    "S1": 20991.146115,
+    "S2": 20991.146115,
     "S3": 0.0,
     "S4": null
    },
@@ -3056,12 +3056,81 @@
    },
    "estimated_completion_at": null,
    "estimate_basis": null,
-   "total_seconds": 20804.927984,
+   "total_seconds": 20991.146115,
    "rework_rounds": 0,
    "merge_required": null,
    "merge_line": null,
    "merge_commit": null,
    "merge_at": null
+  },
+  {
+   "ticket_no": "CO-CHITU-PILOT-R6-20261205",
+   "main_state": "VERIFIED",
+   "ledger_status": "VERIFIED",
+   "abnormal": false,
+   "restricted_access": false,
+   "ever_withdrawn": false,
+   "restore_count": 0,
+   "verify_deadline": "2026-12-05T08:52:12.467540Z",
+   "resolve_deadline": null,
+   "wait_origin": "2026-12-05T08:22:11.126704Z",
+   "lease_expiry": "2026-12-05T08:25:11.980267Z",
+   "heartbeat_at": "2026-12-05T08:22:11.980267Z",
+   "last_update_at": "2026-12-05T08:22:12.667552Z",
+   "evidence": {
+    "start": true,
+    "completion": true,
+    "ready": true
+   },
+   "wait_seconds": {
+    "S1": 0.489734,
+    "S2": 0.687249,
+    "S3": null,
+    "S4": 0.194248
+   },
+   "depends_on": [],
+   "depends_on_unmet": [],
+   "claimant": "codex-slot-1",
+   "verify_owner": null,
+   "progress": null,
+   "slot_status": {
+    "current_task": null,
+    "capacity": null,
+    "last_report_at": "未知"
+   },
+   "notification_failed": false,
+   "stale": false,
+   "title": "赤兔调度台第六轮公开投影验收演习",
+   "slot": "codex-slot-1",
+   "segments": {
+    "t_issue": "2026-12-05T08:22:11.126704Z",
+    "t_claim": "2026-12-05T08:22:11.616438Z",
+    "t_start": "2026-12-05T08:22:11.813953Z",
+    "t_dispose": null,
+    "t_dispose_done": null,
+    "t_evidence_submit": "2026-12-05T08:22:12.467540Z",
+    "t_cancel": "2026-12-05T08:22:12.661788Z"
+   },
+   "estimated_completion_at": "2026-12-05T10:19:58.745288Z",
+   "estimate_basis": {
+    "family": "CO_CHITU_PILOT",
+    "samples": [
+     {
+      "ticket_no": "MIG-PILOT-001",
+      "total_seconds": 0.305997
+     },
+     {
+      "ticket_no": "CO-CHITU-PILOT-02-20261205",
+      "total_seconds": 14134.931172
+     }
+    ]
+   },
+   "total_seconds": 1.535084,
+   "rework_rounds": 1,
+   "merge_required": true,
+   "merge_line": "main",
+   "merge_commit": "11670b8f83248788d5218c23382ef30b6c2b8fce",
+   "merge_at": "2026-12-05T08:22:12.869078Z"
   }
  ],
  "history": [
