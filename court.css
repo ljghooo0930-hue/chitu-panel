@@ -292,23 +292,11 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
   white-space:nowrap;text-decoration:none;box-shadow:0 2px 10px #11090699}
 .court-annex:is(:hover,:focus-visible){background:#422818;outline:1px solid #e7bb75}
 
-/* 朝堂的常驻入口与点开后的控制区。 */
-.court-entry,.court-tool{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
-  min-height:32px;padding:5px 12px;border:1px solid #b58a508c;border-radius:5px;background:#211711e8;
-  color:#fae3b6;font:600 14px/1.35 var(--sans,system-ui);text-decoration:none;cursor:pointer;white-space:nowrap}
-.court-entry:is(:hover,:focus-visible),.court-tool:is(:hover,:focus-visible){background:#463025;outline:1px solid #e7bb75}
-.court-dock[data-expanded="false"] > :not([data-report-toggle]){display:none!important}
-.court-view{position:absolute;z-index:6;top:10px;right:12px}
-.court-view > summary{list-style:none;display:flex;width:max-content;margin-left:auto}
-.court-view > summary::-webkit-details-marker{display:none}
-.court-view[open] .office-camera{position:static;transform:none;display:flex;flex-wrap:wrap;justify-content:flex-end;
-  gap:6px;width:min(290px,calc(100vw - 24px));padding:9px;margin-top:6px;border:1px solid #b58a508c;
-  background:#211711ef;border-radius:6px}
 .court-page-body:not(.screen-page) .court-live-freshness:not([hidden]){
   top:17px!important;left:102px!important;transform:none!important;min-width:7px;width:7px;height:7px;
   overflow:hidden;padding:0!important;border-radius:50%!important;font-size:0!important;pointer-events:none}
 .court-dock :is(.dock-head,.decision-head){width:max-content;max-width:100%}
-.screen-page :is(.court-view,[data-report-toggle]){display:none!important}
+.screen-page .court-view{display:none!important}
 
 .office-tip{box-sizing:border-box;z-index:7;max-height:min(50vh,420px);overflow:auto}
 .office-tip.out-of-view{visibility:hidden;pointer-events:none}
@@ -318,7 +306,9 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
   display: none;
 }
 
-.court-view > .office-camera{position:static;transform:none;padding:0;background:none}
-.court-view .office-camera button[data-camera="fullscreen"]{width:auto;padding-inline:12px}
-.court-view .office-camera > :not([data-camera="fullscreen"]){display:none!important}
-.court-dock > [data-report-toggle]{display:none!important}
+/* 朝堂操作固定在右上角。 */
+.court-view{position:absolute;z-index:6;top:10px;right:12px}
+.court-view > .office-camera{
+  position:static;transform:none;flex-wrap:nowrap;gap:6px;padding:0;background:none;
+}
+.court-view .bronze{width:auto;padding-inline:12px;white-space:nowrap;font-size:16px}

@@ -115,6 +115,7 @@
     const rng = o.rng || Math.random;
     const durations = Object.assign({}, DEFAULT_DURATIONS, o.durations || {});
     const performers=o.performers || MODEL_IDS;
+    const canAssign=o.canAssign || (()=>true);
     const durationFor=o.durationFor || (()=>undefined);
     const serviceMode=Boolean(o.performers);
     const serviced=new Set();
@@ -255,7 +256,7 @@
     function refill(time) {
       const busy = new Set([...assignments.values()].map(a => a.modelId));
       for (const workerId of queue.slice()) {
-        const available=performers.filter(id=>!busy.has(id));
+        const available=performers.filter(id=>!busy.has(id) && canAssign(id));
         const candidate=o.randomAssignment?Math.min(available.length-1,Math.floor(rng()*available.length)):0;
         const free=available[candidate];
         if (!free) break;

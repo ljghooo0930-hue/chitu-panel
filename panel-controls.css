@@ -1,0 +1,8 @@
+.panel-controls{position:relative;display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.panel-controls > .bronze{width:auto;padding-inline:12px;white-space:nowrap}
+.panel-tools{position:absolute;inset:auto 0 auto auto;top:calc(100% + 6px);
+  display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px;
+  box-sizing:border-box;width:min(330px,calc(100vw - 24px));padding:9px;
+  border:1px solid #b58a508c;border-radius:6px;background:#211711ef}
+.panel-tools[hidden]{display:none}
+.panel-tools .tool-label{width:auto;padding-inline:12px;white-space:nowrap}

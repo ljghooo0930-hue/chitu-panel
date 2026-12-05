@@ -6,29 +6,38 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>赤兔 · 首页</title>
   <link rel="stylesheet" href="./theme.css?v=927dea8429">
-  <link rel="stylesheet" href="./home.css?v=9594679189">
+  <link rel="stylesheet" href="./home.css?v=bc73e07e0a">
   <script src="./gate-clock.js?v=9da020d7bd" data-gate="entry"></script>
   <script src="./role-registry.js?v=d2cd1d0095" defer></script>
   <script src="./workbench-contract.js?v=d9efc28d53" defer></script>
   <script src="./live.js?v=6e0085758a" defer></script>
-  <script src="./home.js?v=99f0a9d287" defer></script>
+  <script src="./home.js?v=ec00a696dc" defer></script>
+  <link rel="stylesheet" href="./panel-controls.css?v=a43ccee89b">
+  <script src="./panel-controls.js?v=14524ae75d" defer></script>
 </head>
 <body class="home-page">
 <div class="home" data-home>
 <header class="topbar lacquer">
   <div class="brand"><strong class="song gilt">赤兔</strong><span class="today" data-today>—</span></div>
   <span class="updated" data-updated role="status">正在读账</span>
-  <nav class="entries" aria-label="入口">
-    <a class="gate-link primary" href="./court" data-link="court">进朝堂 →</a>
-    <a class="gate-link" href="./roster" data-link="roster">名册</a>
-    <a class="gate-link" href="./screen" data-link="screen" target="_blank" rel="noopener">大屏 ↗</a>
-    <a class="gate-link" href="./live" data-link="live">实时值班表</a>
+  <nav class="panel-controls" data-panel-controls aria-label="首页操作">
+        <button type="button" class="bronze" data-home-fullscreen aria-label="全屏" aria-pressed="false">全屏</button>
+        <button type="button" class="bronze" data-controls-toggle aria-expanded="false" aria-controls="panel-tools">展开</button>
+        <div class="panel-tools" id="panel-tools" hidden>
+          <a class="gate-link primary" href="./court" data-link="court">进朝堂 →</a>
+          <a class="gate-link" href="./roster" data-link="roster">名册</a>
+          <a class="gate-link" href="./screen" data-link="screen" target="_blank" rel="noopener">大屏 ↗</a>
+          <a class="gate-link" href="./live" data-link="live">实时值班表</a>
+          <button type="button" class="bronze tool-label" data-record-kind="working">在干记录</button>
+          <button type="button" class="bronze tool-label" data-record-kind="done">干成记录</button>
+          <button type="button" class="bronze tool-label" data-record-kind="stuck">卡住记录</button>
+        </div>
   </nav>
 </header>
 <section class="bigs" aria-label="三块大数">
-  <button type="button" class="big lacquer" data-big="working"><span class="big-label">在干</span><span class="big-num song gilt" data-num>—</span><span class="big-note" data-note></span></button>
-  <button type="button" class="big lacquer" data-big="done"><span class="big-label">今天干成</span><span class="big-num song gilt" data-num>—</span><span class="big-note" data-note></span></button>
-  <button type="button" class="big lacquer" data-big="stuck"><span class="big-label">卡住</span><span class="big-num song" data-num>—</span><span class="big-note" data-note></span></button>
+  <div class="big lacquer" data-big="working"><span class="big-label">在干</span><span class="big-num song gilt" data-num>—</span><span class="big-note" data-note></span></div>
+  <div class="big lacquer" data-big="done"><span class="big-label">今天干成</span><span class="big-num song gilt" data-num>—</span><span class="big-note" data-note></span></div>
+  <div class="big lacquer" data-big="stuck"><span class="big-label">卡住</span><span class="big-num song" data-num>—</span><span class="big-note" data-note></span></div>
 </section>
 <details class="drawer lacquer" data-ledger>
   <summary><span class="song">台账</span><span class="drawer-hint" data-ledger-hint>待办、在办、近 24 小时卡点、重复待裁</span></summary>

@@ -20,7 +20,6 @@
   const seatDress=tip.querySelector("[data-seat-dress]");
   const seatTeam=tip.querySelector("[data-seat-team]");
   const seatRef=tip.querySelector("[data-seat-ref]");
-  const controlButton=wall.querySelector('[data-camera="control"]');
   const fullscreenButton=wall.querySelector('[data-camera="fullscreen"]');
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   const colors={run:"#6af4cd",idle:"#a6b9d1",wait:"#c49afc",late:"#ff829f",unknown:"#a6b9d1"};
@@ -193,6 +192,8 @@
         tone:"unknown",job:"",variant:0});
     }
   }
+  const artSeat=seats.find(seat=>seat.group.persona==="tangbohu");
+  if(artSeat)artSeat.x=Math.min(artSeat.x,17.25);
   const groups=[...new Set(seats.map(seat=>seat.group))];
   const officerPosts=window.courtOfficerPosts;
   // 2026-12-03 布局改版（老板 18:16 令）：取经团队搬到打捞队左侧（原左下位置让给张小龙团队）。
@@ -250,12 +251,26 @@
   const zoneAudit=createZoneAudit();
   window.chituZoneAudit=zoneAudit;
   // 两队在幡旗下方的地面等候。席位工作状态只在点按钮时用于发起一轮。
-  const modelHome=modelFlagPoint;
+  function modelHome(index){
+    const point=modelFlagPoint(index);
+    // 最外两位在柱脚前方。女仆再让开取经经案的地面占位。
+    if(index===4)return {...point,z:-3.08};
+    return index===9 ? {...point,z:-3.42} : point;
+  }
   const MODEL_HOME_Z=modelHome(0).z;
   const serviceModels=window.chituModelWire?.MODEL_IDS || [];
+  const royalPeople=["皇帝","左侍从","右侍从"].map(label=>({name:label,label,tone:"idle"}));
+  const monkey=Object.assign(pilgrims[3],{name:"孙悟空",label:"孙悟空",tone:"idle"});
+  const modelLabels=["旗袍","黑高开衩","酒红裙","空乘","女仆","护士","OL","Satsuki Nao","杨幂","男友衬衫"];
+  const modelPeople=new Map(serviceModels.map((id,index)=>{
+    const label=modelLabels[index] || id;
+    return [id,{name:label,label,modelId:id,tone:"idle"}];
+  }));
+  const floorPeople=new Map();
+  const manualRoyalWalk=()=>royalPeople.some(person=>seatWalks.has(person));
   const olKneelFile="court-model-ol-kneel-calibrated.webp";
   const rightFacingReturnArt=new Set(["boyfriend-shirt","ol","qipao"]);
-  let latestModelWorkers=[],batchTargets=null;
+  let latestModelWorkers=[];
   const burgundyReturnBack="court-model-burgundy-velvet-return-back-round4.webp";
   const modelImages=new Map();
   const modelCalib={heightM:1.70,frames:{}};
@@ -295,6 +310,7 @@
     stationFor:modelStation,
     performers:serviceModels,
     randomAssignment:true,
+    canAssign:id=>!seatWalks.has(modelPeople.get(id)) && royalMassage?.id!==id,
     durations:{"leave-line":420,rise:560,standby:6800},
     durationFor:(a,phase)=>{
       if(phase!=="approach" && phase!=="return")return;
@@ -328,11 +344,11 @@
         depth:row.depth ?? modelStationSeat(row.id)?.group?.depth,
         low:row.low
       }));
-      return modelWire.sync(batchTargets?latestModelWorkers.filter(row=>batchTargets.has(row.id)):latestModelWorkers);
+      return modelWire.sync(latestModelWorkers);
     };
     window.setModelTeamComplete=id=>modelWire.complete(id);
   }
-  function drawModelFigure(surface,file,x,z,mirror,sway=0){
+  function drawModelFigure(surface,file,x,z,mirror,sway=0,id){
     const image=modelImages.get(file),calib=modelCalib.frames[file];
     if(!imageReady(image) || !calib)return;
     const point=window.courtProjectGround(projection,x,z);
@@ -357,10 +373,12 @@
       surface.fill();
       if(sway)surface.rotate(sway);
       if(mirror)surface.scale(-1,1);
-      const dx=mirror ? -(image.naturalWidth-calib.footX)*scale : -calib.footX*scale;
+      const dx=-calib.footX*scale;
       surface.drawImage(image,dx,-(image.naturalHeight-calib.bottomGap)*scale,w,h);
       surface.restore();
     });
+    if(id)recordFloorPerson(modelPeople.get(id),{x,z},{...point,x:point.x+(mirror?-1:1)*(w/2-calib.footX*scale)},
+      calib.height*scale,w*.42);
   }
   function drawDeskService(surface,seat,front,atlas,modelId,service,elapsed){
     const point=window.courtProjectGround(projection,front.x,front.z);
@@ -377,6 +395,7 @@
     const x=fromX+(centerX-fromX)*settle;
     const y=point.y+(underDesk.y-point.y)*settle;
     deskServiceFrames.push({modelId,seat:seat.name,service:action,x,y,frame:index});
+    recordFloorPerson(modelPeople.get(modelId),front,{x,y},height,width*.42);
     // The desk is painted immediately afterwards, occluding the head and hands that reach underneath.
     atDepth(seat.z+.635,()=>{
       surface.save();
@@ -416,19 +435,18 @@
     if(!modelCalibReady)return;
     const active=modelState?.models || [];
     const occupied=new Set(active.map(model=>model.modelId));
+    const massageId=drawRoyalMassage(surface,time);
+    if(massageId)occupied.add(massageId);
     for(const [index,id] of serviceModels.entries()){
       if(occupied.has(id))continue;
       const home=modelHome(index);
       const progress=((time+index*1873)%(10500+index*275))/2300;
       const sway=time && progress<1?Math.sin(progress*Math.PI*2)*(.012+(index%3)*.006):0;
-      const file="court-model-"+id+"-leave-line-calibrated.webp";
-      drawModelFigure(surface,file,home.x,home.z,index>=5,sway);
-    }
-    if(modelTeamOn && !modelTeamHeldForCourt && !active.length){
-      modelTeamOn=false;
-      batchTargets=null;
-      modelWire.setEnabled(false);
-      syncModelButton();
+      const pose=seatWalks.get(modelPeople.get(id))?.pose || home;
+      const standing="court-model-"+id+"-leave-line-calibrated.webp";
+      const walking="court-model-"+id+"-approach-calibrated.webp";
+      const file=pose.walking && imageReady(modelImages.get(walking))?walking:standing;
+      drawModelFigure(surface,file,pose.x,pose.z,pose.walking?pose.direction==="left":index>=5,pose.walking?0:sway,id);
     }
     const snap=new Map(modelWire.snapshot().assistants.map(item=>[item.workerId,item]));
     const now=Date.now();
@@ -449,7 +467,7 @@
         const atlas=modelImages.get(model.modelId+"-work");
         const begin=snap.get(model.workerId)?.phaseStart ?? now;
         if(seat && model.asset===olKneelFile && now-begin<1200 && imageReady(modelImages.get(olKneelFile))){
-          drawModelFigure(surface,olKneelFile,front.x,front.z,front.x>seat.x);
+          drawModelFigure(surface,olKneelFile,front.x,front.z,front.x>seat.x,0,model.modelId);
         }else if(seat && imageReady(atlas)){
           drawDeskService(surface,seat,front,atlas,model.modelId,model.service,now-begin);
         }
@@ -483,7 +501,7 @@
         pose={x:walked.x,z:walked.z,mirror};
         if(time)zoneAudit.check(model.workerId,"courier",pose.x,pose.z,{desks:deskZones});
       }
-      drawModelFigure(surface,file,pose.x,pose.z,pose.mirror);
+      drawModelFigure(surface,file,pose.x,pose.z,pose.mirror,0,model.modelId);
     }
   }
   let patrolFrame=patrolMotion.tick(0);
@@ -563,12 +581,12 @@
     "甩手":t=>Math.sin(t/120)*.03,"打哈欠":t=>Math.sin(t/1800)*.025};
   let restSessions=0;
   function startSeatWalk(person,target,{
-    holdMs=0,speed=1.1,kind="tap",action=null,startedAt=null,from=null,returnTo=null
+    holdMs=0,speed=1.1,kind="tap",action=null,startedAt=null,from=null,returnTo=null,route=null,gait="guard"
   }={}){
     if(!person || !target || seatWalks.has(person))return false;
-    const routes=seatRoute(from ?? {x:person.x,z:person.z+1.05},target,{desks:deskZones});
+    const routes=route || seatRoute(from ?? {x:person.x,z:person.z+1.05},target,{desks:deskZones});
     if(returnTo)routes.back=seatRoute(target,returnTo,{desks:deskZones}).out;
-    seatWalks.set(person,{person,routes,started:startedAt ?? performance.now(),phase:"out",kind,action,
+    seatWalks.set(person,{person,routes,started:startedAt ?? performance.now(),phase:"out",kind,action,gait,
       outDur:routes.out.length/speed*1000,backDur:routes.back.length/speed*1000,
       holdMs,holdUntil:0,backAt:0,pose:null,
       standPose:{...routes.out.points.at(-1),walking:false,frame:0,direction:kind==="court"?"back":"front"}});
@@ -578,28 +596,29 @@
     const walk=seatWalks.get(person);
     if(walk && walk.phase==="hold"){walk.phase="back";walk.backAt=performance.now();}
   }
-  function tickSeatWalks(time){
+  function tickSeatWalks(sceneTime,manualTime){
     awaySeats.clear();
-    if(!time){for(const walk of seatWalks.values())walk.pose=null;return;}
     for(const [person,walk] of seatWalks){
+      const time=sceneTime || (!person.group && manualTime);
+      if(!time){walk.pose=null;continue;}
       if(walk.phase==="out"){
         const elapsed=time-walk.started;
         // A rank waiting to move from the gate holds its visible starting point.
         if(elapsed<0)walk.pose=walk.kind==="court"
           ? {...walk.routes.out.points[0],walking:false,frame:0,direction:"back"} : null;
         else if(elapsed>=walk.outDur){walk.phase="hold";walk.holdUntil=walk.holdMs===Infinity?Infinity:time+walk.holdMs;walk.pose=walk.standPose;}
-        else walk.pose=trackWalk(walk.routes.out,elapsed/1000,walk.outDur/1000,"guard");
+        else walk.pose=trackWalk(walk.routes.out,elapsed/1000,walk.outDur/1000,walk.gait);
       }else if(walk.phase==="hold"){
         if(time>=walk.holdUntil){walk.phase="back";walk.backAt=time;}
         walk.pose=walk.standPose;
       }else{
         const elapsed=time-walk.backAt;
         if(elapsed>=walk.backDur){seatWalks.delete(person);continue;}
-        walk.pose=trackWalk(walk.routes.back,elapsed/1000,walk.backDur/1000,"guard");
+        walk.pose=trackWalk(walk.routes.back,elapsed/1000,walk.backDur/1000,walk.gait);
       }
       if(walk.pose){
         awaySeats.add(person);
-        zoneAudit.check(person.name,"courier",walk.pose.x,walk.pose.z,{desks:deskZones});
+        zoneAudit.check(person.name,royalPeople.includes(person)?(person===royalPeople[0]?"emperor":"attendant"):"courier",walk.pose.x,walk.pose.z,{desks:deskZones});
       }
     }
     const sig=JSON.stringify([...seatWalks.values()].map(w=>({who:w.person.name,phase:w.phase,kind:w.kind,
@@ -794,7 +813,7 @@
     }
     if(sceneState.current===name || sceneState.pending===name || sceneState.queue.includes(name))return;
     if(sceneState.current!=="none"){sceneState.queue.push(name);return;}
-    if(delivery || (name==="court" && hasManualWalk())){sceneState.pending=name;return;}
+    if(delivery || royalMassage || (name==="court" && hasManualWalk())){sceneState.pending=name;return;}
     beginScene(name,performance.now());
   }
   // —— 上朝与模特陪站的相互作用 —— 模特陪站开着时点上朝，模特若还留在
@@ -813,7 +832,8 @@
   function releaseModelTeamAfterCourt(){
     if(!modelTeamHeldForCourt)return;
     modelTeamHeldForCourt=false;
-    if(modelTeamOn){window.setModelTeamEnabled?.(true);renderWorkList(workSource);}
+    window.setModelTeamEnabled?.(true);
+    renderWorkList(workSource);
   }
   let ceremonyCamera=null;
   let courtEntries=[];
@@ -932,7 +952,7 @@
   const COURT_BOW_MS=2400;
   function tickScene(time){
     if(!time)return;
-    if(sceneState.pending && sceneState.current==="none" && !delivery &&
+    if(sceneState.pending && sceneState.current==="none" && !delivery && !royalMassage &&
         (sceneState.pending!=="court" || !hasManualWalk())){
       const name=sceneState.pending;
       sceneState.pending=null;
@@ -1025,9 +1045,9 @@
 
   // 幕僚长（第一批第 5 条）：御座旁固定位（御台上、左侍从之外），不接派活、
   // 不接数据；点他只弹浮签「幕僚长 · 主对话」。立位合法性靠 court-zones 的
-  // chief 近侍分类，坐标与区域表测试同一处（-7.3,-5.17）。
+  // chief 近侍分类，坐标与区域表测试同一处（-7.3,-4.86）。
   const chief={name:"幕僚长",label:"幕僚长",tipOnly:true,tipTitle:"幕僚长 · 主对话",
-    x:-7.3,z:-5.17,tone:"idle",job:""};
+    x:-7.3,z:-4.86,tone:"idle",job:""};
   {
     const button=document.createElement("button");
     button.type="button";
@@ -1235,12 +1255,6 @@
   function updateLiveStaleBadge(){
     const stale=liveDataEpoch>0 && Date.now()/1000-liveDataEpoch>600;
     liveStaleBadge.hidden=!stale;
-    const summary=wall.querySelector("[data-report-toggle]");
-    if(summary){
-      const label=stale?"情况汇报（席位数据过期）":"情况汇报";
-      summary.title=label;
-      summary.setAttribute("aria-label",label);
-    }
   }
   setInterval(updateLiveStaleBadge,30000);
   let liveSeats=null, liveWorkingCount=null, wbSeats=null;
@@ -1458,7 +1472,7 @@
   function advanceAudience(stamp,moving){
     if(!moving || screenMode){stopAudienceVoice();return;}
     if(!nextAudience)nextAudience=stamp+42000;
-    const busy=Boolean(sceneState.current!=="none" || sceneState.pending || royalRun || royalQueue.length || delivery);
+    const busy=Boolean(sceneState.current!=="none" || sceneState.pending || manualRoyalWalk() || royalMassage || royalRun || royalQueue.length || delivery);
     if(!audience && !busy && stamp>=nextAudience && wall.dataset.courtMotion==="端坐"){
       audience={start:stamp,script:Math.floor(Math.random()*audienceLines.length),spoken:-1,retreat:null};
     }
@@ -1517,7 +1531,7 @@
     const w=h*(imageReady(image)?image.naturalWidth/frames/image.naturalHeight:.53);
     const hit={seat:chief,x:point.x,y:point.y-h*.48,width:Math.max(w*.55,h*.29),height:h*.55,mode:"待命"};
     if(collect && imageReady(image)){
-      const drawn=roleSprite(surface,image,pose,{stature,frames,frame:walking?pose.frame||0:0,mirror:walking && audienceSample.phase==="return"});
+      const drawn=roleSprite(surface,image,pose,{stature,frames,frame:walking?pose.frame||0:0,groundContact:true,mirror:walking && audienceSample?.phase==="return"});
       if(drawn)drawRoleName("幕僚长",drawn.point,drawn.height,surface,{meters:stature,depthZ:pose.z,standing:personHeight(stature,pose.z)});
       if(time)zoneAudit.check("幕僚长","chief",pose.x,pose.z,{desks:deskZones});
       movingHits.set(chief,hit);
@@ -1536,7 +1550,7 @@
     const walking=sprite==="walk" || sprite==="return";
     // 去程素材向右，提袋回程素材向左。两张各自跟行进方向翻面。
     const mirror=walking && (sprite==="return"?direction==="right":direction==="left");
-    const drawn=roleSprite(surface,image,{...at,direction:null},{stature:1.06,mirror});
+    const drawn=roleSprite(surface,image,{...at,direction:null},{stature:1.06,mirror,groundContact:true});
     if(pose)zoneAudit.check("清道夫","sweeper",pose.x,pose.z,{desks:deskZones});
     if(drawn)drawRoleName("清道夫",drawn.point,drawn.height,surface,{meters:1.06,depthZ:at.z,standing:personHeight(1.06,at.z)});
   }
@@ -1547,7 +1561,7 @@
     const workImage=imageReady(composite) ? composite : asset("court-hairui-workstation-read");
     if(imageReady(workImage)){
       const post=HAIRUI_WORKSTATION;
-      const drawn=roleSprite(surface,workImage,post,{stature:profiles.officer*(profiles.seatedRatio/.72)});
+      const drawn=roleSprite(surface,workImage,post,{stature:profiles.officer*(profiles.seatedRatio/.72),groundContact:true});
       drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:post.z,standing:personHeight(profiles.officer,post.z)});
       return;
     }
@@ -1641,7 +1655,7 @@
       }
     }
     // 第 9 条：皇帝走位（连派依次走，不瞬移）
-    if(!royalRun && royalQueue.length){
+    if(!royalRun && !royalMassage && !manualRoyalWalk() && royalQueue.length){
       const target=royalQueue.shift();
       royalRun={plan:royalErrandPlan(target.point),started:stamp,target};
       royalSample=null;
@@ -1699,7 +1713,7 @@
       }
       else image=asset("court-handoff-front");
       if(!imageReady(image)){image=recovery;frames=1;frame=0;}
-      roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,tint:seatTintOf(runnerRun.seat)});
+      roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,tint:seatTintOf(runnerRun.seat),anchorFeet:true});
       zoneAudit.check("跑腿","courier",pose.x,pose.z,{desks:deskZones});
     }
     // 急递匣（第 11 条）：殿门口计数，只在有余件时出现
@@ -1927,19 +1941,20 @@
     const h=w*aspect;
     const hit={seat,x:anchor.x,y:anchor.y-h*.49,width:w*.54,height:h*.57};
     if(!paint)return hit;
-    if(image.naturalWidth)obstacles.push(spriteBox(anchor.x,anchor.y,w,h));
+    if(!imageReady(image))return hit;
+    obstacles.push(spriteBox(anchor.x,anchor.y,w,h));
     surface.save();
     surface.fillStyle="#070c1689";
     surface.beginPath();
-    surface.ellipse(anchor.x,anchor.y-h*.12,w*.45,scale*.19,0,0,Math.PI*2);
+    surface.ellipse(anchor.x,anchor.y-scale*.05,w*.45,scale*.13,0,0,Math.PI*2);
     surface.fill();
     if(on && surface===ctx) {
       plate(x,z,1.83,1.56,"#328d9039","#9bffdfb8");
     }
     if(imageReady(image)) {
-      surface.translate(anchor.x,anchor.y);
-      // 朝堂页：在干工位加轻微身体起伏（呼吸式浮动，约 ±0.011h），静帧截图也能看出在动；大屏页不加。
-      if(!screenMode && active && time && !away) surface.translate(0,Math.sin(time/430+seat.x*2.7+seat.z*1.3)*h*.011);
+      const contact=frameGroundContact(image,image.naturalWidth,0);
+      const bottomGap=contact ? h*(1-contact.bottom/image.naturalHeight) : 0;
+      surface.translate(anchor.x,anchor.y+bottomGap);
       if(x>0) surface.scale(-1,1);
       surface.filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][seat.variant];
       // 朝堂页：空闲工位压暗，与在干的提亮＋打字＋光束一眼分开（大屏页不走这条）。
@@ -2031,6 +2046,42 @@
     queueName(text,{x:point.x,footY:point.y,height,meters,fontBase:standing,depthZ});
   }
 
+  const groundContacts=new WeakMap();
+  function frameGroundContact(image,frameWidth,frame){
+    let frames=groundContacts.get(image);
+    if(!frames)groundContacts.set(image,frames=new Map());
+    if(frames.has(frame))return frames.get(frame);
+    const sample=document.createElement("canvas");
+    sample.width=frameWidth;
+    sample.height=image.naturalHeight;
+    const scan=sample.getContext("2d",{willReadFrequently:true});
+    const {width,height}=sample;
+    scan.drawImage(image,frame*frameWidth,0,frameWidth,height,0,0,width,height);
+    const pixels=scan.getImageData(0,0,width,height).data;
+    let top=height,bottom=-1;
+    for(let y=0;y<height;y++){
+      for(let x=0;x<width;x++){
+        if(pixels[(y*width+x)*4+3]<96)continue;
+        top=Math.min(top,y);
+        bottom=y;
+      }
+    }
+    let contact=null;
+    if(bottom>=top){
+      let low=width,high=-1;
+      for(let y=Math.max(top,bottom-Math.floor((bottom-top)*.04));y<=bottom;y++){
+        for(let x=0;x<width;x++){
+          if(pixels[(y*width+x)*4+3]<96)continue;
+          low=Math.min(low,x);
+          high=Math.max(high,x);
+        }
+      }
+      contact={x:(low+high+1)/2,bottom:bottom+1,height:bottom-top+1};
+    }
+    frames.set(frame,contact);
+    return contact;
+  }
+
   function roleSprite(surface,image,pose,style={}){
     if(!imageReady(image))return null;
     const count=style.frames || 1;
@@ -2039,7 +2090,11 @@
     const standingHeight=point.scale*(style.stature || profiles.officer)*room.standingProjection*depthScale(pose.z);
     const h=standingHeight*(style.heightRatio ?? 1);
     const frameWidth=image.naturalWidth/count;
-    const w=standingHeight*frameWidth/image.naturalHeight;
+    const contact=style.groundContact || style.anchorFeet ? frameGroundContact(image,frameWidth,vat) : null;
+    const imageHeight=style.groundContact && contact ? h*image.naturalHeight/contact.height : h;
+    const w=style.groundContact && contact ? imageHeight*frameWidth/image.naturalHeight : standingHeight*frameWidth/image.naturalHeight;
+    const left=contact ? -w*contact.x/frameWidth : -w/2;
+    const top=contact ? -imageHeight*contact.bottom/image.naturalHeight : -h;
     obstacles.push(spriteBox(point.x,point.y,w,h));
     atDepth(pose.z,()=>{
       surface.save();
@@ -2052,7 +2107,7 @@
       // 次修滤镜只在调用点显式传 style.tint 时生效（工位来源人物），不传即裸画、行为与从前一致。
       if(style.tint!==undefined)surface.filter=style.tint;
       if(style.mirror || pose.direction==="left")surface.scale(-1,1);
-      surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h,w,h);
+      surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,left,top,w,imageHeight);
       if(style.tint!==undefined)surface.filter="none";
       surface.restore();
     });
@@ -2077,7 +2132,7 @@
       // cast 期间一律换专用站立背/正图——上朝毯上不许有人坐着。
       const fromCast=Boolean(castWalks.get(actor.name)?.pose);
       if(actor.profile==="salvage"){
-        if(!fromCast)roleSprite(surface,asset("court-duty-salvage-home"),actor,{stature:profiles.salvage});
+        if(!fromCast)roleSprite(surface,asset("court-duty-salvage-home"),actor,{stature:profiles.salvage,groundContact:true});
         image=asset(fromCast && pose.direction==="front" ? "court-handoff-front"
           : fromCast && pose.direction==="back" ? "court-handoff-back" : "court-handoff-side");
       }else image=dutyAssets[actor.profile];
@@ -2111,7 +2166,7 @@
     const h=point.scale*stature*room.standingProjection*depthScale(feet.z);
     const w=h*(imageReady(image) ? image.naturalWidth/frames/image.naturalHeight : .53);
     if(collect){
-      const drawn=roleSprite(surface,image,feet,{stature,frames,frame,mirror:Boolean(handoff && !pose.walking && pose.direction==="right")});
+      const drawn=roleSprite(surface,image,feet,{stature,frames,frame,groundContact:true,mirror:Boolean(handoff && !pose.walking && pose.direction==="right")});
       if(drawn){
         const meters=profiles[actor.profile] || profiles.officer;
         drawRoleName(actor.label,drawn.point,drawn.height,surface,{meters,depthZ:feet.z,standing:personHeight(meters,feet.z)});
@@ -2134,9 +2189,9 @@
         surface.drawImage(table,point.x-w/2,point.y-h,w,h);surface.restore();});
     }
     if(imageReady(cushion)){
-      const p=pilgrimProps.cushion, point=projection(p.x,p.z);
+      const p=pilgrims.find(member=>member.seated), point=projection(p.x,p.z);
       const w=point.scale*.55*depthScale(p.z), h=w*cushion.naturalHeight/cushion.naturalWidth;
-      atDepth(p.z-.3,()=>surface.drawImage(cushion,point.x-w/2,point.y-h*.78,w,h));
+      atDepth(p.z-.3,()=>surface.drawImage(cushion,point.x-w/2,point.y-h,w,h));
     }
   }
   function drawJourney(surface,time) {
@@ -2153,16 +2208,17 @@
       const nominal=gesture.pose.startsWith("gesture-")
         ? asset("court-journey-gesture-"+index+"-"+gesture.pose.at(-1))
         : asset("court-duty-pilgrim-"+index+"-"+gesture.pose);
-      const feet=movingNow?move:pilgrim;
+      const feet=movingNow?move:seatWalks.get(pilgrim)?.pose || pilgrim;
       const walking=Boolean(movingNow && move.walking);
       const walkImage=asset("court-pilgrim-walk");
       const chosen=walking && imageReady(walkImage)?walkImage:imageReady(nominal)?nominal:pilgrim.image;
       const sprite=roleSprite(surface,chosen,feet,{
         stature:profiles.officer*(pilgrim.seated?.70:1),
         frames:walking && chosen===walkImage?4:1,frame:walking?move.frame:0,
-        sway:movingNow?0:gesture.sway,mirror:pilgrim.mirror
+        sway:movingNow || feet.walking?0:gesture.sway,mirror:pilgrim.mirror,groundContact:true
       });
       if(index===0 && sprite)anchor={...sprite,z:feet.z};
+      if(pilgrim===monkey && sprite)recordFloorPerson(monkey,feet,sprite.point,sprite.height,sprite.width*.42);
       if(sprite)gestures.push({index,action:movingNow?(walking?"行走":"呈报"):gesture.action,height:sprite.height,
         x:sprite.point.x,y:sprite.point.y});
     }
@@ -2230,6 +2286,9 @@
       const sprite=image===guardIdle?idleIndex[pose.direction]:image===guard?0:pose.frame;
       const frameWidth=image.naturalWidth/count;
       const width=height*frameWidth/image.naturalHeight;
+      const contact=frameGroundContact(image,frameWidth,sprite);
+      const left=contact?-width*contact.x/frameWidth:-width/2;
+      const top=contact?-height*contact.bottom/image.naturalHeight:-height;
       obstacles.push(spriteBox(anchor.x,anchor.y,width,height));
       atDepth(pose.z,()=>{
       surface.save();
@@ -2244,7 +2303,7 @@
       }
       if(pose.direction==="left")surface.scale(-1,1);
       if(!main)surface.filter="brightness(.86) saturate(.95)";
-      surface.drawImage(image,sprite*frameWidth,0,frameWidth,image.naturalHeight,-width/2,-height,width,height);
+      surface.drawImage(image,sprite*frameWidth,0,frameWidth,image.naturalHeight,left,top,width,height);
       surface.restore();
       });
       if(!main && anchor.x>hallBounds.left && anchor.x<hallBounds.right && anchor.y<hallBounds.bottom)
@@ -2268,7 +2327,7 @@
   // 交货（1090 第 10 条）：交货人捧着奏折沿红毯走到台阶口，右侧侍从下台阶接过、转呈龙案，龙案上的奏折落朱批；交货人原路回座。
   function advanceDelivery(stamp,motion) {
     if(!motion)return;
-    if(!delivery && deliveries.length){
+    if(!delivery && deliveries.length && !manualRoyalWalk()){
       const next=deliveries.shift();
       delivery={...next,started:stamp,plan:courierHandoff(next.seat,null,deskZones)};
       wall.dataset.courtDelivery=delivery.seat.name;
@@ -2292,7 +2351,7 @@
         frames=4;frame=worker.frame || 0;
       } else image=asset("court-handoff-official-"+dynasty+(worker.carrying?"":"-empty"));
       if(!imageReady(image)){image=recovery;frames=1;frame=0;}
-      roleSprite(surface,image,worker,{stature:profiles.officer*(worker.stance ?? 1),frames,frame,tint:seatTintOf(delivery.seat)});
+      roleSprite(surface,image,worker,{stature:profiles.officer*(worker.stance ?? 1),frames,frame,tint:seatTintOf(delivery.seat),anchorFeet:true});
       zoneAudit.check("交货人","courier",worker.x,worker.z,{desks:deskZones.filter(box=>box.name!=="工位桌 "+delivery.seat.name)});
     }
     if(attendant)zoneAudit.check("右侍从","attendant",attendant.x,attendant.z,{desks:deskZones});
@@ -2575,52 +2634,51 @@
     });
   }
 
-  function drawHound(x,z,surface,breed,time=0,group=null,seatName=null) {
+  const houndRoutes=new WeakMap();
+  function houndTrack(seat){
+    if(houndRoutes.has(seat))return houndRoutes.get(seat);
+    const desk=deskZones.find(box=>box.name==="工位桌 "+seat.name);
+    const start=nearestLegalPoint("schnauzer",seat.x+.24,(desk?.maxZ ?? seat.z+.64)+.16,{desks:deskZones});
+    if(!start)return null;
+    let endZ=start.z;
+    const {zoneViolation}=window.courtZones;
+    for(let step=1;step<=12;step++){
+      const nextZ=start.z+step*.045;
+      if(zoneViolation("schnauzer",start.x,nextZ,{desks:deskZones}))break;
+      endZ=nextZ;
+    }
+    const track={x:start.x,startZ:start.z,endZ};
+    houndRoutes.set(seat,track);
+    return track;
+  }
+
+  function drawHound(seat,surface,time=0) {
+    const track=houndTrack(seat);
+    if(!track)return;
+    const {x,startZ,endZ}=track;
+    const breed="schnauzer";
     const running=imageReady(schnauzerClearRun)?schnauzerClearRun:schnauzerRun;
     const resting=imageReady(schnauzerClear)?schnauzerClear:schnauzerRest;
     if(!imageReady(resting) && !imageReady(hound))return;
-    const seed=Math.abs(Math.round(x*199+z*273));
+    const seed=Math.abs(Math.round(seat.x*199+seat.z*273));
     const period=17500+seed%7200;
     const t=time ? (time+(seed%17000))%period : 0;
-    const run=t>=11400 && t<14800 && imageReady(running);
+    const run=t>=11400 && t<14800 && endZ>startZ && imageReady(running);
     const p=run ? (t-11400)/3400 : 0;
-    const travel=run ? (p<.5 ? p*2 : (1-p)*2) : 0;
+    const travel=p<.5 ? p*2 : (1-p)*2;
     const restPose=t<6400?0:t<10400?1:t<11150?2:t<15140?3:0;
     const image=run ? running : imageReady(resting)?resting:hound;
     if(!imageReady(image))return;
-    const frameWidth=image===hound?image.naturalWidth:image.naturalWidth/4;
-    const project=projection;
-    const origin=project(x,z);
-    const h=origin.scale*profiles[breed]*room.standingProjection*depthScale(z);
-    const w=h*frameWidth/image.naturalHeight;
-    const floorY=hallFrame.top+hallFrame.height*.326;
-    const zScale=hallFrame.height/overview.depth;
-    const groundMinZ=(floorY+h-hallFrame.top)/zScale-overview.depth/2;
-    const startZ=Math.max(z,groundMinZ);
-    const endZ=Math.max(startZ-.60,groundMinZ,group.z-group.depth/2+.12+h/zScale);
-    const stride=(startZ-endZ)/room.depthProjection;
-    const distanceMeters=run?p*2*stride:0;
+    const count=image===hound?1:4;
+    const distanceMeters=p*2*(endZ-startZ)/room.depthProjection;
     const pose=run?Math.floor(distanceMeters/.44*4)%4:restPose;
     const footZ=startZ+(endZ-startZ)*travel;
-    const desired=project(x,footZ);
-    const point=group ? {
-      x:clamp(desired.x,project(group.x-group.width/2+.12,z).x+w/2,project(group.x+group.width/2-.12,z).x-w/2),
-      y:Math.max(floorY+h,clamp(desired.y,project(x,group.z-group.depth/2+.12).y+h,project(x,group.z+group.depth/2-.12).y))
-    } : {...desired,y:Math.max(desired.y,floorY+h)};
-    obstacles.push(spriteBox(point.x,point.y,w,h));
-    dogs.push({breed,seat:seatName,group:group?.title,x:point.x,y:point.y,width:w,height:h,floorY,frame:pose,moving:Boolean(run),distanceMeters,shadowX:point.x,shadowY:point.y-h*.026});
-    atDepth(footZ,()=>{
-    surface.save();
-    surface.translate(point.x,point.y);
-    if(run && p>=.5)surface.scale(-1,1);
-    surface.fillStyle="#140b086c";
-    surface.beginPath();
-    surface.ellipse(0,-h*.026,w*.35,h*.059,0,0,Math.PI*2);
-    surface.fill();
-    const frame=image===hound?0:pose;
-    surface.drawImage(image,frame*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h,w,h);
-    surface.restore();
+    const drawn=roleSprite(surface,image,{x,z:footZ},{
+      stature:profiles[breed],frames:count,frame:count===1?0:pose,mirror:run && p>=.5,anchorFeet:true
     });
+    if(drawn)dogs.push({breed,seat:seat.name,group:seat.group.title,x:drawn.point.x,y:drawn.point.y,
+      width:drawn.width,height:drawn.height,floorY:hallFrame.top+hallFrame.height*.326,frame:pose,moving:Boolean(run),
+      distanceMeters,shadowX:drawn.point.x,shadowY:drawn.point.y-1});
   }
 
   function updatePatrol() {
@@ -2675,7 +2733,9 @@
   function drawTraffic(timestamp,force=false) {
     motionFrame=0;
     const moving=!wall.hidden && !document.hidden && !reducedMotion.matches;
-    if(moving && !force && timestamp-lastMotionPaint<32) {
+    const manualMotion=!wall.hidden && !document.hidden
+      && [...seatWalks.keys()].some(person=>!person.group);
+    if((moving || manualMotion) && !force && timestamp-lastMotionPaint<32) {
       motionFrame=requestAnimationFrame(drawTraffic);
       return;
     }
@@ -2687,6 +2747,7 @@
       return {left:b.left-canvasRect.left,top:b.top-canvasRect.top,right:b.right-canvasRect.left,bottom:b.bottom-canvasRect.top};
     });
     nameplates=[];
+    floorPeople.clear();
     guardMeasurement=null;
     if(moving)zoneAudit.frame();
     trackedNames=[];
@@ -2700,16 +2761,13 @@
     if(sceneState.current==="none"){advanceDelivery(timestamp,moving);advanceLinkage(timestamp,moving);}
     advanceAudience(timestamp,moving);
     tickScene(moving?timestamp:0);
-    tickSeatWalks(moving?timestamp:0);
+    tickSeatWalks(moving?timestamp:0,manualMotion?timestamp:0);
     tickCastWalks(moving?timestamp:0);
     const activeGroups=visibleGroups();
     for(const seat of seats) {
       if(!visibleSeat(seat,activeGroups)) continue;
       atDepth(seat.z+.64,()=>drawFurniture(seat,traffic,moving?timestamp:0));
-      if(isWorking(seat) && !castWalks.has("雪纳瑞")) {
-        const half=(seat.group.depth<5?room.workstationNarrowM:room.workstationWideM)*depthScale(seat.z)/2;
-        drawHound(seat.x+half+.123,seat.z+.43,traffic,"schnauzer",moving?timestamp:0,seat.group,seat.name);
-      }
+      if(isWorking(seat) && !castWalks.has("雪纳瑞"))drawHound(seat,traffic,moving?timestamp:0);
       if(isWorking(seat) && !awaySeats.has(seat)){
         // 工位名牌：钉在桌前正下方固定距离（0.13 米），全场一致（第四轮 C2）。
         const point=projection(seat.x,seat.z+.64);
@@ -2717,12 +2775,14 @@
       }
     }
     // 上朝 cast 期间巡逻时钟冻结：锦衣卫由 cast 接管走位，散朝归位后从冻结点续巡。
-    patrolFrame=patrolMotion.tick(moving && patrolClock!==null && !castWalks.has("锦衣卫")?timestamp-patrolClock:0);
+    const guardWalk=seatWalks.get(patrol);
+    patrolFrame=patrolMotion.tick(moving && patrolClock!==null && !castWalks.has("锦衣卫") && !guardWalk?timestamp-patrolClock:0);
     patrolClock=moving ? timestamp : null;
     const guardCast=castWalks.get("锦衣卫");
-    if(guardCast?.pose){
-      const p=guardCast.pose;
-      patrolFrame={...patrolFrame,visible:true,chat:null,escorts:[],
+    const guardPose=guardCast?.pose || guardWalk?.pose;
+    if(guardPose){
+      const p=guardPose;
+      patrolFrame={...patrolFrame,visible:true,chat:null,escorts:guardCast?[]:patrolFrame.escorts,
         lead:{x:p.x,z:p.z,direction:p.walking?p.direction:"back",frame:p.frame || 0,
           moving:Boolean(p.walking),dx:0,dz:0}};
     }
@@ -2731,6 +2791,7 @@
       patrolFrame.escorts.forEach((pose,i)=>zoneAudit.check("护卫"+(i+1),"escort",pose.x,pose.z,{desks:deskZones}));
     }
     let royalSpeechAnchor=null;
+    const manualCast=royalPeople.map(person=>seatWalks.get(person)?.pose);
     if(hasCourt3D()){
       const result=court3D.render(size.width,size.height,{
         project:projection,
@@ -2739,10 +2800,11 @@
         working:seats.filter(isWorking).map(seat=>({id:seat.name,x:seat.x,z:seat.z,groupX:seat.group.x})),
         seatedFramingHeight:1.31*Math.max(0,...hitboxes.filter(box=>box.seat.group).map(box=>box.height/.57))/projection(0,0).scale,
         attendantOverride:handoffPose?.attendant || null,
+        manualCast,
         // 第 9 条：皇帝面谕中给出御驾覆盖位，并冻结自主剧目时钟（让路）
         royalOverride:royalSample?.pose || null,
-        chiefAudience:Boolean(audience && !audience.retreat && audienceSample?.phase!=="return"),
-        holdCourt:Boolean(royalRun || (audience && !audience.retreat && audienceSample?.phase!=="return"))
+        chiefAudience:Boolean(royalMassage?.started || audience && !audience.retreat && audienceSample?.phase!=="return"),
+        holdCourt:Boolean(manualRoyalWalk() || royalMassage?.started || royalRun || (audience && !audience.retreat && audienceSample?.phase!=="return"))
       },timestamp,moving);
       if(moving){
         zoneAudit.check("皇帝","emperor",result.royal.x,result.royal.z);
@@ -2752,6 +2814,10 @@
       for(const {z,paint} of result.spriteCommands)atDepth(z,()=>paint(traffic));
       obstacles.push(...result.spriteBoxes);
       royalSpeechAnchor=result.measurements.emperor;
+      [result.royal,result.left,result.right].forEach((pose,index)=>{
+        const box=result.measurements[["emperor","attendant","rightAttendant"][index]];
+        if(box)recordFloorPerson(royalPeople[index],pose,box,box.height,box.width*.42);
+      });
       wall.dataset.courtMotion=result.action;
       wall.dataset.royalSunglasses=String(result.sunglasses);
       wall.dataset.workDance=JSON.stringify(result.workDance);
@@ -2787,19 +2853,20 @@
     }
     const pilgrimsState=drawJourney(traffic,moving?timestamp:0);
     drawWBTeam(traffic,moving?timestamp:0);
-    for(const [person,walk] of seatWalks)drawSeatWalker(person,walk,traffic,moving?timestamp:0);
+    for(const [person,walk] of seatWalks)if(person.group)drawSeatWalker(person,walk,traffic,moving?timestamp:0);
     const yorkieCast=castWalks.get("约克夏");
-    if(yorkieCast){
-      // cast 期间尾迹停更（喂不可见让它清账，散朝后在主将身后重整），狗走 cast 落点。
-      yorkieTrail.tick(patrolFrame.lead,false);
-      if(yorkieCast.pose)drawYorkie({x:yorkieCast.pose.x,z:yorkieCast.pose.z,
-        direction:yorkieCast.pose.walking?yorkieCast.pose.direction:"back",
-        moving:Boolean(yorkieCast.pose.walking),frame:yorkieCast.pose.frame || 0,distanceMeters:0},
+    if(yorkieCast || guardCast || guardWalk){
+      // 锦衣卫和约克夏归位前保留巡逻尾迹。重建尾迹会在主将同深度向右补一条直线，
+      // 该直线没有检查桌区，容易在散朝后让狗从桌里出现。
+      const pose=yorkieCast?.pose || lastYorkiePose;
+      if(pose)drawYorkie({x:pose.x,z:pose.z,
+        direction:pose.walking?pose.direction:(pose.direction || "back"),
+        moving:Boolean(pose.walking),frame:pose.frame || 0,distanceMeters:0},
         traffic,moving?timestamp:0);
     }else{
       const yorkie=yorkieTrail.tick(patrolFrame.lead,patrolFrame.visible);
       if(yorkie){
-        lastYorkiePose={x:yorkie.x,z:yorkie.z};
+        lastYorkiePose={x:yorkie.x,z:yorkie.z,direction:yorkie.direction};
         drawYorkie(yorkie,traffic,moving?timestamp:0);
         if(moving)zoneAudit.check("约克夏","yorkie",yorkie.x,yorkie.z,{desks:deskZones});
       }
@@ -2809,11 +2876,11 @@
       const sheet=imageReady(schnauzerClear)?schnauzerClear:schnauzerRest;
       if(imageReady(sheet)){
         const pose=schnauzerCast.pose;
-        const drawn=roleSprite(traffic,sheet,pose,{stature:profiles.schnauzer,frames:4,
+        const drawn=roleSprite(traffic,sheet,pose,{stature:profiles.schnauzer,frames:4,anchorFeet:true,
           frame:pose.walking?(pose.frame || 0):Math.floor(timestamp/2400)%4});
         if(drawn)dogs.push({breed:"schnauzer",seat:null,group:"侍卫行",x:drawn.point.x,y:drawn.point.y,
           width:drawn.width,height:drawn.height,worldX:pose.x,worldZ:pose.z,frame:pose.frame || 0,
-          moving:Boolean(pose.walking),distanceMeters:0,shadowX:drawn.point.x,shadowY:drawn.point.y-drawn.height*.026});
+          moving:Boolean(pose.walking),distanceMeters:0,shadowX:drawn.point.x,shadowY:drawn.point.y-1});
       }
     }
     drawDelivery(traffic);
@@ -2862,7 +2929,7 @@
     wall.dataset.courtLayout=JSON.stringify({labels:teamTags,obstacles,dogs,guard:guardMeasurement,typing,roles,pilgrims:pilgrimsState,
       duties:roleMoves.size,deskServices:deskServiceFrames,remarks,delivery:delivery?.seat.name || null});
     if(moving && zoneAudit.report().frames%30===0)wall.dataset.zoneAudit=JSON.stringify(zoneAudit.report());
-    if(moving)motionFrame=requestAnimationFrame(drawTraffic);
+    if(moving || manualMotion)motionFrame=requestAnimationFrame(drawTraffic);
   }
 
   function placeHit(hit){
@@ -2883,8 +2950,13 @@
     for(const hit of hitboxes) placeHit(hit);
   }
 
+  function recordFloorPerson(seat,pose,point,height,width){
+    if(screenMode)return;
+    floorPeople.set(seat,{seat,pose,x:point.x,y:point.y-height*.5,width:Math.max(5,width),height:height*.5});
+  }
+
   function currentHit(item){
-    return item===patrol ? patrolHit : movingHits.get(item) || hitboxes.find(hit=>hit.seat===item);
+    return item===patrol ? patrolHit : floorPeople.get(item) || movingHits.get(item) || hitboxes.find(hit=>hit.seat===item);
   }
 
   function placeSeatTip(){
@@ -3053,27 +3125,7 @@
     let mark=document.querySelector(".demo-mark");
     if(model.demo && !mark){mark=document.createElement("div");mark.className="demo-mark";mark.textContent="示例数据";document.body.append(mark);}
   });
-  const reportToggle=wall.querySelector("[data-report-toggle]");
-  const reportDock=reportToggle?.closest("[data-court-dock]");
-  const setReports=open=>{
-    if(!reportToggle)return;
-    reportToggle.setAttribute("aria-expanded",String(open));
-    reportDock.dataset.expanded=String(open);
-  };
-  reportToggle?.addEventListener("click",()=>{
-    const open=reportDock.dataset.expanded!=="true";
-    setReports(open);
-    if(open && tabletDetail){
-      tabletDetail.hidden=false;
-      tablet?.setAttribute("aria-expanded","true");
-      if(window.chituLiveModel)renderTabletDetail(window.chituLiveModel);
-    }
-  });
-  wall.addEventListener("pointerdown",event=>{
-    if(!event.target.closest("[data-court-dock]"))setReports(false);
-  });
   tablet?.addEventListener("click",()=>{
-    setReports(true);
     tabletDetail.hidden=!tabletDetail.hidden;
     tablet.setAttribute("aria-expanded",String(!tabletDetail.hidden));
     if(!tabletDetail.hidden && window.chituLiveModel)renderTabletDetail(window.chituLiveModel);
@@ -3115,27 +3167,81 @@
   }
   const soundButton=wall.querySelector("[data-sound]");
   const soundOn=()=>{try{return localStorage.getItem("chitu.sound")==="on";}catch{return false;}};
-  function syncSound(){soundButton?.setAttribute("aria-pressed",String(soundOn()));if(soundButton)soundButton.title=soundOn()?"声音总开关：开（全场声音都过它）":"声音总开关（全场声音：背景音乐、事件音、模特队声音都过它，默认关；上朝人声除外）";}
+  function syncSound(){soundButton?.setAttribute("aria-pressed",String(soundOn()));}
   soundButton?.addEventListener("click",()=>{try{localStorage.setItem("chitu.sound",soundOn()?"off":"on");}catch{}syncSound();try{window.chituBgm?.refresh?.();}catch{}if(soundOn())chime();else stopAudienceVoice();});
   syncSound();
   const modelButton=wall.querySelector("[data-model-team]");
-  let modelTeamOn=false;
+  let royalMassage=null,massagePerformer=0;
   function syncModelButton(){
-    modelButton?.setAttribute("aria-pressed",String(modelTeamOn));
-    if(modelButton)modelButton.title=modelTeamOn?"模特队本轮正在服务":"派出模特队";
+    modelButton?.setAttribute("aria-pressed",String(Boolean(royalMassage)));
+    if(modelButton)modelButton.title=royalMassage?"按摩演出进行中":"请模特为皇帝捶背";
   }
-  modelButton?.addEventListener("click",()=>{
-    if(modelTeamOn || sceneState.current==="court")return;
-    renderWorkList(workSource);
-    batchTargets=new Set(latestModelWorkers.map(row=>row.id).slice(0,serviceModels.length));
-    if(!batchTargets.size){
-      live.textContent="当前没有正在干活的工位";
+
+  function drawRoyalMassage(surface,time){
+    const show=royalMassage;
+    if(!show)return;
+    if(!show.started){
+      const {x,z}=scene.layout.home;
+      if(!time || wall.dataset.courtFoot!==[x.toFixed(2),z.toFixed(2)].join(",") || royalRun || audience)return;
+      show.started=time;
+    }
+    const elapsed=((time || show.started)-show.started)/1000;
+    const returnAt=show.duration+5;
+    if(elapsed>=returnAt+show.duration){
+      royalMassage=null;
+      delete wall.dataset.royalMassage;
+      syncModelButton();
       return;
     }
-    modelRoutes.clear();
-    modelTeamOn=true;
-    window.setModelTeamEnabled?.(true);
-    renderWorkList(workSource);
+    const returning=elapsed>=returnAt;
+    const holding=elapsed>=show.duration && !returning;
+    const distance=clamp((returning?returnAt+show.duration-elapsed:elapsed)*1.3,0,show.length);
+    const leg=show.legs.find(item=>distance<=item.end) || show.legs.at(-1);
+    const progress=clamp((distance-leg.start)/(leg.end-leg.start),0,1);
+    const x=leg.from.x+(leg.to.x-leg.from.x)*progress;
+    const z=leg.from.z+(leg.to.z-leg.from.z)*progress;
+    const file="court-model-"+show.id+"-"+(holding?"leave-line":"approach")+"-calibrated.webp";
+    const mirror=holding?false:(returning?leg.to.x>leg.from.x:leg.to.x<leg.from.x);
+    drawModelFigure(surface,file,x,z,mirror,holding?restActionSway["捶背"](time):0,show.id);
+    wall.dataset.royalMassage=JSON.stringify({id:show.id,phase:holding?"捶背":returning?"回列":"出列",x,z});
+    if(holding){
+      const point=window.courtProjectGround(projection,x,z);
+      drawRoleName("捶背",point,personHeight(modelCalib.heightM,z),surface,{depthZ:z});
+    }
+    return show.id;
+  }
+
+  modelButton?.addEventListener("click",()=>{
+    if(royalMassage || manualRoyalWalk() || sceneState.current!=="none" || sceneState.pending || !modelCalibReady)return;
+    const active=new Set((modelState?.models || []).map(model=>model.modelId));
+    const performers=serviceModels.slice(5).filter(id=>!active.has(id) && !seatWalks.has(modelPeople.get(id)));
+    if(!performers.length)return;
+    const id=performers[massagePerformer++%performers.length];
+    const home=modelHome(serviceModels.indexOf(id));
+    const stairFoot={x:1.3,z:-3.48};
+    const floorRoute=seatRoute(home,stairFoot,{desks:deskZones,collisionStep:.035}).out;
+    for(const span of floorRoute.spans){
+      const checks=Math.ceil(span.meters/.035);
+      for(let i=0;i<=checks;i++){
+        const x=span.from.x+(span.to.x-span.from.x)*i/checks;
+        const z=span.from.z+(span.to.z-span.from.z)*i/checks;
+        if(window.courtZones.zoneViolation("courier",x,z,{desks:deskZones}))return;
+      }
+    }
+    // 沿现行御驾路线走中轴台阶和龙案右侧通道。
+    const palace=scene.paths.inspectionReturn.slice(4,-1);
+    const points=[...floorRoute.points,...palace,{x:.93,z:-5.81},{x:.93,z:-6.39}];
+    let length=0;
+    const legs=[];
+    for(let i=1;i<points.length;i++){
+      const from=points[i-1],to=points[i];
+      const meters=Math.hypot(to.x-from.x,(to.z-from.z)/room.depthProjection);
+      if(meters<=0)continue;
+      const start=length;
+      length+=meters;
+      legs.push({from,to,start,end:length});
+    }
+    royalMassage={id,legs,length,duration:length/1.3,started:0};
     syncModelButton();
     requestDraw(true);
   });
@@ -3245,23 +3351,21 @@
   });
 
   function sync(){
-    controlButton.setAttribute("aria-pressed",String(camera.target===control));
-    fullscreenButton.setAttribute("aria-pressed",String(document.fullscreenElement===wall));
+    fullscreenButton?.setAttribute("aria-pressed",String(document.fullscreenElement===wall));
     const fullscreenLabel=document.fullscreenElement===wall?"退出全屏":"全屏";
-    fullscreenButton.setAttribute("aria-label",fullscreenLabel);
-    fullscreenButton.title=fullscreenLabel;
+    fullscreenButton?.setAttribute("aria-label",fullscreenLabel);
+    if(fullscreenButton)fullscreenButton.title=fullscreenLabel;
     requestDraw(true);
   }
 
   function adjust(action){
-    if(action==="reset"){camera=initial();select(null);}
     if(action==="in" || action==="out"){
       const direction=action==="in"?1:-1;
       camera.zoom=clamp(camera.zoom*Math.pow(1.24,direction),.72,4);
       if(camera.zoom<=1)camera.target=null;
       else if(selected===patrol) {
         camera.target=patrolFrame.lead;
-      } else if(selected)camera.target=selected;
+      } else if(selected)camera.target=floorPeople.get(selected)?.pose || selected;
     }
     if(action==="control"){
       if(camera.target===control)camera=initial();
@@ -3276,7 +3380,7 @@
     }
     sync();
   }
-  wall.querySelectorAll("[data-camera]").forEach(button=>button.addEventListener("click",()=>adjust(button.dataset.camera)));
+  fullscreenButton?.addEventListener("click",()=>adjust("fullscreen"));
   tip.querySelector("[data-close-seat]").addEventListener("click",()=>{const last=selected;select(null);buttons.get(last)?.focus();});
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape" && selected){ const last=selected; select(null);buttons.get(last)?.focus(); }
@@ -3286,6 +3390,7 @@
   const params=new URLSearchParams(location.search);
   const focusTeam=groups.find(group=>group.title===params.get("team"));
   if(focusTeam)camera={zoom:2.1,target:{x:focusTeam.x,z:focusTeam.z}};
+  if(params.get("team")===journey.title)camera={zoom:2.1,target:{x:journey.x,z:journey.z-.65}};
   // 演示开关（验收截图用）：?play=delivery 立即演一趟交货；?play=bell 立即亮宫灯。
   const play=params.get("play");
   let playQueued=false;
@@ -3341,11 +3446,11 @@
   canvas.addEventListener("pointerup",event=>{
     if(drag && !drag.moved){
       const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
-      const hit=[...hitboxes.map(h=>currentHit(h.seat)),patrolHit].filter(Boolean).filter(p=>Math.abs(x-p.x)<p.width && Math.abs(y-p.y)<p.height)
+      const hit=[...floorPeople.values(),...hitboxes.map(h=>currentHit(h.seat)),patrolHit].filter(Boolean).filter(p=>Math.abs(x-p.x)<p.width && Math.abs(y-p.y)<p.height)
         .sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
-      if(hit){toggle(hit.seat);buttons.get(hit.seat).focus({preventScroll:true});}
+      if(hit){toggle(hit.seat);(buttons.get(hit.seat) || canvas).focus({preventScroll:true});}
       else if(controlBox && x>=controlBox.left && x<=controlBox.right && y>=controlBox.top && y<=controlBox.bottom) adjust("control");
-      else if(selected && seats.includes(selected) && sceneState.current==="none" && !seatWalks.has(selected)
+      else if(selected && (seats.includes(selected) || selected===patrol || floorPeople.has(selected)) && sceneState.current==="none" && !seatWalks.has(selected)
         && hallFrame && x>=hallFrame.left && x<=hallFrame.left+hallFrame.width && y>=hallFrame.top && y<=hallFrame.top+hallFrame.height)
         orderSeatWalk(selected,x,y);
       else select(null);
@@ -3391,7 +3496,61 @@
       requestDraw(true);
       return;
     }
-    startSeatWalk(seat,{x:legal.x,z:legal.z},{holdMs:20000,speed:1.1,kind:"tap"});
+    const target={x:legal.x,z:legal.z};
+    if(seats.includes(seat)){
+      startSeatWalk(seat,target,{holdMs:20000});
+      return;
+    }
+    if(sceneState.pending)return;
+    const royalIndex=royalPeople.indexOf(seat);
+    if(royalIndex>=0 && (delivery || royalRun || audience || royalMassage))return;
+    const modelId=seat.modelId;
+    if(modelId && (royalMassage?.id===modelId || modelState?.models?.some(model=>model.modelId===modelId)))return;
+    const from=seat===patrol?patrolFrame.lead:floorPeople.get(seat).pose;
+    const route=manualFloorRoute(from,target,royalIndex,seat===patrol);
+    if(!route){
+      noGoMark={x:px,y:py,until:performance.now()+1800};
+      requestDraw(true);
+      return;
+    }
+    startSeatWalk(seat,target,{holdMs:20000,route,gait:royalIndex===0?"emperor":royalIndex>0?"attendant":"guard"});
+    requestDraw(true);
+  }
+
+  function manualFloorRoute(from,target,royalIndex,guard=false){
+    const {zoneViolation,ZONE}=window.courtZones;
+    const {makeTrack}=window.courtWorkerMotion;
+    const step=.035;
+    const clear=(track,role)=>track.spans.every(span=>{
+      const count=Math.max(1,Math.ceil(span.meters/step));
+      for(let i=0;i<=count;i++){
+        const x=span.from.x+(span.to.x-span.from.x)*i/count;
+        const z=span.from.z+(span.to.z-span.from.z)*i/count;
+        if(zoneViolation(role,x,z,{desks:deskZones}))return false;
+      }
+      return true;
+    });
+    let prefix=[];
+    if(royalIndex>=0 && from.z<ZONE.stairFoot){
+      const stairs=scene.paths.dance[royalIndex];
+      const foot=stairs.findIndex(point=>point.z>=-3.48);
+      // 接回最近的合法台阶路径节点，御座区与龙案之间沿定版绕行线走。
+      const exits=stairs.slice(0,foot+1);
+      const onStairs=from.z>=ZONE.daisFront;
+      const options=exits.flatMap((point,index)=>{
+        if(onStairs ? point.z<ZONE.daisFront || Math.abs(point.x-from.x)>.08 : point.z>=ZONE.daisFront)return [];
+        const points=[from,...exits.slice(index)];
+        const track=makeTrack(points);
+        return clear(track,"emperor")?[{points,track}]:[];
+      });
+      const best=options.sort((a,b)=>a.track.length-b.track.length)[0];
+      if(!best)return null;
+      prefix=best.points;
+    }
+    const floor=seatRoute(prefix.at(-1) || from,target,{desks:deskZones,collisionStep:step}).out;
+    if(!clear(floor,guard?"guard":"courier"))return null;
+    const points=[...prefix.slice(0,-1),...floor.points];
+    return {out:makeTrack(points),back:makeTrack(points.slice().reverse())};
   }
   wall.querySelectorAll("[data-scene]").forEach(button=>button.addEventListener("click",()=>requestScene(button.dataset.scene)));
   requestDraw(true);

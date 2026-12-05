@@ -33,7 +33,7 @@
     }));
     records.showModal?.();
   }
-  document.querySelectorAll("[data-big]").forEach(button=>button.addEventListener("click",()=>openRecords(button.dataset.big)));
+  document.querySelectorAll("[data-record-kind]").forEach(button=>button.addEventListener("click",()=>openRecords(button.dataset.recordKind)));
   $("[data-close]").addEventListener("click",()=>records.close());
 
   function bigs(m){

@@ -296,129 +296,6 @@
     }, 4000);
   }
 
-  // ---------- 兜底座位清单 ----------
-  function buildPicker() {
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = "点人派活";
-    btn.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:50;padding:8px 14px";
-    var actions = document.querySelector(".court-view .office-camera");
-    if (actions) {
-      btn.removeAttribute("style");
-      btn.className = "court-tool";
-      actions.appendChild(btn);
-    } else document.body.appendChild(btn);
-    var modal = document.createElement("div");
-    modal.hidden = true;
-    modal.style.cssText = "position:fixed;left:10px;bottom:56px;z-index:50;width:min(430px,92vw);max-height:70vh;overflow:auto;background:#fff;color:#222;border:1px solid #999;border-radius:8px;padding:12px;box-shadow:0 4px 18px rgba(0,0,0,.3)";
-    document.body.appendChild(modal);
-    btn.addEventListener("click", function () {
-      modal.hidden = !modal.hidden;
-      if (!modal.hidden) {
-        btn.closest("details")?.removeAttribute("open");
-        renderPicker(modal);
-      }
-    });
-  }
-
-  function renderPicker(modal) {
-    modal.innerHTML = "";
-    var title = document.createElement("strong");
-    title.textContent = "点一个人派活（状态为面板现行对账）";
-    modal.appendChild(title);
-    seats.forEach(function (s) {
-      var row = document.createElement("div");
-      row.style.cssText = "border-top:1px solid #ddd;padding:8px 0";
-      var head = document.createElement("div");
-      head.textContent = s.label + " · " + (s.state || "—") + (s.order ? " · 在办 " + s.order : "");
-      row.appendChild(head);
-      var st = stuckText(s.stuck);
-      if (st) {
-        var sb = document.createElement("div");
-        sb.textContent = "卡点：" + st;
-        sb.style.cssText = "background:#fff8e6;border:1px solid #d8b34a;border-radius:6px;padding:2px 8px;margin:4px 0;color:#5b4a1f";
-        row.appendChild(sb);
-        if (s.channel) {
-          var nb = document.createElement("button");
-          nb.type = "button";
-          nb.textContent = "催办";
-          var nstatus = document.createElement("span");
-          nstatus.style.cssText = "margin-left:8px;color:#5b4a1f";
-          nb.addEventListener("click", function () {
-            var msg = "【面板催办】老板在赤兔面板点了催办。你这边卡着：" + st + "。请先回话说清卡在哪、需要谁配合，能办的直接办掉。";
-            nb.disabled = true;
-            nstatus.textContent = "正在提交…";
-            fetch("./api/dispatch", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ seat: s.id, message: msg }),
-            }).then(function (r) { return r.json(); }).then(function (res) {
-              if (!res.ok) { nstatus.textContent = "没发出去：" + (res.error || "未知原因"); nb.disabled = false; return; }
-              nstatus.textContent = res.status_text || "已提交";
-              var tries = 0;
-              var timer = setInterval(function () {
-                tries++;
-                fetch("./api/dispatch-status?id=" + encodeURIComponent(res.id), { cache: "no-store" })
-                  .then(function (r) { return r.json(); })
-                  .then(function (st2) {
-                    if (st2 && st2.status_text) nstatus.textContent = st2.status_text;
-                    if ((st2 && (st2.status === "sent" || st2.status === "failed")) || tries > 30) { clearInterval(timer); nb.disabled = false; }
-                  }).catch(function () { });
-              }, 4000);
-            }).catch(function () { nstatus.textContent = "没发出去：派活通道连不上"; nb.disabled = false; });
-          });
-          var nrow = document.createElement("div");
-          nrow.appendChild(nb);
-          nrow.appendChild(nstatus);
-          row.appendChild(nrow);
-        }
-      }
-      if (!s.channel) {
-        var no = document.createElement("div");
-        no.textContent = s.unavailable || "暂不可派";
-        row.appendChild(no);
-      } else {
-        var ta = document.createElement("textarea");
-        ta.rows = 2;
-        ta.placeholder = "写下要派的活";
-        ta.style.cssText = "width:100%;box-sizing:border-box";
-        var b = document.createElement("button");
-        b.type = "button";
-        b.textContent = "发送";
-        var status = document.createElement("div");
-        b.addEventListener("click", function () {
-          var msg = ta.value.trim();
-          if (!msg) { status.textContent = "先写下要派的活再发送"; return; }
-          b.disabled = true;
-          status.textContent = "正在提交…";
-          fetch("./api/dispatch", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ seat: s.id, message: msg }),
-          }).then(function (r) { return r.json(); }).then(function (res) {
-            if (!res.ok) { status.textContent = "没发出去：" + (res.error || "未知原因"); b.disabled = false; return; }
-            status.textContent = res.status_text || "已提交";
-            announceDispatch(s);
-            var tries = 0;
-            var timer = setInterval(function () {
-              tries++;
-              fetch("./api/dispatch-status?id=" + encodeURIComponent(res.id), { cache: "no-store" })
-                .then(function (r) { return r.json(); })
-                .then(function (st2) {
-                  if (st2 && st2.status_text) status.textContent = st2.status_text;
-                  if ((st2 && (st2.status === "sent" || st2.status === "failed")) || tries > 30) { clearInterval(timer); b.disabled = false; }
-                }).catch(function () { });
-            }, 4000);
-          }).catch(function () { status.textContent = "没发出去：派活通道连不上"; b.disabled = false; });
-        });
-        row.appendChild(ta);
-        row.appendChild(b);
-        row.appendChild(status);
-      }
-      modal.appendChild(row);
-    });
-  }
-
   function init() {
     if (!document.querySelector("[data-seat-tip]") && !document.querySelector(".office-hotspots")) return;
     loadSeats();
@@ -429,7 +306,6 @@
       var obs = new MutationObserver(function () { renderTip(); });
       obs.observe(tip, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true, characterData: true });
     }
-    buildPicker();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
