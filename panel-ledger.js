@@ -57,7 +57,7 @@
     head.className = "dock-head";
     body = el("div");
     module.appendChild(head);
-    freshness = el("div", "color:#a72818;font-weight:700", "?????");
+    freshness = el("div", "color:#a72818;font-weight:700", "数据已过期");
     freshness.setAttribute("role", "status");
     freshness.hidden = true;
     module.appendChild(body);
@@ -74,21 +74,21 @@
       row.appendChild(el("div", null, renderItem(t)));
       if (Object.prototype.hasOwnProperty.call(t, "total_seconds")) {
         var details = el("details");
-        details.appendChild(el("summary", null, "??????"));
+        details.appendChild(el("summary", null, "时间账与合入"));
         var basis = t.estimate_basis;
         var samples = basis && basis.samples.map(function (sample) {
-          return sample.ticket_no + "?" + fmtDur(sample.total_seconds) + "?";
-        }).join("?");
-        details.appendChild(el("div", null, "?????? " +
-          (t.estimated_completion_at ? fmtClock(t.estimated_completion_at) + " ???? ? ???? " + samples : "????????")));
+          return sample.ticket_no + "（" + fmtDur(sample.total_seconds) + "）";
+        }).join("、");
+        details.appendChild(el("div", null, "预计完成时间 " +
+          (t.estimated_completion_at ? fmtClock(t.estimated_completion_at) + " 北京时间 · 同类实测 " + samples : "—（无同类实测）")));
         var waits = t.wait_seconds || {};
-        details.appendChild(el("div", null, "??? " + fmtDur(t.total_seconds) +
-          " ? ?? " + ["S1", "S2", "S3", "S4"].map(function (key) {
+        details.appendChild(el("div", null, "总耗时 " + fmtDur(t.total_seconds) +
+          " · 等待 " + ["S1", "S2", "S3", "S4"].map(function (key) {
             return key + " " + fmtDur(waits[key]);
-          }).join(" / ") + " ? ?? " + t.rework_rounds + " ?"));
+          }).join(" / ") + " · 返工 " + t.rework_rounds + " 轮"));
         if (t.merge_required !== false && (t.merge_required || t.merge_commit)) {
           details.appendChild(el("div", null, t.merge_commit ?
-            "??? " + (t.merge_line || "") + " " + t.merge_commit : "???"));
+            "已合入 " + (t.merge_line || "") + " " + t.merge_commit : "未合入"));
         }
         row.appendChild(details);
       }
