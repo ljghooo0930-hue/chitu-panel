@@ -192,6 +192,8 @@
         tone:"unknown",job:"",variant:0});
     }
   }
+  const artSeat=seats.find(seat=>seat.group.persona==="tangbohu");
+  if(artSeat)artSeat.x=Math.min(artSeat.x,17.25);
   const groups=[...new Set(seats.map(seat=>seat.group))];
   const officerPosts=window.courtOfficerPosts;
   // 2026-12-03 布局改版（老板 18:16 令）：取经团队搬到打捞队左侧（原左下位置让给张小龙团队）。
@@ -1917,19 +1919,20 @@
     const h=w*aspect;
     const hit={seat,x:anchor.x,y:anchor.y-h*.49,width:w*.54,height:h*.57};
     if(!paint)return hit;
-    if(image.naturalWidth)obstacles.push(spriteBox(anchor.x,anchor.y,w,h));
+    if(!imageReady(image))return hit;
+    obstacles.push(spriteBox(anchor.x,anchor.y,w,h));
     surface.save();
     surface.fillStyle="#070c1689";
     surface.beginPath();
-    surface.ellipse(anchor.x,anchor.y-h*.12,w*.45,scale*.19,0,0,Math.PI*2);
+    surface.ellipse(anchor.x,anchor.y-scale*.05,w*.45,scale*.13,0,0,Math.PI*2);
     surface.fill();
     if(on && surface===ctx) {
       plate(x,z,1.83,1.56,"#328d9039","#9bffdfb8");
     }
     if(imageReady(image)) {
-      surface.translate(anchor.x,anchor.y);
-      // 朝堂页：在干工位加轻微身体起伏（呼吸式浮动，约 ±0.011h），静帧截图也能看出在动；大屏页不加。
-      if(!screenMode && active && time && !away) surface.translate(0,Math.sin(time/430+seat.x*2.7+seat.z*1.3)*h*.011);
+      const contact=frameGroundContact(image,image.naturalWidth,0);
+      const bottomGap=contact ? h*(1-contact.bottom/image.naturalHeight) : 0;
+      surface.translate(anchor.x,anchor.y+bottomGap);
       if(x>0) surface.scale(-1,1);
       surface.filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][seat.variant];
       // 朝堂页：空闲工位压暗，与在干的提亮＋打字＋光束一眼分开（大屏页不走这条）。
