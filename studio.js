@@ -203,8 +203,6 @@
   // Muse 之间），不遮现有组与角柱。数据只读 live.json 现有字段（name/status/task/
   // plain/lastActiveEpoch），不改生成器口径、不碰桥。画法与张小龙团队同一套（drawFurniture）。
   const LOCAL_GROUP_NAME="本机 · 纪委助理线";
-  const LOCAL_ZONE={cx:11.6,step:2.0,cols:8,rows:[3.6,5.1],cap:16};
-  const localGroupBase={title:"本机助理线",office:"本机助理线",engine:"纪委助理线",depth:3.94};
   // 唐伯虎（视觉总监）：固定席位在 workbench-contract 里（画院一组一人）。他的状态不走
   // 固定席位映射表——他的活就是他那个对话派出的本机线：桥按 chat_id 给线文件记归属、
   // 生成器把 chatId 带进行里，refreshLiveSeats 按归属把他的线聚合到他本人席位上
@@ -213,24 +211,6 @@
   const TANGBOHU_CHAT_ID="46add347-10cb-4e4a-9d38-4e4522f37e11";
   const TANGBOHU_CHAT_TITLES=new Set(["齐白石","唐伯虎"]);   // chatId 还没贯通到旧桥文件的过渡期兜底（对话改过名，两名都认）
   const TANGBOHU_STAND_CALIB=Object.freeze({height:360,bottomGap:4,footX:96.7});
-  let localStations=[], localWorking=0, localTotal=0, localDeskBoxes=[];
-  function layoutLocalStations(rows){
-    const sorted=[...rows].sort((a,b)=>((b.tone==="run")-(a.tone==="run")) || ((b.lastActive||0)-(a.lastActive||0)));
-    const picked=sorted.slice(0,LOCAL_ZONE.cap);
-    localWorking=rows.filter(row=>row.tone==="run").length;
-    localTotal=rows.length;
-    localStations=picked.map((row,index)=>{
-      const rowIndex=Math.floor(index/LOCAL_ZONE.cols), inRow=index%LOCAL_ZONE.cols;
-      const rowCount=Math.min(LOCAL_ZONE.cols,picked.length-rowIndex*LOCAL_ZONE.cols);
-      return {name:row.key,lineName:row.name,label:row.name,
-        x:LOCAL_ZONE.cx+(inRow-(rowCount-1)/2)*LOCAL_ZONE.step,
-        z:LOCAL_ZONE.rows[rowIndex] ?? LOCAL_ZONE.rows[LOCAL_ZONE.rows.length-1],
-        group:{...localGroupBase,deskVariation:index%3},
-        variant:index%3,tone:row.tone,job:row.tone==="run"?row.task:"",jobRaw:row.tone==="run"?row.task:"",
-        status:row.status,started:Infinity,progress:-1,progressText:""};
-    });
-    localDeskBoxes=deskBoxes(localStations,()=>room.workstationNarrowM);
-  }
   const actors=[
     {name:"宰相",label:"宰相",...officerPosts.minister,image:minister,profile:"minister",atStair:true},
     {name:"锦衣卫",label:"锦衣卫",x:3.7*floorX,z:-1.94,image:guard,profile:"guard"},
@@ -252,18 +232,24 @@
   const modelHome=modelFlagPoint;
   const MODEL_HOME_Z=modelHome(0).z;
   const serviceModels=window.chituModelWire?.MODEL_IDS || [];
+  const olKneelFile="court-model-ol-kneel-calibrated.webp";
   const rightFacingReturnArt=new Set(["boyfriend-shirt","ol","qipao"]);
   let latestModelWorkers=[],batchTargets=null;
+  const burgundyReturnBack="court-model-burgundy-velvet-return-back-round4.webp";
   const modelImages=new Map();
   const modelCalib={heightM:1.70,frames:{}};
   let modelCalibReady=false;
   if(window.chituModelWire){
+    const returnBackImage=new Image();
+    returnBackImage.addEventListener("load",()=>requestDraw());
+    returnBackImage.src="./assets/"+burgundyReturnBack;
+    modelImages.set(burgundyReturnBack,returnBackImage);
     for(const id of window.chituModelWire.MODEL_IDS)
       for(const frame of ["leave-line","approach","kneel","crawl","rise","return"]){
         const file="court-model-"+id+"-"+frame+"-calibrated.webp";
         const image=new Image();
         image.addEventListener("load",()=>requestDraw());
-        image.src="./assets/"+file;
+        image.src="./assets/"+file+(file===olKneelFile?"?v=704dc0cff5":"");
         modelImages.set(file,image);
       }
     for(const id of serviceModels){
@@ -272,13 +258,12 @@
       atlas.src="./assets/court-model-"+id+"-work.webp";
       modelImages.set(id+"-work",atlas);
     }
-    fetch("./court-model-calibration.json").then(r=>r.ok?r.json():null).then(data=>{
+    fetch("./court-model-calibration.json?v=1cf2effa59").then(r=>r.ok?r.json():null).then(data=>{
       if(data){modelCalib.heightM=data.heightM || 1.70;modelCalib.frames=data.frames || {};modelCalibReady=true;requestDraw();}
     }).catch(()=>{});
   }
   const modelStationSeat=id=>seats.find(item=>item.name===id)
-    || wbStations.find(item=>item.name===id)
-    || localStations.find(item=>item.name===id);
+    || wbStations.find(item=>item.name===id);
   const modelDocks=new Map();
   const modelStation=id=>modelDocks.get(id) || {x:0,z:MODEL_HOME_Z};
   let modelState=null,deskServiceFrames=[];
@@ -289,7 +274,7 @@
     const key=[home.x,home.z,front.x,front.z].join(",");
     let plan=modelRoutes.get(id);
     if(!plan || plan.key!==key){
-      const routes=seatRoute(home,front,{desks:[...deskZones,...localDeskBoxes],collisionStep:.035});
+      const routes=seatRoute(home,front,{desks:deskZones,collisionStep:.035});
       plan={...routes,key};
       modelRoutes.set(id,plan);
     }
@@ -315,7 +300,7 @@
     window.setModelTeamEnabled=flag=>modelWire.setEnabled(flag);
     window.setModelTeamSeats=rows=>{
       const list=(rows || []).map(row=>(typeof row==="string" ? {id:row} : row));
-      const occupiedDesks=[...deskZones,...localDeskBoxes];
+      const occupiedDesks=deskZones;
       const working=list.filter(row=>{
         const seat=row && modelStationSeat(row.id);
         if(row?.tone!=="run" || !seat || seat.z<-3.25 || Math.abs(seat.x)>=20)return false;
@@ -439,13 +424,15 @@
     for(const model of active){
       const home=modelHome(window.chituModelWire.MODEL_IDS.indexOf(model.modelId));
       const front={x:model.x,z:model.z};
-      let pose;
+      let pose, file=model.asset;
       if(model.phase==="leave-line")pose={...home,mirror:false};
       else if(model.phase==="standby"){
         const seat=modelStationSeat(model.workerId);
         const atlas=modelImages.get(model.modelId+"-work");
         const begin=snap.get(model.workerId)?.phaseStart ?? now;
-        if(seat && atlas?.naturalWidth){
+        if(seat && model.asset===olKneelFile && now-begin<1200 && modelImages.get(olKneelFile)?.naturalWidth){
+          drawModelFigure(surface,olKneelFile,front.x,front.z,front.x>seat.x);
+        }else if(seat && atlas?.naturalWidth){
           drawDeskService(surface,seat,front,atlas,model.modelId,model.service,now-begin);
         }
         continue;
@@ -457,14 +444,28 @@
         const track=model.phase==="approach" || partial?route.out:route.back;
         const elapsed=Math.max(0,(now-(state?.phaseStart ?? now))/1000);
         const progress=partial?Math.max(0,state.returnFromApproach/1000-elapsed):elapsed;
-        const walked=trackWalk(track,progress,Math.max(.16,track.length/1.18),"attendant");
-        const leftward=walked.direction===(partial?"right":"left");
-        const sideways=walked.direction==="left" || walked.direction==="right";
-        const returnArtFacesLeft=model.phase==="return" && !rightFacingReturnArt.has(model.modelId);
-        pose={x:walked.x,z:walked.z,mirror:sideways && (leftward!==returnArtFacesLeft)};
-        if(time)zoneAudit.check(model.workerId,"courier",pose.x,pose.z,{desks:[...deskZones,...localDeskBoxes]});
+        const duration=Math.max(.16,track.length/1.18);
+        const walked=trackWalk(track,progress,duration,"attendant");
+        let mirror=walked.direction==="left";
+        if(model.phase==="return"){
+          // 深度路段也会随透视在屏幕上横移。按屏幕切线选择回程图朝向。
+          const before=trackWalk(track,progress-.025,duration,"attendant");
+          const after=trackWalk(track,progress+.025,duration,"attendant");
+          const dx=(projection(after.x,after.z).x-projection(before.x,before.z).x)*(partial?-1:1);
+          const artFacesRight=rightFacingReturnArt.has(model.modelId);
+          mirror=Math.abs(dx)>.01 && ((dx>0)!==artFacesRight);
+          const away=walked.direction===(partial?"front":"back");
+          if(away && model.modelId==="burgundy-velvet" && modelImages.get(burgundyReturnBack)?.naturalWidth){
+            file=burgundyReturnBack;
+            mirror=false;
+          }else if(walked.direction===(partial?"back":"front") && artFacesRight){
+            file="court-model-"+model.modelId+"-approach-calibrated.webp";
+          }
+        }
+        pose={x:walked.x,z:walked.z,mirror};
+        if(time)zoneAudit.check(model.workerId,"courier",pose.x,pose.z,{desks:deskZones});
       }
-      drawModelFigure(surface,model.asset,pose.x,pose.z,pose.mirror);
+      drawModelFigure(surface,file,pose.x,pose.z,pose.mirror);
     }
   }
   let patrolFrame=patrolMotion.tick(0);
@@ -1042,18 +1043,6 @@
     return button;
   }
   for(const station of wbStations) makeStationButton(station);
-  // 本机工位随每轮 live.json 重建对象：按钮按在场名单对账，新到的建、消失的撤。
-  function syncLocalButtons(){
-    for(const station of [...stationButtonSet]){
-      if(wbStations.includes(station) || localStations.includes(station))continue;
-      buttons.get(station)?.remove();
-      buttons.delete(station);
-      stationButtonSet.delete(station);
-      if(selected===station)select(null);
-    }
-    for(const station of localStations) if(!stationButtonSet.has(station)) makeStationButton(station);
-  }
-
   function select(seat,announce=false) {
     selected=seat;
     tip.hidden=!seat;
@@ -1260,13 +1249,12 @@
       if(!Number.isFinite(data.generatedEpoch) || Date.now()/1000-data.generatedEpoch>600)throw new Error("live.json stale");
       const next=new Map();
       const wbNext=new Map();
-      const localNext=[], localSeen=new Map();
       let working=0;      // 有合同工位且在干的席位数：只管席位姿态，不当头条
       let totalWorking=0; // 头条口径：live.json 全场在干行数（各井真源之和；本机行＝桥/db 真值）
       let tbhJob=null;   // 唐伯虎名下在干的活（他那个对话的线，第一条在干的为准）
       for(const row of data.seats || []){
         if(row.status==="在干")totalWorking++;
-        // 本机 · 纪委助理线席位：单存一张表，画工位时照它定姿态与名牌（张小龙团队同款）。
+        // 本机活动保留全场计数和唐伯虎固定席位的归属。
         if(row.group===LOCAL_GROUP_NAME){
           const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
           // 唐伯虎的线按对话归属认人：不落动态工位，聚合到他本人席位（见下）。
@@ -1274,11 +1262,6 @@
             if(tone==="run" && !tbhJob)tbhJob={job:row.plain || row.task || "",jobRaw:row.task || ""};
             continue;
           }
-          const base=String(row.name || "本机线");
-          const seen=localSeen.get(base) || 0; localSeen.set(base,seen+1);
-          localNext.push({key:base+"#"+seen,name:base,tone,
-            task:tone==="run"?(row.plain || row.task || ""):"",
-            status:row.status || "",lastActive:Number(row.lastActiveEpoch) || 0});
           continue;
         }
         // 张小龙团队席位（wb1..wb8）：单存一张表，画人物时照它定姿态与名牌。
@@ -1302,14 +1285,6 @@
       if(tbhJob){next.set(TANGBOHU_SEAT,{tone:"run",job:tbhJob.job,jobRaw:tbhJob.jobRaw,status:"在干",queue:[]});working++;}
       else next.set(TANGBOHU_SEAT,{tone:"idle",job:"",jobRaw:"",status:"空闲",queue:[]});
       wbSeats=wbNext;
-      layoutLocalStations(localNext);
-      // 本机工位对象每轮重建：已点开的卡按席位名换到新对象上，免得卡停在旧
-      // 对象上数据冻住、命中框也对不上；按钮名单随之对账（问题 7）。
-      if(selected && !seats.includes(selected) && !actors.includes(selected) && selected!==chief && !wbStations.includes(selected)){
-        const fresh=localStations.find(station=>station.name===selected.name);
-        if(fresh)selected=fresh;
-      }
-      syncLocalButtons();
       liveSeats=next;
       liveWorkingCount=totalWorking;
       applyLiveSeats();
@@ -1738,15 +1713,9 @@
     workingCount=source?.state==="ok" ? seats.filter(isWorking).length : null;
     // 模特队接线：把「正在干活」的工位按开工先后喂给接线层。接线层只读数据、不写 DOM，
     // 不触发 MutationObserver，也不碰 renderKey / pfSig 防冻守卫。开关关着时自动不上场。
-    // 名单三组合一（2026-12-05 线5审计问题 3）：合同席位之外，本机组与张小龙
-    // WB 组的在干工位一并纳入同一套配对/排队/返回。本机/WB 两组在 live.json 里
-    // 没有开工时刻，started 记 Infinity，组内先后照各自现行序（本机组＝落位序、
-    // WB＝席位序），不抢合同席位按 started 排出的先后。
     // 每行带本组 depth：接线层据此推导陪站姿态（低位 crawl、标准 kneel）。
     window.setModelTeamSeats?.([
       ...seats.filter(isWorking).map(seat=>({id:seat.name,tone:seat.tone,started:seat.started,depth:seat.group?.depth})),
-      ...localStations.filter(station=>station.tone==="run")
-        .map(station=>({id:station.name,tone:"run",started:Infinity,depth:station.group?.depth})),
       ...wbStations.filter(station=>wbSeats?.get(station.name)?.tone==="run")
         .map(station=>({id:station.name,tone:"run",started:Infinity,depth:station.group?.depth}))
     ]);
@@ -2202,47 +2171,6 @@
         const point=projection(station.x,station.z+.64);
         queueSeatName(state.plain || state.task || "WorkBuddy",point.x,point.y+point.scale*.13,
           personHeight(profiles.officer,station.z),station.z+.64);
-      }
-    }
-  }
-
-  // 本机助理线：跟张小龙团队同一套工位（桌＋人＋名牌），数据吃 live.json 的本机组行。
-  // 在干＝桌前有人＋名牌一行（线名短题：桥供的行名本身就是「来源＋任务短题」，去掉
-  // 「桥-」前缀直接用；任务不在行名里时补一段任务短题）；空闲＝空桌＋朝堂页压暗、
-  // 不挂名牌（照全场口径）。无席位时整段不画（空状态不占位）。
-  function localDisplayName(station){
-    let text=station.lineName.replace(/^桥-/,"");
-    if(station.job && !station.lineName.includes(station.job.slice(0,6))) text+=" · "+station.job.slice(0,8);
-    if(text.length<=10)return text;
-    // 硬截断不许留半截（线9审计 S7：曾截出「新纪委-协调线·把「」这种悬空开引号）：
-    // 截完先剥尾巴上的标点/引号/分隔符；若截断点落在「·」后的残段且残段只剩
-    // 一个字，整段回退到分隔符之前，名牌只留读得通的前半。
-    let cut=text.slice(0,10).replace(/[「『（(“"·、，：；。·\-\s]+$/,"");
-    const sep=cut.lastIndexOf("·");
-    if(sep>0 && cut.length-sep-1<=1)cut=cut.slice(0,sep);
-    return cut || text.slice(0,10).replace(/\s+$/,"");
-  }
-  function drawLocalTeam(surface,time){
-    if(!localStations.length)return;
-    const first=localStations.reduce((a,b)=>(b.z<a.z || (b.z===a.z && b.x<a.x))?b:a);
-    const font=Math.max(9,nameFont("team",personHeight(profiles.officer,first.z))*GROUP_PLAQUE_SCALE);
-    const anchor=projection(first.x,first.z);
-    const left=projection(first.x-1.05,first.z).x;
-    const bottom=anchor.y-personHeight(profiles.officer,first.z)-Math.max(4,font*.35);
-    // 组牌全场统一一行、同高（纪委 2026-12-04 定）：在干数并进同一行，不许再分两行。
-    // 本机组不设分母：原「/ N 席」的 N 是心跳目录滚动文件数（done 保留 20 分钟＋人工
-    // 登记），不是编制数，随窗口涨落——撤掉，只报在干条数（桥/db 真值口径）。
-    atDepth(first.z-.06,()=>drawTeamPlaque(surface,["本机助理线 · 在干 "+localWorking+" 条线"],left,bottom,font));
-    for(const [index,station] of localStations.entries()){
-      atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
-      if(station.tone==="run" && !awaySeats.has(station)){
-        const point=projection(station.x,station.z+.64);
-        // 本机组桌距窄（2 米），名牌小一号字、同排隔一个下沉一行错峰（地图标注式），
-        // 免得整排连成一条糊带；落点基准与全场口径一致（桌前正下方固定距离）。
-        const plateFont=Math.max(10,Math.min(13,personHeight(profiles.officer,station.z)*.07));
-        nameplates.push({text:localDisplayName(station),x:point.x,
-          y:point.y+point.scale*.16+(index%2)*plateFont*1.6,
-          font:plateFont,level:"seat",depthZ:station.z+.64,priority:1});
       }
     }
   }
@@ -2713,7 +2641,7 @@
 
   function drawWorkRemarks(timestamp,moving){
     if(!officeChatter || !moving || screenMode || sceneState.current!=="none" || audienceSample?.speaker)return [];
-    const byId=new Map([...seats,...localStations,...wbStations].filter(isWorking).map(seat=>[seat.name,seat]));
+    const byId=new Map([...seats,...wbStations].filter(isWorking).map(seat=>[seat.name,seat]));
     return officeChatter.tick(timestamp,[...byId].map(([id,seat])=>({id,job:seat.job || ""}))).filter(remark=>{
       const seat=byId.get(remark.id);
       const point=projection(seat.x,seat.z+.64);
@@ -2837,7 +2765,6 @@
     }
     const pilgrimsState=drawJourney(traffic,moving?timestamp:0);
     drawWBTeam(traffic,moving?timestamp:0);
-    drawLocalTeam(traffic,moving?timestamp:0);
     for(const [person,walk] of seatWalks)drawSeatWalker(person,walk,traffic,moving?timestamp:0);
     const yorkieCast=castWalks.get("约克夏");
     if(yorkieCast){
@@ -3014,9 +2941,7 @@
     if(!hasCourt3D())drawAttendants();
     const activeGroups=visibleGroups();
     for(const seat of seats) if(visibleSeat(seat,activeGroups)) hitboxes.push(drawFurniture(seat,ctx,0,false));
-    // 本机组与 WB 组：在干工位同建命中框，桌子点得开卡（问题 7）。
     for(const station of wbStations)hitboxes.push(drawFurniture(station,ctx,0,false));
-    for(const station of localStations) if(station.tone==="run") hitboxes.push(drawFurniture(station,ctx,0,false));
     for(const actor of actors) if(actor!==patrol) hitboxes.push(drawActor(actor,traffic,0,false));
     const chiefHit=drawChief(traffic,0,false);
     if(chiefHit)hitboxes.push(chiefHit);
