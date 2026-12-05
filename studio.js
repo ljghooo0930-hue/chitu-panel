@@ -253,8 +253,9 @@
   // 两队在幡旗下方的地面等候。席位工作状态只在点按钮时用于发起一轮。
   function modelHome(index){
     const point=modelFlagPoint(index);
-    // 最外两位避开柱脚，在柱脚前方的殿地站定。
-    return index===4 || index===9 ? {...point,z:-3.42} : point;
+    // 最外两位在柱脚前方。女仆再让开取经经案的地面占位。
+    if(index===4)return {...point,z:-3.08};
+    return index===9 ? {...point,z:-3.42} : point;
   }
   const MODEL_HOME_Z=modelHome(0).z;
   const serviceModels=window.chituModelWire?.MODEL_IDS || [];
@@ -263,7 +264,7 @@
   const modelLabels=["旗袍","黑高开衩","酒红裙","空乘","女仆","护士","OL","Satsuki Nao","杨幂","男友衬衫"];
   const modelPeople=new Map(serviceModels.map((id,index)=>{
     const label=modelLabels[index] || id;
-    return [id,{name:label,label,tone:"idle"}];
+    return [id,{name:label,label,modelId:id,tone:"idle"}];
   }));
   const floorPeople=new Map();
   const manualRoyalWalk=()=>royalPeople.some(person=>seatWalks.has(person));
@@ -309,6 +310,7 @@
     stationFor:modelStation,
     performers:serviceModels,
     randomAssignment:true,
+    canAssign:id=>!seatWalks.has(modelPeople.get(id)) && royalMassage?.id!==id,
     durations:{"leave-line":420,rise:560,standby:6800},
     durationFor:(a,phase)=>{
       if(phase!=="approach" && phase!=="return")return;
@@ -393,6 +395,7 @@
     const x=fromX+(centerX-fromX)*settle;
     const y=point.y+(underDesk.y-point.y)*settle;
     deskServiceFrames.push({modelId,seat:seat.name,service:action,x,y,frame:index});
+    recordFloorPerson(modelPeople.get(modelId),front,{x,y},height,width*.42);
     // The desk is painted immediately afterwards, occluding the head and hands that reach underneath.
     atDepth(seat.z+.635,()=>{
       surface.save();
@@ -3502,7 +3505,7 @@
     if(sceneState.pending)return;
     const royalIndex=royalPeople.indexOf(seat);
     if(royalIndex>=0 && (delivery || royalRun || audience || royalMassage))return;
-    const modelId=[...modelPeople].find(([,person])=>person===seat)?.[0];
+    const modelId=seat.modelId;
     if(modelId && (royalMassage?.id===modelId || modelState?.models?.some(model=>model.modelId===modelId)))return;
     const from=seat===patrol?patrolFrame.lead:floorPeople.get(seat).pose;
     const route=manualFloorRoute(from,target,royalIndex,seat===patrol);
