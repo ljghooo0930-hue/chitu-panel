@@ -1,5 +1,6 @@
-const PANEL_CACHE_VERSION = "18b839818cfcb18b2067";
+const PANEL_CACHE_VERSION = "34599df766a749df2b3d";
 const PANEL_STATIC = {
+  "assets/court-dragon-screen.webp": "b62a180df5b21008ee5a",
   "assets/bronze-button.webp": "d0504794559d2743eb05",
   "assets/court-attendant-left.webp": "54886cdfa127217f0a8c",
   "assets/court-attendant-red-dance-calibrated.webp": "9dad4f448b671c44d5e1",
@@ -329,7 +330,7 @@ const PANEL_STATIC = {
   "court-model-wire.js": "501478072969aac83750",
   "court-sfx.js": "fa89df5a8c2975c9adad",
   "court.css": "3d429b0862af6ceacfe7",
-  "court.html": "6373294ff03c03901ab8",
+  "court.html": "1090f76965bf10c3eaca",
   "demo-data.js": "10ae9c3f7efe34a62150",
   "duty.js": "4e03437b81e7c2495cf2",
   "face-switch.js": "e14c1ea1b03368d8ce8f",
@@ -357,7 +358,7 @@ const PANEL_STATIC = {
   "scene-director.js": "8be764deb9bfc5c8b566",
   "screen.html": "ae77c73c3667c6c4307e",
   "screen.js": "09ce85cf487bb6315fe8",
-  "studio.js": "fd4d94f8da1aa0c429b5",
+  "studio.js": "eba5237be1b6f69e118f",
   "theme.css": "927dea8429bbfe1008ed",
   "workbench-contract.js": "ae90d46af8a5accf0e24"
 };

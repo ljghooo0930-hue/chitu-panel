@@ -77,6 +77,7 @@
       /^(?:court-(?:emperor-poses|women-poses|minister|discipline|clerk-pose-0|hairui-workstation-read))$/.test(name)?"high":undefined)
   ]));
   const asset=name=>pictureByName.get(name);
+  const dragonScreen=deferredImage("./assets/court-dragon-screen.webp");
   const hall=asset("court-hall-hd");
   const station=asset("court-desk");
   const resting=asset("court-rest");
@@ -283,6 +284,8 @@
         modelImages.set(file,deferredImage("./assets/"+file+(file===olKneelFile?"?v=704dc0cff5":"")));
       }
       modelImages.set(id+"-work",deferredImage("./assets/court-model-"+id+"-work.webp"));
+      imageReady(modelImages.get(id+"-work"));
+      imageReady(modelImages.get("court-model-"+id+"-approach-calibrated.webp"));
     }
     fetch("./court-model-calibration.json?v=1cf2effa59").then(r=>r.ok?r.json():null).then(data=>{
       if(data){modelCalib.heightM=data.heightM || 1.70;modelCalib.frames=data.frames || {};modelCalibReady=true;requestDraw();}
@@ -310,7 +313,7 @@
     stationFor:modelStation,
     performers:serviceModels,
     randomAssignment:true,
-    canAssign:id=>!seatWalks.has(modelPeople.get(id)) && royalMassage?.id!==id,
+    canAssign:id=>!seatWalks.has(modelPeople.get(id)) && deskServiceShow?.id!==id,
     durations:{"leave-line":420,rise:560,standby:6800},
     durationFor:(a,phase)=>{
       if(phase!=="approach" && phase!=="return")return;
@@ -435,8 +438,8 @@
     if(!modelCalibReady)return;
     const active=modelState?.models || [];
     const occupied=new Set(active.map(model=>model.modelId));
-    const massageId=drawRoyalMassage(surface,time);
-    if(massageId)occupied.add(massageId);
+    const serviceId=drawDeskServiceShow(surface,performance.now());
+    if(serviceId)occupied.add(serviceId);
     for(const [index,id] of serviceModels.entries()){
       if(occupied.has(id))continue;
       const home=modelHome(index);
@@ -583,7 +586,8 @@
   function startSeatWalk(person,target,{
     holdMs=0,speed=1.1,kind="tap",action=null,startedAt=null,from=null,returnTo=null,route=null,gait="guard"
   }={}){
-    if(!person || !target || seatWalks.has(person))return false;
+    const previous=seatWalks.get(person);
+    if(!person || !target || (previous && !(kind==="tap" && previous.kind==="tap" && route)))return false;
     const routes=route || seatRoute(from ?? {x:person.x,z:person.z+1.05},target,{desks:deskZones});
     if(returnTo)routes.back=seatRoute(target,returnTo,{desks:deskZones}).out;
     seatWalks.set(person,{person,routes,started:startedAt ?? performance.now(),phase:"out",kind,action,gait,
@@ -599,10 +603,11 @@
   function tickSeatWalks(sceneTime,manualTime){
     awaySeats.clear();
     for(const [person,walk] of seatWalks){
-      const time=sceneTime || (!person.group && manualTime);
+      const time=sceneTime || (walk.kind==="tap" && manualTime);
       if(!time){walk.pose=null;continue;}
       if(walk.phase==="out"){
         const elapsed=time-walk.started;
+        walk.distance=walk.routes.out.length*clamp(elapsed/walk.outDur,0,1);
         // A rank waiting to move from the gate holds its visible starting point.
         if(elapsed<0)walk.pose=walk.kind==="court"
           ? {...walk.routes.out.points[0],walking:false,frame:0,direction:"back"} : null;
@@ -613,6 +618,7 @@
         walk.pose=walk.standPose;
       }else{
         const elapsed=time-walk.backAt;
+        walk.distance=walk.routes.back.length*clamp(elapsed/walk.backDur,0,1);
         if(elapsed>=walk.backDur){seatWalks.delete(person);continue;}
         walk.pose=trackWalk(walk.routes.back,elapsed/1000,walk.backDur/1000,walk.gait);
       }
@@ -813,7 +819,7 @@
     }
     if(sceneState.current===name || sceneState.pending===name || sceneState.queue.includes(name))return;
     if(sceneState.current!=="none"){sceneState.queue.push(name);return;}
-    if(delivery || royalMassage || (name==="court" && hasManualWalk())){sceneState.pending=name;return;}
+    if(delivery || deskServiceShow || (name==="court" && hasManualWalk())){sceneState.pending=name;return;}
     beginScene(name,performance.now());
   }
   // —— 上朝与模特陪站的相互作用 —— 模特陪站开着时点上朝，模特若还留在
@@ -952,7 +958,7 @@
   const COURT_BOW_MS=2400;
   function tickScene(time){
     if(!time)return;
-    if(sceneState.pending && sceneState.current==="none" && !delivery && !royalMassage &&
+    if(sceneState.pending && sceneState.current==="none" && !delivery && !deskServiceShow &&
         (sceneState.pending!=="court" || !hasManualWalk())){
       const name=sceneState.pending;
       sceneState.pending=null;
@@ -1472,7 +1478,7 @@
   function advanceAudience(stamp,moving){
     if(!moving || screenMode){stopAudienceVoice();return;}
     if(!nextAudience)nextAudience=stamp+42000;
-    const busy=Boolean(sceneState.current!=="none" || sceneState.pending || manualRoyalWalk() || royalMassage || royalRun || royalQueue.length || delivery);
+    const busy=Boolean(sceneState.current!=="none" || sceneState.pending || manualRoyalWalk() || royalRun || royalQueue.length || delivery);
     if(!audience && !busy && stamp>=nextAudience && wall.dataset.courtMotion==="端坐"){
       audience={start:stamp,script:Math.floor(Math.random()*audienceLines.length),spoken:-1,retreat:null};
     }
@@ -1655,7 +1661,7 @@
       }
     }
     // 第 9 条：皇帝走位（连派依次走，不瞬移）
-    if(!royalRun && !royalMassage && !manualRoyalWalk() && royalQueue.length){
+    if(!royalRun && !manualRoyalWalk() && royalQueue.length){
       const target=royalQueue.shift();
       royalRun={plan:royalErrandPlan(target.point),started:stamp,target};
       royalSample=null;
@@ -2513,6 +2519,10 @@
     ctx.save();
     ctx.imageSmoothingQuality="high";
     ctx.drawImage(continuousHall,left,top,width,height);
+    if(imageReady(dragonScreen)){
+      // Registered to the screen crop in the 4096 × 2048 panorama.
+      ctx.drawImage(dragonScreen,left+width*1694/4096,top+height*278/2048,width*716/4096,height*222/2048);
+    }
     const center=left+width*.5, y=top+height*.081;
     const font=Math.min(height*.027,width*.028);
     if(y+font>=0){
@@ -2734,7 +2744,7 @@
     motionFrame=0;
     const moving=!wall.hidden && !document.hidden && !reducedMotion.matches;
     const manualMotion=!wall.hidden && !document.hidden
-      && [...seatWalks.keys()].some(person=>!person.group);
+      && (deskServiceShow || seatWalks.size>0);
     if((moving || manualMotion) && !force && timestamp-lastMotionPaint<32) {
       motionFrame=requestAnimationFrame(drawTraffic);
       return;
@@ -2803,8 +2813,8 @@
         manualCast,
         // 第 9 条：皇帝面谕中给出御驾覆盖位，并冻结自主剧目时钟（让路）
         royalOverride:royalSample?.pose || null,
-        chiefAudience:Boolean(royalMassage?.started || audience && !audience.retreat && audienceSample?.phase!=="return"),
-        holdCourt:Boolean(manualRoyalWalk() || royalMassage?.started || royalRun || (audience && !audience.retreat && audienceSample?.phase!=="return"))
+        chiefAudience:Boolean(audience && !audience.retreat && audienceSample?.phase!=="return"),
+        holdCourt:Boolean(manualRoyalWalk() || royalRun || (audience && !audience.retreat && audienceSample?.phase!=="return"))
       },timestamp,moving);
       if(moving){
         zoneAudit.check("皇帝","emperor",result.royal.x,result.royal.z);
@@ -3171,79 +3181,68 @@
   soundButton?.addEventListener("click",()=>{try{localStorage.setItem("chitu.sound",soundOn()?"off":"on");}catch{}syncSound();try{window.chituBgm?.refresh?.();}catch{}if(soundOn())chime();else stopAudienceVoice();});
   syncSound();
   const modelButton=wall.querySelector("[data-model-team]");
-  let royalMassage=null,massagePerformer=0;
+  let deskServiceShow=null,lastServiceSeat=null,servicePerformer=0;
   function syncModelButton(){
-    modelButton?.setAttribute("aria-pressed",String(Boolean(royalMassage)));
-    if(modelButton)modelButton.title=royalMassage?"按摩演出进行中":"请模特为皇帝捶背";
+    modelButton?.setAttribute("aria-pressed",String(Boolean(deskServiceShow)));
+    if(modelButton)modelButton.title=deskServiceShow?"桌下服务进行中":"请模特到正在干活的席位做桌下服务";
   }
 
-  function drawRoyalMassage(surface,time){
-    const show=royalMassage;
+  function drawDeskServiceShow(surface,time){
+    const show=deskServiceShow;
     if(!show)return;
-    if(!show.started){
-      const {x,z}=scene.layout.home;
-      if(!time || wall.dataset.courtFoot!==[x.toFixed(2),z.toFixed(2)].join(",") || royalRun || audience)return;
-      show.started=time;
-    }
-    const elapsed=((time || show.started)-show.started)/1000;
-    const returnAt=show.duration+5;
+    const elapsed=Math.max(0,time-show.started)/1000;
+    const returnAt=show.duration+6.8;
     if(elapsed>=returnAt+show.duration){
-      royalMassage=null;
-      delete wall.dataset.royalMassage;
+      deskServiceShow=null;
+      delete wall.dataset.deskServiceShow;
       syncModelButton();
       return;
     }
     const returning=elapsed>=returnAt;
     const holding=elapsed>=show.duration && !returning;
-    const distance=clamp((returning?returnAt+show.duration-elapsed:elapsed)*1.3,0,show.length);
-    const leg=show.legs.find(item=>distance<=item.end) || show.legs.at(-1);
-    const progress=clamp((distance-leg.start)/(leg.end-leg.start),0,1);
-    const x=leg.from.x+(leg.to.x-leg.from.x)*progress;
-    const z=leg.from.z+(leg.to.z-leg.from.z)*progress;
-    const file="court-model-"+show.id+"-"+(holding?"leave-line":"approach")+"-calibrated.webp";
-    const mirror=holding?false:(returning?leg.to.x>leg.from.x:leg.to.x<leg.from.x);
-    drawModelFigure(surface,file,x,z,mirror,holding?restActionSway["捶背"](time):0,show.id);
-    wall.dataset.royalMassage=JSON.stringify({id:show.id,phase:holding?"捶背":returning?"回列":"出列",x,z});
+    const track=returning?show.route.back:show.route.out;
+    const pose=trackWalk(track,returning?elapsed-returnAt:elapsed,show.duration,"attendant");
     if(holding){
-      const point=window.courtProjectGround(projection,x,z);
-      drawRoleName("捶背",point,personHeight(modelCalib.heightM,z),surface,{depthZ:z});
+      if(isWorking(show.seat)){
+        drawDeskService(surface,show.seat,show.front,show.atlas,show.id,"理线",(elapsed-show.duration)*1000);
+      }else{
+        // The desk is no longer occupied. Start the return from its approach point.
+        show.started=time-returnAt*1000;
+      }
+    }else{
+      drawModelFigure(surface,show.walkFile,pose.x,pose.z,pose.direction==="left",0,show.id);
+      zoneAudit.check(show.seat.name,"courier",pose.x,pose.z,{desks:deskZones});
     }
+    wall.dataset.deskServiceShow=JSON.stringify({id:show.id,seat:show.seat.name,
+      phase:holding?"桌下服务":returning?"回列":"出列",x:pose.x,z:pose.z});
     return show.id;
   }
 
   modelButton?.addEventListener("click",()=>{
-    if(royalMassage || manualRoyalWalk() || sceneState.current!=="none" || sceneState.pending || !modelCalibReady)return;
+    if(deskServiceShow || sceneState.current!=="none" || sceneState.pending || !modelCalibReady)return;
     const active=new Set((modelState?.models || []).map(model=>model.modelId));
-    const performers=serviceModels.slice(5).filter(id=>!active.has(id) && !seatWalks.has(modelPeople.get(id)));
-    if(!performers.length)return;
-    const id=performers[massagePerformer++%performers.length];
-    const home=modelHome(serviceModels.indexOf(id));
-    const stairFoot={x:1.3,z:-3.48};
-    const floorRoute=seatRoute(home,stairFoot,{desks:deskZones,collisionStep:.035}).out;
-    for(const span of floorRoute.spans){
-      const checks=Math.ceil(span.meters/.035);
-      for(let i=0;i<=checks;i++){
-        const x=span.from.x+(span.to.x-span.from.x)*i/checks;
-        const z=span.from.z+(span.to.z-span.from.z)*i/checks;
-        if(window.courtZones.zoneViolation("courier",x,z,{desks:deskZones}))return;
+    const working=[...seats,...wbStations].filter(isWorking);
+    const start=working.findIndex(seat=>seat.name===lastServiceSeat)+1;
+    for(const seat of [...working.slice(start),...working.slice(0,start)]){
+      const front=modelServicePoint(seat,deskZones);
+      if(!front)continue;
+      for(let n=0;n<serviceModels.length;n++){
+        const index=(servicePerformer+n)%serviceModels.length;
+        const id=serviceModels[index];
+        if(active.has(id) || seatWalks.has(modelPeople.get(id)))continue;
+        const route=manualFloorRoute(modelHome(index),front,-1);
+        if(!route || !route.out.length)continue;
+        const atlas=modelImages.get(id+"-work");
+        const walkFile="court-model-"+id+"-approach-calibrated.webp";
+        if(!imageReady(atlas) || !imageReady(modelImages.get(walkFile)))continue;
+        deskServiceShow={id,seat,front,atlas,walkFile,route,duration:route.out.length/1.18,started:performance.now()};
+        lastServiceSeat=seat.name;
+        servicePerformer=index+1;
+        syncModelButton();
+        requestDraw(true);
+        return;
       }
     }
-    // 沿现行御驾路线走中轴台阶和龙案右侧通道。
-    const palace=scene.paths.inspectionReturn.slice(4,-1);
-    const points=[...floorRoute.points,...palace,{x:.93,z:-5.81},{x:.93,z:-6.39}];
-    let length=0;
-    const legs=[];
-    for(let i=1;i<points.length;i++){
-      const from=points[i-1],to=points[i];
-      const meters=Math.hypot(to.x-from.x,(to.z-from.z)/room.depthProjection);
-      if(meters<=0)continue;
-      const start=length;
-      length+=meters;
-      legs.push({from,to,start,end:length});
-    }
-    royalMassage={id,legs,length,duration:length/1.3,started:0};
-    syncModelButton();
-    requestDraw(true);
   });
   syncModelButton();
   let audio;
@@ -3448,12 +3447,11 @@
       const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
       const hit=[...floorPeople.values(),...hitboxes.map(h=>currentHit(h.seat)),patrolHit].filter(Boolean).filter(p=>Math.abs(x-p.x)<p.width && Math.abs(y-p.y)<p.height)
         .sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
-      if(hit){toggle(hit.seat);(buttons.get(hit.seat) || canvas).focus({preventScroll:true});}
+      if(hit){if(hit.seat!==selected)select(hit.seat,true);(buttons.get(hit.seat) || canvas).focus({preventScroll:true});}
       else if(controlBox && x>=controlBox.left && x<=controlBox.right && y>=controlBox.top && y<=controlBox.bottom) adjust("control");
-      else if(selected && (seats.includes(selected) || selected===patrol || floorPeople.has(selected)) && sceneState.current==="none" && !seatWalks.has(selected)
+      else if(selected && (seats.includes(selected) || selected===patrol || floorPeople.has(selected)) && sceneState.current==="none"
         && hallFrame && x>=hallFrame.left && x<=hallFrame.left+hallFrame.width && y>=hallFrame.top && y<=hallFrame.top+hallFrame.height)
         orderSeatWalk(selected,x,y);
-      else select(null);
     }
     drag=null;
   });
@@ -3497,21 +3495,33 @@
       return;
     }
     const target={x:legal.x,z:legal.z};
-    if(seats.includes(seat)){
-      startSeatWalk(seat,target,{holdMs:20000});
-      return;
-    }
     if(sceneState.pending)return;
     const royalIndex=royalPeople.indexOf(seat);
-    if(royalIndex>=0 && (delivery || royalRun || audience || royalMassage))return;
+    if(royalIndex>=0 && (delivery || royalRun || audience))return;
     const modelId=seat.modelId;
-    if(modelId && (royalMassage?.id===modelId || modelState?.models?.some(model=>model.modelId===modelId)))return;
-    const from=seat===patrol?patrolFrame.lead:floorPeople.get(seat).pose;
+    if(modelId && (deskServiceShow?.id===modelId || modelState?.models?.some(model=>model.modelId===modelId)))return;
+    const previous=seatWalks.get(seat);
+    if(previous && previous.kind!=="tap")return;
+    const from=previous?.pose || (seat===patrol?patrolFrame.lead:floorPeople.get(seat)?.pose
+      || (seats.includes(seat)?{x:seat.x,z:seat.z+1.05}:null));
+    if(!from)return;
     const route=manualFloorRoute(from,target,royalIndex,seat===patrol);
     if(!route){
       noGoMark={x:px,y:py,until:performance.now()+1800};
       requestDraw(true);
       return;
+    }
+    if(previous){
+      // Retarget from the visible pose and keep a continuous return to the original post.
+      const {out,back}=previous.routes;
+      let remaining=back.points.slice(1);
+      if(previous.phase==="out"){
+        const traversed=out.spans.filter(span=>span.start<(previous.distance ?? 0));
+        remaining=[...traversed.map(span=>span.from).reverse(),...back.points.slice(out.points.length)];
+      }else if(previous.phase==="back"){
+        remaining=back.spans.filter(span=>span.start+span.meters>(previous.distance ?? 0)).map(span=>span.to);
+      }
+      route.back=window.courtWorkerMotion.makeTrack([...route.back.points,...remaining]);
     }
     startSeatWalk(seat,target,{holdMs:20000,route,gait:royalIndex===0?"emperor":royalIndex>0?"attendant":"guard"});
     requestDraw(true);
