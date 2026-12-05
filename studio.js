@@ -2822,17 +2822,18 @@
     drawWBTeam(traffic,moving?timestamp:0);
     for(const [person,walk] of seatWalks)drawSeatWalker(person,walk,traffic,moving?timestamp:0);
     const yorkieCast=castWalks.get("约克夏");
-    if(yorkieCast){
-      // cast 期间尾迹停更（喂不可见让它清账，散朝后在主将身后重整），狗走 cast 落点。
-      yorkieTrail.tick(patrolFrame.lead,false);
-      if(yorkieCast.pose)drawYorkie({x:yorkieCast.pose.x,z:yorkieCast.pose.z,
-        direction:yorkieCast.pose.walking?yorkieCast.pose.direction:"back",
-        moving:Boolean(yorkieCast.pose.walking),frame:yorkieCast.pose.frame || 0,distanceMeters:0},
+    if(yorkieCast || guardCast){
+      // 锦衣卫和约克夏归位前保留巡逻尾迹。重建尾迹会在主将同深度向右补一条直线，
+      // 该直线没有检查桌区，容易在散朝后让狗从桌里出现。
+      const pose=yorkieCast?.pose || lastYorkiePose;
+      if(pose)drawYorkie({x:pose.x,z:pose.z,
+        direction:pose.walking?pose.direction:(pose.direction || "back"),
+        moving:Boolean(pose.walking),frame:pose.frame || 0,distanceMeters:0},
         traffic,moving?timestamp:0);
     }else{
       const yorkie=yorkieTrail.tick(patrolFrame.lead,patrolFrame.visible);
       if(yorkie){
-        lastYorkiePose={x:yorkie.x,z:yorkie.z};
+        lastYorkiePose={x:yorkie.x,z:yorkie.z,direction:yorkie.direction};
         drawYorkie(yorkie,traffic,moving?timestamp:0);
         if(moving)zoneAudit.check("约克夏","yorkie",yorkie.x,yorkie.z,{desks:deskZones});
       }
