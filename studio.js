@@ -1018,7 +1018,9 @@
     tip.hidden=!seat;
     if(!seat)tipPointer.hidden=true;
     for(const [item,button] of buttons) button.setAttribute("aria-expanded",String(item===seat));
-    seatRef.hidden=Boolean(seat?.group && !seat.tipOnly);
+    const summaryOnly=Boolean(seat?.group && !seat.tipOnly);
+    if(tip.hasAttribute("data-seat-summary")!==summaryOnly)tip.toggleAttribute("data-seat-summary",summaryOnly);
+    if(seatRef.hidden!==summaryOnly)seatRef.hidden=summaryOnly;
     if(seat?.tipOnly) {
       // 只挂一块浮签、不显示任务的人物（幕僚长）：签面就一行称呼（定版七项第 3 项）。
       seatName.textContent=seat.tipTitle;

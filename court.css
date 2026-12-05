@@ -313,3 +313,7 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
 .office-tip{box-sizing:border-box;z-index:7;max-height:min(50vh,420px);overflow:auto}
 .office-tip.out-of-view{visibility:hidden;pointer-events:none}
 .office-tip-link{position:absolute;z-index:6;height:1px;background:#e5c18b;transform-origin:left;pointer-events:none}
+
+[data-seat-summary] :is([data-pf-profile], [data-pd-stuck], [data-pd-nudge], [data-pd-box]) {
+  display: none;
+}
