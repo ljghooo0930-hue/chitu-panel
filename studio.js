@@ -1508,9 +1508,15 @@
     const batched=Boolean(time && time-rejectBatchedAt<2600);
     const deskPoint=projection(HAIRUI_POST.x,-3.02);
     const dw=deskPoint.scale*1.34*depthScale(-3.02), dh=dw*.30;
-    atDepth(-3.0,()=>{
+    atDepth(HAIRUI_POST.z-.03,()=>{
       surface.save();
       surface.translate(deskPoint.x,deskPoint.y);
+      if(emptyDesk.naturalWidth){
+        const height=dw*emptyDesk.naturalHeight/emptyDesk.naturalWidth;
+        surface.drawImage(emptyDesk,-dw*.73,-height,dw,height);
+        surface.restore();
+        return;
+      }
       surface.fillStyle="#160b0660";surface.beginPath();surface.ellipse(0,1,dw*.5,dh*.16,0,0,Math.PI*2);surface.fill();
       const wood=surface.createLinearGradient(0,-dh,0,0);
       wood.addColorStop(0,"#4a200f");wood.addColorStop(1,"#241005");
