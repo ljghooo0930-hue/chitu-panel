@@ -370,12 +370,17 @@
     const frameWidth=atlas.naturalWidth/4;
     const width=height*frameWidth/atlas.naturalHeight;
     const index=(action==="理线"?0:2)+Math.floor(Math.max(elapsed,0)/340)%2;
-    const x=point.x-sign*width*.23;
-    deskServiceFrames.push({modelId,seat:seat.name,service:action,x,y:point.y,frame:index});
+    const underDesk=window.courtProjectGround(projection,seat.x,seat.z+.68);
+    const settle=clamp(elapsed/420,0,1);
+    const fromX=point.x-sign*width*.23;
+    const centerX=underDesk.x-sign*width*.56;
+    const x=fromX+(centerX-fromX)*settle;
+    const y=point.y+(underDesk.y-point.y)*settle;
+    deskServiceFrames.push({modelId,seat:seat.name,service:action,x,y,frame:index});
     // The desk is painted immediately afterwards, occluding the head and hands that reach underneath.
     atDepth(seat.z+.635,()=>{
       surface.save();
-      surface.translate(x,point.y);
+      surface.translate(x,y);
       surface.scale(sign,1);
       surface.fillStyle="#1a0d0866";
       surface.beginPath();
