@@ -196,8 +196,9 @@
   var newestBatch = null, newestPaired = false;
   function load() {
     try {
+      var batchQuery = "?poll=" + Math.floor(Date.now() / 5000);
       var read = function (url) {
-        return fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) }).then(function (r) { return r.ok ? r.json() : null; });
+        return fetch(url + batchQuery, { cache: "no-store", signal: AbortSignal.timeout(8000) }).then(function (r) { return r.ok ? r.json() : null; });
       };
       Promise.all([read("./panel-feed.json"), read("./panel-feed-meta.json").catch(function () { return null; })])
         .then(function (batch) {
