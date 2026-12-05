@@ -1891,6 +1891,7 @@
     teamTags.push({left,top,right:left+w,bottom,text:lines[0]});
   }
 
+  const wbIdleFringeCrop={"ming-crane":38,"qing-crane":67,"tang-purple":4};
   function drawFurniture(seat,surface=ctx,time=0,paint=true) {
     const {x,z}=seat;
     const active=isWorking(seat);
@@ -1928,7 +1929,13 @@
       surface.filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][seat.variant];
       // 朝堂页：空闲工位压暗，与在干的提亮＋打字＋光束一眼分开（大屏页不走这条）。
       if(!screenMode && seat.tone==="idle")surface.filter=(surface.filter==="none"?"":surface.filter+" ")+"brightness(0.68) saturate(0.75)";
-      surface.drawImage(image,-w/2,-h,w,h);
+      const crop=!active && image===uniform && wbStations.includes(seat) ? wbIdleFringeCrop[seat.group.dress[0]] : 0;
+      if(crop){
+        const top=h*crop/image.naturalHeight;
+        surface.drawImage(image,0,crop,image.naturalWidth,image.naturalHeight-crop,-w/2,-h+top,w,h-top);
+      }else{
+        surface.drawImage(image,-w/2,-h,w,h);
+      }
       if(active && !away && image===deskOn) {
         const sx=-w/2,sy=-h;
         face([[.264,.128],[.53,.071],[.536,.266],[.27,.311]].map(([x,y])=>({x:sx+x*w,y:sy+y*h})), "#88dfd4c9",null,1,surface);
