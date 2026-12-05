@@ -26,8 +26,8 @@
   const colors={run:"#6af4cd",idle:"#a6b9d1",wait:"#c49afc",late:"#ff829f",unknown:"#a6b9d1"};
   const seatLabels={run:"在干",idle:"空闲",wait:"等待",late:"异常",unknown:"未确认"};
   const folkStyles=["folk-ash","folk-indigo","folk-ochre","folk-olive"];
-  const kneelAssets=["唐","宋","明","清"].map(dynasty=>"court-kneel-official-"+dynasty);
-  const studioAssets=[...window.chituContract.assets.names,...kneelAssets,"court-chief-walk-side",...folkStyles.flatMap(style=>
+  const kneelAssets=["唐","宋","明","清",...folkStyles].map(dynasty=>"court-kneel-official-"+dynasty);
+  const studioAssets=[...kneelAssets,...window.chituContract.assets.names,"court-chief-walk-side",...folkStyles.flatMap(style=>
     ["active","rest"].map(pose=>"court-uniform-"+style+"-"+pose))];
   const imageNames=studioAssets.map(name=>"./assets/"+window.chituContract.assets.file(name));
   const scene=window.courtSceneCalibration;
@@ -57,8 +57,9 @@
     return polynomial(room.farScale,room.nearScale,clamp(distanceFromDaisM/room.depthM,0,1));
   }
   const initial=()=>({zoom:1,target:null});
-  const pictures=imageNames.map(()=>{
+  const pictures=imageNames.map((url,index)=>{
     const picture=new Image();
+    if(index<kneelAssets.length || /court-handoff-official-.*-back-calibrated/.test(url))picture.fetchPriority="high";
     picture.addEventListener("load",requestDraw);
     return picture;
   });
@@ -613,7 +614,9 @@
     if(!pose)return;
     const dynasty=person.group?.dress?.[1];
     const bowing=walk.kind==="court" && walk.phase==="hold" && sceneState.phase==="bow";
-    const kneeling=bowing && dynasty && asset("court-kneel-official-"+dynasty);
+    const dress=person.group?.dress?.[0];
+    const kneelStyle=folkStyles.includes(dress)?dress:dynasty;
+    const kneeling=bowing && kneelStyle && asset("court-kneel-official-"+kneelStyle);
     const hasKneel=Boolean(kneeling?.naturalWidth);
     const tangbohuStand=!hasKneel && !pose.walking && person.group?.persona==="tangbohu";
     let image,frames=1,frame=0;
