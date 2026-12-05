@@ -622,7 +622,8 @@
     }else if(walk.kind==="court"){
       // 上朝站定＝面向皇帝：用各朝代背身站立图；没有朝代官服的（WB 工位）用通用背身图。
       const rear=dynasty && asset("court-handoff-official-"+dynasty+"-back");
-      image=rear?.naturalWidth ? rear : walkSheet.back;
+      const sameUniform=dynasty && asset("court-handoff-official-"+dynasty);
+      image=rear?.naturalWidth ? rear : sameUniform?.naturalWidth ? sameUniform : dynasty ? null : walkSheet.back;
       if(image===walkSheet.back){frames=4;frame=0;}
     }else{
       image=(dynasty && asset("court-handoff-official-"+dynasty)) || walkSheet.front;
@@ -3085,7 +3086,6 @@
   });
   const reportToggle=wall.querySelector("[data-report-toggle]");
   const reportDock=reportToggle?.closest("[data-court-dock]");
-  const viewMenu=wall.querySelector(".court-view");
   const setReports=open=>{
     if(!reportToggle)return;
     reportToggle.setAttribute("aria-expanded",String(open));
@@ -3102,7 +3102,6 @@
   });
   wall.addEventListener("pointerdown",event=>{
     if(!event.target.closest("[data-court-dock]"))setReports(false);
-    if(viewMenu && !event.target.closest(".court-view"))viewMenu.open=false;
   });
   tablet?.addEventListener("click",()=>{
     setReports(true);
@@ -3409,16 +3408,20 @@
     if(target)royalQueue.push(target);
   });
   // 第 1 条点选走路：已选中某人时再点地面——屏幕点反投影回地面坐标（与画人用的同一把投影尺，
-  // hallFrame 是含镜头变换的底图框），点到禁区/家具就落到最近合法点并闪「此处不可去」小标。
+  // hallFrame 是含镜头变换的底图框）。禁区或家具上拒绝指令并提示。
   function groundFromScreen(px,py){
     return {x:((px-hallFrame.left)/hallFrame.width-.5)*overview.width,
       z:((py-hallFrame.top)/hallFrame.height-.5)*overview.depth};
   }
   function orderSeatWalk(seat,px,py){
+    if(isWorking(seat))return;
     const ground=groundFromScreen(px,py);
     const legal=nearestLegalPoint("courier",ground.x,ground.z,{desks:deskZones});
-    if(!legal)return;
-    if(legal.adjusted)noGoMark={x:px,y:py,until:performance.now()+1800};
+    if(!legal || legal.adjusted){
+      noGoMark={x:px,y:py,until:performance.now()+1800};
+      requestDraw(true);
+      return;
+    }
     startSeatWalk(seat,{x:legal.x,z:legal.z},{holdMs:20000,speed:1.1,kind:"tap"});
   }
   wall.querySelectorAll("[data-scene]").forEach(button=>button.addEventListener("click",()=>requestScene(button.dataset.scene)));

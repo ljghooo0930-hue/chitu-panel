@@ -317,3 +317,7 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
 [data-seat-summary] :is([data-pf-profile], [data-pd-stuck], [data-pd-nudge], [data-pd-box]) {
   display: none;
 }
+
+.court-view > .office-camera{position:static;transform:none;padding:0;background:none}
+.court-view .office-camera button[data-camera="fullscreen"]{width:auto;padding-inline:12px}
+.court-view .office-camera > :not([data-camera="fullscreen"]){display:none!important}
