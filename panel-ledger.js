@@ -71,7 +71,9 @@
     sec.appendChild(el("div", "font-weight:700", title + "（" + items.length + "）"));
     items.forEach(function (t) {
       var row = el("div", "padding:2px 0");
-      row.appendChild(el("div", null, renderItem(t)));
+      var label = renderItem(t);
+      if (t.abnormal) label += " · ⚠ " + ((t.abnormal_reasons || []).join("、") || "异常");
+      row.appendChild(el("div", t.abnormal ? "font-weight:700;color:#9a301e" : null, label));
       if (Object.prototype.hasOwnProperty.call(t, "total_seconds")) {
         var details = el("details", "overflow-wrap:anywhere");
         details.appendChild(el("summary", null, "时间账与合入"));
@@ -97,14 +99,38 @@
     body.appendChild(sec);
   }
 
-  var freshness = null, expirationTimer = null;
+  var freshness = null, expirationTimer = null, counts = null;
+  function renderCounts(today) {
+    if (!counts) {
+      counts = el("div", null);
+      counts.className = "dock-paper";
+      dock.appendChild(counts);
+      // The legacy completion strip uses the echo sheet, not the ledger.
+      var style = el("style");
+      style.textContent = "[data-court-dock] details:has(> summary[data-legacy-completion]) {display:none}";
+      document.head.appendChild(style);
+      var hideLegacy = function () {
+        Array.from(dock.querySelectorAll("summary")).forEach(function (summary) {
+          if (summary.textContent === "今日完成") summary.dataset.legacyCompletion = "";
+        });
+      };
+      new MutationObserver(hideLegacy).observe(dock, {childList:true});
+      hideLegacy();
+    }
+    counts.textContent = today ? "今日完成 " + today.completed + " 件 · 退回 " + today.rejected + " 笔"
+      : "今日完成及退回数暂不可用";
+  }
   function updateFreshness(feed, meta) {
     clearTimeout(expirationTimer);
     var deadline = meta && meta.as_of === feed.as_of ? Date.parse(meta.expires_at) : NaN;
     if (!Number.isFinite(deadline)) deadline = Date.parse(feed.as_of) + 300000;
     var remaining = deadline - Date.now();
     freshness.hidden = remaining > 0;
-    if (remaining > 0) expirationTimer = setTimeout(function () { freshness.hidden = false; }, remaining);
+    renderCounts(remaining > 0 && meta && meta.as_of === feed.as_of ? meta.today : null);
+    if (remaining > 0) expirationTimer = setTimeout(function () {
+      freshness.hidden = false;
+      renderCounts(null);
+    }, remaining);
   }
 
   function render(feed, meta) {
@@ -149,6 +175,8 @@
       });
       tierSection("卡住", blocked, function (t) {
         var s = t.ticket_no + " · " + (t.claimant || "—");
+        if (t.block_resolver) s += " · 责任人 " + t.block_resolver;
+        if (t.block_reason) s += " · 原因 " + t.block_reason;
         if (t.resolve_deadline) s += " · 处置期限 " + fmtClock(t.resolve_deadline);
         return s;
       });
@@ -165,14 +193,23 @@
     } catch (e) { /* 模块失败不许影响面板 */ }
   }
 
+  var newestBatch = null, newestPaired = false;
   function load() {
     try {
       var read = function (url) {
-        return fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; });
+        return fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) }).then(function (r) { return r.ok ? r.json() : null; });
       };
       Promise.all([read("./panel-feed.json"), read("./panel-feed-meta.json").catch(function () { return null; })])
         .then(function (batch) {
-          if (batch[0]) render(batch[0], batch[1]);
+          if (batch[0]) {
+            var stamp = batch[0].as_of;
+            var paired = batch[1] && batch[1].as_of === stamp;
+            if (newestBatch && (stamp < newestBatch ||
+                (stamp === newestBatch && newestPaired && !paired))) return;
+            newestBatch = stamp;
+            newestPaired = paired;
+            render(batch[0], batch[1]);
+          }
           else { ensureModule(); head.textContent = "调度台 · 新账：暂时读不到"; }
         })
         .catch(function () { ensureModule(); head.textContent = "调度台 · 新账：暂时读不到"; });
@@ -180,5 +217,5 @@
   }
 
   load();
-  setInterval(load, 30000);
+  setInterval(load, 5000);
 })();
