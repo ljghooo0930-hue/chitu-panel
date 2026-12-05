@@ -1018,6 +1018,7 @@
     tip.hidden=!seat;
     if(!seat)tipPointer.hidden=true;
     for(const [item,button] of buttons) button.setAttribute("aria-expanded",String(item===seat));
+    seatRef.hidden=Boolean(seat?.group && !seat.tipOnly);
     if(seat?.tipOnly) {
       // 只挂一块浮签、不显示任务的人物（幕僚长）：签面就一行称呼（定版七项第 3 项）。
       seatName.textContent=seat.tipTitle;
@@ -1036,6 +1037,21 @@
       detail.addEventListener("click",()=>{select(null);tablet.click();});
       seatRef.append(detail," ",link);
       if(announce) live.textContent=seat.tipTitle;
+      requestDraw(true);
+      return;
+    }
+    if(seat?.group) {
+      seatName.textContent=displayName(seat);
+      const task=(seat.jobPlain || seat.job || "").trim();
+      seatJob.textContent=task || (seat.tone==="idle"?"当前空闲":"暂无当前任务记录");
+      seatJob.title="";
+      seatJob.hidden=false;
+      seatTeam.hidden=true;
+      seatDress.hidden=true;
+      seatState.hidden=true;
+      seatQueue.hidden=true;
+      seatRef.replaceChildren();
+      if(announce)live.textContent=seatName.textContent+"，"+seatJob.textContent;
       requestDraw(true);
       return;
     }
