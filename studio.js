@@ -254,7 +254,7 @@
   const serviceModels=window.chituModelWire?.MODEL_IDS || [];
   const olKneelFile="court-model-ol-kneel-calibrated.webp";
   const rightFacingReturnArt=new Set(["boyfriend-shirt","ol","qipao"]);
-  let latestModelWorkers=[],batchTargets=null;
+  let latestModelWorkers=[];
   const burgundyReturnBack="court-model-burgundy-velvet-return-back-round4.webp";
   const modelImages=new Map();
   const modelCalib={heightM:1.70,frames:{}};
@@ -327,7 +327,7 @@
         depth:row.depth ?? modelStationSeat(row.id)?.group?.depth,
         low:row.low
       }));
-      return modelWire.sync(batchTargets?latestModelWorkers.filter(row=>batchTargets.has(row.id)):latestModelWorkers);
+      return modelWire.sync(latestModelWorkers);
     };
     window.setModelTeamComplete=id=>modelWire.complete(id);
   }
@@ -356,7 +356,7 @@
       surface.fill();
       if(sway)surface.rotate(sway);
       if(mirror)surface.scale(-1,1);
-      const dx=mirror ? -(image.naturalWidth-calib.footX)*scale : -calib.footX*scale;
+      const dx=-calib.footX*scale;
       surface.drawImage(image,dx,-(image.naturalHeight-calib.bottomGap)*scale,w,h);
       surface.restore();
     });
@@ -415,6 +415,8 @@
     if(!modelCalibReady)return;
     const active=modelState?.models || [];
     const occupied=new Set(active.map(model=>model.modelId));
+    const massageId=drawRoyalMassage(surface,time);
+    if(massageId)occupied.add(massageId);
     for(const [index,id] of serviceModels.entries()){
       if(occupied.has(id))continue;
       const home=modelHome(index);
@@ -422,12 +424,6 @@
       const sway=time && progress<1?Math.sin(progress*Math.PI*2)*(.012+(index%3)*.006):0;
       const file="court-model-"+id+"-leave-line-calibrated.webp";
       drawModelFigure(surface,file,home.x,home.z,index>=5,sway);
-    }
-    if(modelTeamOn && !modelTeamHeldForCourt && !active.length){
-      modelTeamOn=false;
-      batchTargets=null;
-      modelWire.setEnabled(false);
-      syncModelButton();
     }
     const snap=new Map(modelWire.snapshot().assistants.map(item=>[item.workerId,item]));
     const now=Date.now();
@@ -793,7 +789,7 @@
     }
     if(sceneState.current===name || sceneState.pending===name || sceneState.queue.includes(name))return;
     if(sceneState.current!=="none"){sceneState.queue.push(name);return;}
-    if(delivery || (name==="court" && hasManualWalk())){sceneState.pending=name;return;}
+    if(delivery || royalMassage || (name==="court" && hasManualWalk())){sceneState.pending=name;return;}
     beginScene(name,performance.now());
   }
   // —— 上朝与模特陪站的相互作用 —— 模特陪站开着时点上朝，模特若还留在
@@ -812,7 +808,8 @@
   function releaseModelTeamAfterCourt(){
     if(!modelTeamHeldForCourt)return;
     modelTeamHeldForCourt=false;
-    if(modelTeamOn){window.setModelTeamEnabled?.(true);renderWorkList(workSource);}
+    window.setModelTeamEnabled?.(true);
+    renderWorkList(workSource);
   }
   let ceremonyCamera=null;
   let courtEntries=[];
@@ -931,7 +928,7 @@
   const COURT_BOW_MS=2400;
   function tickScene(time){
     if(!time)return;
-    if(sceneState.pending && sceneState.current==="none" && !delivery &&
+    if(sceneState.pending && sceneState.current==="none" && !delivery && !royalMassage &&
         (sceneState.pending!=="court" || !hasManualWalk())){
       const name=sceneState.pending;
       sceneState.pending=null;
@@ -1024,9 +1021,9 @@
 
   // 幕僚长（第一批第 5 条）：御座旁固定位（御台上、左侍从之外），不接派活、
   // 不接数据；点他只弹浮签「幕僚长 · 主对话」。立位合法性靠 court-zones 的
-  // chief 近侍分类，坐标与区域表测试同一处（-7.3,-5.17）。
+  // chief 近侍分类，坐标与区域表测试同一处（-7.3,-4.86）。
   const chief={name:"幕僚长",label:"幕僚长",tipOnly:true,tipTitle:"幕僚长 · 主对话",
-    x:-7.3,z:-5.17,tone:"idle",job:""};
+    x:-7.3,z:-4.86,tone:"idle",job:""};
   {
     const button=document.createElement("button");
     button.type="button";
@@ -1451,7 +1448,7 @@
   function advanceAudience(stamp,moving){
     if(!moving || screenMode){stopAudienceVoice();return;}
     if(!nextAudience)nextAudience=stamp+42000;
-    const busy=Boolean(sceneState.current!=="none" || sceneState.pending || royalRun || royalQueue.length || delivery);
+    const busy=Boolean(sceneState.current!=="none" || sceneState.pending || royalMassage || royalRun || royalQueue.length || delivery);
     if(!audience && !busy && stamp>=nextAudience && wall.dataset.courtMotion==="端坐"){
       audience={start:stamp,script:Math.floor(Math.random()*audienceLines.length),spoken:-1,retreat:null};
     }
@@ -1510,7 +1507,7 @@
     const w=h*(imageReady(image)?image.naturalWidth/frames/image.naturalHeight:.53);
     const hit={seat:chief,x:point.x,y:point.y-h*.48,width:Math.max(w*.55,h*.29),height:h*.55,mode:"待命"};
     if(collect && imageReady(image)){
-      const drawn=roleSprite(surface,image,pose,{stature,frames,frame:walking?pose.frame||0:0,mirror:walking && audienceSample.phase==="return"});
+      const drawn=roleSprite(surface,image,pose,{stature,frames,frame:walking?pose.frame||0:0,groundContact:true,mirror:walking && audienceSample?.phase==="return"});
       if(drawn)drawRoleName("幕僚长",drawn.point,drawn.height,surface,{meters:stature,depthZ:pose.z,standing:personHeight(stature,pose.z)});
       if(time)zoneAudit.check("幕僚长","chief",pose.x,pose.z,{desks:deskZones});
       movingHits.set(chief,hit);
@@ -1634,7 +1631,7 @@
       }
     }
     // 第 9 条：皇帝走位（连派依次走，不瞬移）
-    if(!royalRun && royalQueue.length){
+    if(!royalRun && !royalMassage && royalQueue.length){
       const target=royalQueue.shift();
       royalRun={plan:royalErrandPlan(target.point),started:stamp,target};
       royalSample=null;
@@ -2024,6 +2021,42 @@
     queueName(text,{x:point.x,footY:point.y,height,meters,fontBase:standing,depthZ});
   }
 
+  const groundContacts=new WeakMap();
+  function frameGroundContact(image,frameWidth,frame){
+    let frames=groundContacts.get(image);
+    if(!frames)groundContacts.set(image,frames=new Map());
+    if(frames.has(frame))return frames.get(frame);
+    const sample=document.createElement("canvas");
+    sample.width=frameWidth;
+    sample.height=image.naturalHeight;
+    const scan=sample.getContext("2d",{willReadFrequently:true});
+    const {width,height}=sample;
+    scan.drawImage(image,frame*frameWidth,0,frameWidth,height,0,0,width,height);
+    const pixels=scan.getImageData(0,0,width,height).data;
+    let top=height,bottom=-1;
+    for(let y=0;y<height;y++){
+      for(let x=0;x<width;x++){
+        if(pixels[(y*width+x)*4+3]<96)continue;
+        top=Math.min(top,y);
+        bottom=y;
+      }
+    }
+    let contact=null;
+    if(bottom>=top){
+      let low=width,high=-1;
+      for(let y=Math.max(top,bottom-Math.floor((bottom-top)*.04));y<=bottom;y++){
+        for(let x=0;x<width;x++){
+          if(pixels[(y*width+x)*4+3]<96)continue;
+          low=Math.min(low,x);
+          high=Math.max(high,x);
+        }
+      }
+      contact={x:(low+high+1)/2,bottom:bottom+1,height:bottom-top+1};
+    }
+    frames.set(frame,contact);
+    return contact;
+  }
+
   function roleSprite(surface,image,pose,style={}){
     if(!imageReady(image))return null;
     const count=style.frames || 1;
@@ -2032,7 +2065,11 @@
     const standingHeight=point.scale*(style.stature || profiles.officer)*room.standingProjection*depthScale(pose.z);
     const h=standingHeight*(style.heightRatio ?? 1);
     const frameWidth=image.naturalWidth/count;
-    const w=standingHeight*frameWidth/image.naturalHeight;
+    const contact=style.groundContact ? frameGroundContact(image,frameWidth,vat) : null;
+    const imageHeight=contact ? h*image.naturalHeight/contact.height : h;
+    const w=contact ? imageHeight*frameWidth/image.naturalHeight : standingHeight*frameWidth/image.naturalHeight;
+    const left=contact ? -w*contact.x/frameWidth : -w/2;
+    const top=contact ? -imageHeight*contact.bottom/image.naturalHeight : -h;
     obstacles.push(spriteBox(point.x,point.y,w,h));
     atDepth(pose.z,()=>{
       surface.save();
@@ -2045,7 +2082,7 @@
       // 次修滤镜只在调用点显式传 style.tint 时生效（工位来源人物），不传即裸画、行为与从前一致。
       if(style.tint!==undefined)surface.filter=style.tint;
       if(style.mirror || pose.direction==="left")surface.scale(-1,1);
-      surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,-w/2,-h,w,h);
+      surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,left,top,w,imageHeight);
       if(style.tint!==undefined)surface.filter="none";
       surface.restore();
     });
@@ -2153,7 +2190,7 @@
       const sprite=roleSprite(surface,chosen,feet,{
         stature:profiles.officer*(pilgrim.seated?.70:1),
         frames:walking && chosen===walkImage?4:1,frame:walking?move.frame:0,
-        sway:movingNow?0:gesture.sway,mirror:pilgrim.mirror
+        sway:movingNow?0:gesture.sway,mirror:pilgrim.mirror,groundContact:true
       });
       if(index===0 && sprite)anchor={...sprite,z:feet.z};
       if(sprite)gestures.push({index,action:movingNow?(walking?"行走":"呈报"):gesture.action,height:sprite.height,
@@ -2734,8 +2771,8 @@
         attendantOverride:handoffPose?.attendant || null,
         // 第 9 条：皇帝面谕中给出御驾覆盖位，并冻结自主剧目时钟（让路）
         royalOverride:royalSample?.pose || null,
-        chiefAudience:Boolean(audience && !audience.retreat && audienceSample?.phase!=="return"),
-        holdCourt:Boolean(royalRun || (audience && !audience.retreat && audienceSample?.phase!=="return"))
+        chiefAudience:Boolean(royalMassage?.started || audience && !audience.retreat && audienceSample?.phase!=="return"),
+        holdCourt:Boolean(royalMassage?.started || royalRun || (audience && !audience.retreat && audienceSample?.phase!=="return"))
       },timestamp,moving);
       if(moving){
         zoneAudit.check("皇帝","emperor",result.royal.x,result.royal.z);
@@ -3092,23 +3129,77 @@
   soundButton?.addEventListener("click",()=>{try{localStorage.setItem("chitu.sound",soundOn()?"off":"on");}catch{}syncSound();try{window.chituBgm?.refresh?.();}catch{}if(soundOn())chime();else stopAudienceVoice();});
   syncSound();
   const modelButton=wall.querySelector("[data-model-team]");
-  let modelTeamOn=false;
+  let royalMassage=null,massagePerformer=0;
   function syncModelButton(){
-    modelButton?.setAttribute("aria-pressed",String(modelTeamOn));
-    if(modelButton)modelButton.title=modelTeamOn?"模特队本轮正在服务":"派出模特队";
+    modelButton?.setAttribute("aria-pressed",String(Boolean(royalMassage)));
+    if(modelButton)modelButton.title=royalMassage?"按摩演出进行中":"请模特为皇帝捶背";
   }
-  modelButton?.addEventListener("click",()=>{
-    if(modelTeamOn || sceneState.current==="court")return;
-    renderWorkList(workSource);
-    batchTargets=new Set(latestModelWorkers.map(row=>row.id).slice(0,serviceModels.length));
-    if(!batchTargets.size){
-      live.textContent="当前没有正在干活的工位";
+
+  function drawRoyalMassage(surface,time){
+    const show=royalMassage;
+    if(!show)return;
+    if(!show.started){
+      const {x,z}=scene.layout.home;
+      if(!time || wall.dataset.courtFoot!==[x.toFixed(2),z.toFixed(2)].join(",") || royalRun || audience)return;
+      show.started=time;
+    }
+    const elapsed=((time || show.started)-show.started)/1000;
+    const returnAt=show.duration+5;
+    if(elapsed>=returnAt+show.duration){
+      royalMassage=null;
+      delete wall.dataset.royalMassage;
+      syncModelButton();
       return;
     }
-    modelRoutes.clear();
-    modelTeamOn=true;
-    window.setModelTeamEnabled?.(true);
-    renderWorkList(workSource);
+    const returning=elapsed>=returnAt;
+    const holding=elapsed>=show.duration && !returning;
+    const distance=clamp((returning?returnAt+show.duration-elapsed:elapsed)*1.3,0,show.length);
+    const leg=show.legs.find(item=>distance<=item.end) || show.legs.at(-1);
+    const progress=clamp((distance-leg.start)/(leg.end-leg.start),0,1);
+    const x=leg.from.x+(leg.to.x-leg.from.x)*progress;
+    const z=leg.from.z+(leg.to.z-leg.from.z)*progress;
+    const file="court-model-"+show.id+"-"+(holding?"leave-line":"approach")+"-calibrated.webp";
+    const mirror=holding?false:(returning?leg.to.x>leg.from.x:leg.to.x<leg.from.x);
+    drawModelFigure(surface,file,x,z,mirror,holding?restActionSway["捶背"](time):0);
+    wall.dataset.royalMassage=JSON.stringify({id:show.id,phase:holding?"捶背":returning?"回列":"出列",x,z});
+    if(holding){
+      const point=window.courtProjectGround(projection,x,z);
+      drawRoleName("捶背",point,personHeight(modelCalib.heightM,z),surface,{depthZ:z});
+    }
+    return show.id;
+  }
+
+  modelButton?.addEventListener("click",()=>{
+    if(royalMassage || sceneState.current!=="none" || sceneState.pending || !modelCalibReady)return;
+    const active=new Set((modelState?.models || []).map(model=>model.modelId));
+    const performers=serviceModels.slice(5).filter(id=>!active.has(id));
+    if(!performers.length)return;
+    const id=performers[massagePerformer++%performers.length];
+    const home=modelHome(serviceModels.indexOf(id));
+    const stairFoot={x:1.3,z:-3.48};
+    const floorRoute=seatRoute(home,stairFoot,{desks:deskZones,collisionStep:.035}).out;
+    for(const span of floorRoute.spans){
+      const checks=Math.ceil(span.meters/.035);
+      for(let i=0;i<=checks;i++){
+        const x=span.from.x+(span.to.x-span.from.x)*i/checks;
+        const z=span.from.z+(span.to.z-span.from.z)*i/checks;
+        if(window.courtZones.zoneViolation("courier",x,z,{desks:deskZones}))return;
+      }
+    }
+    // 沿现行御驾路线走中轴台阶和龙案右侧通道。
+    const palace=scene.paths.inspectionReturn.slice(4,-1);
+    const points=[...floorRoute.points,...palace,{x:.93,z:-5.81},{x:.93,z:-6.39}];
+    let length=0;
+    const legs=[];
+    for(let i=1;i<points.length;i++){
+      const from=points[i-1],to=points[i];
+      const meters=Math.hypot(to.x-from.x,(to.z-from.z)/room.depthProjection);
+      if(meters<=0)continue;
+      const start=length;
+      length+=meters;
+      legs.push({from,to,start,end:length});
+    }
+    royalMassage={id,legs,length,duration:length/1.3,started:0};
     syncModelButton();
     requestDraw(true);
   });
@@ -3257,6 +3348,7 @@
   const params=new URLSearchParams(location.search);
   const focusTeam=groups.find(group=>group.title===params.get("team"));
   if(focusTeam)camera={zoom:2.1,target:{x:focusTeam.x,z:focusTeam.z}};
+  if(params.get("team")===journey.title)camera={zoom:2.1,target:{x:journey.x,z:journey.z-.65}};
   // 演示开关（验收截图用）：?play=delivery 立即演一趟交货；?play=bell 立即亮宫灯。
   const play=params.get("play");
   let playQueued=false;
