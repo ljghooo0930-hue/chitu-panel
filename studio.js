@@ -27,7 +27,8 @@
   const seatLabels={run:"在干",idle:"空闲",wait:"等待",late:"异常",unknown:"未确认"};
   const folkStyles=["folk-ash","folk-indigo","folk-ochre","folk-olive"];
   const kneelAssets=["唐","宋","明","清",...folkStyles].map(dynasty=>"court-kneel-official-"+dynasty);
-  const studioAssets=[...kneelAssets,...window.chituContract.assets.names,"court-duty-historian-seated-0","court-duty-historian-seated-1","court-hairui-workstation-read","court-hairui-workstation-mark","court-chief-walk-side",...folkStyles.flatMap(style=>
+  const motionAssets=["court-royal-back","court-royal-side","court-royal-stairs","court-attendant-red-stairs","court-attendant-white-stairs"].map(name=>name+"-round2");
+  const studioAssets=[...kneelAssets,...motionAssets,...window.chituContract.assets.names,"court-duty-historian-seated-0","court-duty-historian-seated-1","court-hairui-workstation-read","court-hairui-workstation-mark","court-chief-walk-side",...folkStyles.flatMap(style=>
     ["active","rest"].map(pose=>"court-uniform-"+style+"-"+pose))];
   const imageNames=studioAssets.map(name=>"./assets/"+window.chituContract.assets.file(name));
   const scene=window.courtSceneCalibration;
@@ -147,10 +148,10 @@
   };
   let court3D, imagesRequested=false;
   const createAnimation=()=>window.createCourtAnimation?.({emperor:emperorPoses,women:womenPoses,officers:officerPoses,right:rightAttendant,walk:emperorWalk,walkLeft:leftWalk,walkRight:rightWalk,embrace:embracePose,dance:danceSteps,lapPair,stair:stairLeft,stairRight,stairsBoth:womenStairs,troupe:troupePoses,
-    royalBack:asset("court-royal-back"),royalStairs:asset("court-royal-stairs"),
-    redStairs:asset("court-attendant-red-stairs"),whiteStairs:asset("court-attendant-white-stairs"),
+    royalBack:asset("court-royal-back-round2"),royalStairs:asset("court-royal-stairs-round2"),
+    redStairs:asset("court-attendant-red-stairs-round2"),whiteStairs:asset("court-attendant-white-stairs-round2"),
     redDance:asset("court-attendant-red-dance"),whiteDance:asset("court-attendant-white-dance"),
-    royalSide:asset("court-royal-side"),turns:asset("court-turns")});
+    royalSide:asset("court-royal-side-round2"),turns:asset("court-turns")});
   const hasCourt3D=()=>court3D && [emptyThrone,emperorPoses,womenPoses,officerPoses,emperorWalk,leftWalk,rightWalk,embracePose,danceSteps].every(image=>image.naturalWidth);
   const profiles=window.courtBodyProfiles;
   const {groups:registeredGroups,seatFor,courtName}=window.chituContract;
@@ -251,6 +252,7 @@
   const modelHome=modelFlagPoint;
   const MODEL_HOME_Z=modelHome(0).z;
   const serviceModels=window.chituModelWire?.MODEL_IDS || [];
+  const rightFacingReturnArt=new Set(["boyfriend-shirt","ol","qipao"]);
   let latestModelWorkers=[],batchTargets=null;
   const modelImages=new Map();
   const modelCalib={heightM:1.70,frames:{}};
@@ -456,7 +458,10 @@
         const elapsed=Math.max(0,(now-(state?.phaseStart ?? now))/1000);
         const progress=partial?Math.max(0,state.returnFromApproach/1000-elapsed):elapsed;
         const walked=trackWalk(track,progress,Math.max(.16,track.length/1.18),"attendant");
-        pose={x:walked.x,z:walked.z,mirror:walked.direction===(partial?"right":"left")};
+        const leftward=walked.direction===(partial?"right":"left");
+        const sideways=walked.direction==="left" || walked.direction==="right";
+        const returnArtFacesLeft=model.phase==="return" && !rightFacingReturnArt.has(model.modelId);
+        pose={x:walked.x,z:walked.z,mirror:sideways && (leftward!==returnArtFacesLeft)};
         if(time)zoneAudit.check(model.workerId,"courier",pose.x,pose.z,{desks:[...deskZones,...localDeskBoxes]});
       }
       drawModelFigure(surface,model.asset,pose.x,pose.z,pose.mirror);
