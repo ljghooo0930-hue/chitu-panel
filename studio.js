@@ -1713,7 +1713,7 @@
       }
       else image=asset("court-handoff-front");
       if(!imageReady(image)){image=recovery;frames=1;frame=0;}
-      roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,tint:seatTintOf(runnerRun.seat)});
+      roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,tint:seatTintOf(runnerRun.seat),anchorFeet:true});
       zoneAudit.check("跑腿","courier",pose.x,pose.z,{desks:deskZones});
     }
     // 急递匣（第 11 条）：殿门口计数，只在有余件时出现
@@ -2090,9 +2090,9 @@
     const standingHeight=point.scale*(style.stature || profiles.officer)*room.standingProjection*depthScale(pose.z);
     const h=standingHeight*(style.heightRatio ?? 1);
     const frameWidth=image.naturalWidth/count;
-    const contact=style.groundContact ? frameGroundContact(image,frameWidth,vat) : null;
-    const imageHeight=contact ? h*image.naturalHeight/contact.height : h;
-    const w=contact ? imageHeight*frameWidth/image.naturalHeight : standingHeight*frameWidth/image.naturalHeight;
+    const contact=style.groundContact || style.anchorFeet ? frameGroundContact(image,frameWidth,vat) : null;
+    const imageHeight=style.groundContact && contact ? h*image.naturalHeight/contact.height : h;
+    const w=style.groundContact && contact ? imageHeight*frameWidth/image.naturalHeight : standingHeight*frameWidth/image.naturalHeight;
     const left=contact ? -w*contact.x/frameWidth : -w/2;
     const top=contact ? -imageHeight*contact.bottom/image.naturalHeight : -h;
     obstacles.push(spriteBox(point.x,point.y,w,h));
@@ -2286,6 +2286,9 @@
       const sprite=image===guardIdle?idleIndex[pose.direction]:image===guard?0:pose.frame;
       const frameWidth=image.naturalWidth/count;
       const width=height*frameWidth/image.naturalHeight;
+      const contact=frameGroundContact(image,frameWidth,sprite);
+      const left=contact?-width*contact.x/frameWidth:-width/2;
+      const top=contact?-height*contact.bottom/image.naturalHeight:-height;
       obstacles.push(spriteBox(anchor.x,anchor.y,width,height));
       atDepth(pose.z,()=>{
       surface.save();
@@ -2300,7 +2303,7 @@
       }
       if(pose.direction==="left")surface.scale(-1,1);
       if(!main)surface.filter="brightness(.86) saturate(.95)";
-      surface.drawImage(image,sprite*frameWidth,0,frameWidth,image.naturalHeight,-width/2,-height,width,height);
+      surface.drawImage(image,sprite*frameWidth,0,frameWidth,image.naturalHeight,left,top,width,height);
       surface.restore();
       });
       if(!main && anchor.x>hallBounds.left && anchor.x<hallBounds.right && anchor.y<hallBounds.bottom)
@@ -2348,7 +2351,7 @@
         frames=4;frame=worker.frame || 0;
       } else image=asset("court-handoff-official-"+dynasty+(worker.carrying?"":"-empty"));
       if(!imageReady(image)){image=recovery;frames=1;frame=0;}
-      roleSprite(surface,image,worker,{stature:profiles.officer*(worker.stance ?? 1),frames,frame,tint:seatTintOf(delivery.seat)});
+      roleSprite(surface,image,worker,{stature:profiles.officer*(worker.stance ?? 1),frames,frame,tint:seatTintOf(delivery.seat),anchorFeet:true});
       zoneAudit.check("交货人","courier",worker.x,worker.z,{desks:deskZones.filter(box=>box.name!=="工位桌 "+delivery.seat.name)});
     }
     if(attendant)zoneAudit.check("右侍从","attendant",attendant.x,attendant.z,{desks:deskZones});
@@ -2877,11 +2880,11 @@
       const sheet=imageReady(schnauzerClear)?schnauzerClear:schnauzerRest;
       if(imageReady(sheet)){
         const pose=schnauzerCast.pose;
-        const drawn=roleSprite(traffic,sheet,pose,{stature:profiles.schnauzer,frames:4,
+        const drawn=roleSprite(traffic,sheet,pose,{stature:profiles.schnauzer,frames:4,anchorFeet:true,
           frame:pose.walking?(pose.frame || 0):Math.floor(timestamp/2400)%4});
         if(drawn)dogs.push({breed:"schnauzer",seat:null,group:"侍卫行",x:drawn.point.x,y:drawn.point.y,
           width:drawn.width,height:drawn.height,worldX:pose.x,worldZ:pose.z,frame:pose.frame || 0,
-          moving:Boolean(pose.walking),distanceMeters:0,shadowX:drawn.point.x,shadowY:drawn.point.y-drawn.height*.026});
+          moving:Boolean(pose.walking),distanceMeters:0,shadowX:drawn.point.x,shadowY:drawn.point.y-1});
       }
     }
     drawDelivery(traffic);
