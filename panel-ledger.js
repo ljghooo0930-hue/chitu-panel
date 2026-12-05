@@ -57,7 +57,11 @@
     head.className = "dock-head";
     body = el("div");
     module.appendChild(head);
+    freshness = el("div", "color:#a72818;font-weight:700", "?????");
+    freshness.setAttribute("role", "status");
+    freshness.hidden = true;
     module.appendChild(body);
+    dock.appendChild(freshness);
     dock.appendChild(module);
   }
 
@@ -68,15 +72,45 @@
     items.forEach(function (t) {
       var row = el("div", "padding:2px 0");
       row.appendChild(el("div", null, renderItem(t)));
+      if (Object.prototype.hasOwnProperty.call(t, "total_seconds")) {
+        var details = el("details");
+        details.appendChild(el("summary", null, "??????"));
+        var basis = t.estimate_basis;
+        var samples = basis && basis.samples.map(function (sample) {
+          return sample.ticket_no + "?" + fmtDur(sample.total_seconds) + "?";
+        }).join("?");
+        details.appendChild(el("div", null, "?????? " +
+          (t.estimated_completion_at ? fmtClock(t.estimated_completion_at) + " ???? ? ???? " + samples : "????????")));
+        var waits = t.wait_seconds || {};
+        details.appendChild(el("div", null, "??? " + fmtDur(t.total_seconds) +
+          " ? ?? " + ["S1", "S2", "S3", "S4"].map(function (key) {
+            return key + " " + fmtDur(waits[key]);
+          }).join(" / ") + " ? ?? " + t.rework_rounds + " ?"));
+        if (t.merge_required !== false && (t.merge_required || t.merge_commit)) {
+          details.appendChild(el("div", null, t.merge_commit ?
+            "??? " + (t.merge_line || "") + " " + t.merge_commit : "???"));
+        }
+        row.appendChild(details);
+      }
       sec.appendChild(row);
     });
     body.appendChild(sec);
   }
 
-  function render(feed) {
+  var freshness = null, expirationTimer = null;
+  function updateFreshness(feed, meta) {
+    clearTimeout(expirationTimer);
+    var deadline = meta && meta.as_of === feed.as_of ? Date.parse(meta.expires_at) : NaN;
+    if (!Number.isFinite(deadline)) deadline = Date.parse(feed.as_of) + 300000;
+    var remaining = deadline - Date.now();
+    freshness.hidden = remaining > 0;
+    if (remaining > 0) expirationTimer = setTimeout(function () { freshness.hidden = false; }, remaining);
+  }
+
+  function render(feed, meta) {
     try {
       ensureModule();
-      var six = feed.six_states || {};
+      updateFreshness(feed, meta);
       var tickets = feed.tickets || [];
       var by = function (state) {
         return tickets.filter(function (t) { return t.main_state === state; });
@@ -130,10 +164,12 @@
 
   function load() {
     try {
-      fetch("./panel-feed.json", { cache: "no-store" })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (data) {
-          if (data) render(data);
+      var read = function (url) {
+        return fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; });
+      };
+      Promise.all([read("./panel-feed.json"), read("./panel-feed-meta.json").catch(function () { return null; })])
+        .then(function (batch) {
+          if (batch[0]) render(batch[0], batch[1]);
           else { ensureModule(); head.textContent = "调度台 · 新账：暂时读不到"; }
         })
         .catch(function () { ensureModule(); head.textContent = "调度台 · 新账：暂时读不到"; });
