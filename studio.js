@@ -613,7 +613,8 @@
       image=asset("court-tangbohu-stand");
     }else if(walk.kind==="court"){
       // 上朝站定＝面向皇帝：用各朝代背身站立图；没有朝代官服的（WB 工位）用通用背身图。
-      image=(dynasty && asset("court-handoff-official-"+dynasty+"-back")) || walkSheet.back;
+      const rear=dynasty && asset("court-handoff-official-"+dynasty+"-back");
+      image=rear?.naturalWidth ? rear : walkSheet.back;
       if(image===walkSheet.back){frames=4;frame=0;}
     }else{
       image=(dynasty && asset("court-handoff-official-"+dynasty)) || walkSheet.front;
