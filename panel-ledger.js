@@ -57,11 +57,11 @@
     head.className = "dock-head";
     body = el("div");
     module.appendChild(head);
-    freshness = el("div", "color:#a72818;font-weight:700", "数据已过期");
+    freshness = el("span", "color:#ffbf9b;font-weight:700;margin-inline-start:0.5em", "数据已过期");
     freshness.setAttribute("role", "status");
     freshness.hidden = true;
     module.appendChild(body);
-    dock.appendChild(freshness);
+    (dock.querySelector("[data-report-toggle]") || dock).appendChild(freshness);
     dock.appendChild(module);
   }
 
