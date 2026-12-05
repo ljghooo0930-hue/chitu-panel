@@ -320,3 +320,4 @@ body.screen-page .court-tablet,body.screen-page .tablet-detail,body.screen-page 
 
 .court-view > .office-camera{position:static;transform:none;padding:0;background:none}
 .office-wall-stage:has([data-controls-toggle][aria-expanded="false"]) :is(.court-dock,.court-annex){display:none!important}
+body:not(.screen-page):has(.court-view [data-controls-toggle][aria-expanded="false"]) [data-dispatch-picker]{display:none!important}
