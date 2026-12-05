@@ -30,7 +30,6 @@
   const motionAssets=["court-royal-back","court-royal-side","court-royal-stairs","court-attendant-red-stairs","court-attendant-white-stairs"].map(name=>name+"-round2");
   const studioAssets=[...kneelAssets,...motionAssets,...window.chituContract.assets.names,"court-duty-historian-seated-0","court-duty-historian-seated-1","court-hairui-workstation-read","court-hairui-workstation-mark","court-chief-walk-side",...folkStyles.flatMap(style=>
     ["active","rest"].map(pose=>"court-uniform-"+style+"-"+pose))];
-  const imageNames=studioAssets.map(name=>"./assets/"+window.chituContract.assets.file(name));
   const scene=window.courtSceneCalibration;
   const room={
     widthM:scene.size.width,depthM:scene.size.depth,heightM:scene.size.height,
@@ -58,13 +57,26 @@
     return polynomial(room.farScale,room.nearScale,clamp(distanceFromDaisM/room.depthM,0,1));
   }
   const initial=()=>({zoom:1,target:null});
-  const pictures=imageNames.map((url,index)=>{
-    const picture=new Image();
-    if(index<kneelAssets.length || /court-handoff-official-.*-back-calibrated/.test(url))picture.fetchPriority="high";
-    picture.addEventListener("load",requestDraw);
-    return picture;
-  });
-  const pictureByName=new Map(studioAssets.map((name,index)=>[name,pictures[index]]));
+  const pendingImages=new WeakMap();
+  function deferredImage(url,label){
+    const image=new Image();
+    if(label==="high")image.fetchPriority="high";
+    image.addEventListener("load",requestDraw);
+    pendingImages.set(image,url);
+    return image;
+  }
+  function imageReady(image){
+    const url=pendingImages.get(image);
+    if(url){
+      pendingImages.delete(image);
+      image.src=window.chituPreviewAtlases?.[url] || url;
+    }
+    return Boolean(image?.naturalWidth);
+  }
+  const pictureByName=new Map(studioAssets.map(name=>[
+    name,deferredImage("./assets/"+window.chituContract.assets.file(name),
+      /^(?:court-(?:emperor-poses|women-poses|minister|discipline|clerk-pose-0|hairui-workstation-read))$/.test(name)?"high":undefined)
+  ]));
   const asset=name=>pictureByName.get(name);
   const hall=asset("court-hall-hd");
   const station=asset("court-desk");
@@ -117,7 +129,7 @@
   // 本朝代条未就绪（无此朝代/图未加载）时退回共用 walkSheet，不让人消失。
   const dynastyWalkSheet=dynasty=>{
     const side=dynasty && asset("court-walk-official-"+dynasty+"-side");
-    if(!side?.naturalWidth)return walkSheet;
+    if(!imageReady(side))return walkSheet;
     return {front:side,back:side,right:side,left:side};
   };
   const walkImage=(dynasty,direction)=>{
@@ -142,17 +154,26 @@
   // 不许中途换成通用行走条里的陌生人。通用条只留给本来就穿它的专职角色（跑腿等）。
   const dynastyWalkImage=(dynasty,direction,fallbackFigure)=>{
     const side=dynasty && asset("court-walk-official-"+dynasty+"-side");
-    if(side?.naturalWidth)return {image:side,frames:4};
-    if(fallbackFigure?.naturalWidth)return {image:fallbackFigure,frames:1};
+    if(imageReady(side))return {image:side,frames:4};
+    if(imageReady(fallbackFigure))return {image:fallbackFigure,frames:1};
     return {image:walkSheet[direction==="left"?"right":direction] || walkSheet.right,frames:4};
   };
-  let court3D, imagesRequested=false;
-  const createAnimation=()=>window.createCourtAnimation?.({emperor:emperorPoses,women:womenPoses,officers:officerPoses,right:rightAttendant,walk:emperorWalk,walkLeft:leftWalk,walkRight:rightWalk,embrace:embracePose,dance:danceSteps,lapPair,stair:stairLeft,stairRight,stairsBoth:womenStairs,troupe:troupePoses,
-    royalBack:asset("court-royal-back-round2"),royalStairs:asset("court-royal-stairs-round2"),
-    redStairs:asset("court-attendant-red-stairs-round2"),whiteStairs:asset("court-attendant-white-stairs-round2"),
-    redDance:asset("court-attendant-red-dance"),whiteDance:asset("court-attendant-white-dance"),
-    royalSide:asset("court-royal-side-round2"),turns:asset("court-turns")});
-  const hasCourt3D=()=>court3D && [emptyThrone,emperorPoses,womenPoses,officerPoses,emperorWalk,leftWalk,rightWalk,embracePose,danceSteps].every(image=>image.naturalWidth);
+  let court3D;
+  const createAnimation=()=>{
+    const images={emperor:emperorPoses,women:womenPoses,officers:officerPoses,right:rightAttendant,walk:emperorWalk,walkLeft:leftWalk,walkRight:rightWalk,embrace:embracePose,dance:danceSteps,lapPair,stair:stairLeft,stairRight,stairsBoth:womenStairs,troupe:troupePoses,
+      royalBack:asset("court-royal-back-round2"),royalStairs:asset("court-royal-stairs-round2"),
+      redStairs:asset("court-attendant-red-stairs-round2"),whiteStairs:asset("court-attendant-white-stairs-round2"),
+      redDance:asset("court-attendant-red-dance"),whiteDance:asset("court-attendant-white-dance"),
+      royalSide:asset("court-royal-side-round2"),turns:asset("court-turns")};
+    // The animation requests each sheet when it samples that pose.
+    const sheets={};
+    for(const [name,image] of Object.entries(images)){
+      Object.defineProperty(sheets,name,{get:()=>imageReady(image)?image:undefined});
+    }
+    return window.createCourtAnimation?.(sheets);
+  };
+  const openingCast=[emptyThrone,emperorPoses,womenPoses,rightAttendant];
+  const hasCourt3D=()=>court3D && openingCast.every(image=>image.naturalWidth);
   const profiles=window.courtBodyProfiles;
   const {groups:registeredGroups,seatFor,courtName}=window.chituContract;
   const floorX=scene.legacyFloorXScale;
@@ -240,23 +261,13 @@
   const modelCalib={heightM:1.70,frames:{}};
   let modelCalibReady=false;
   if(window.chituModelWire){
-    const returnBackImage=new Image();
-    returnBackImage.addEventListener("load",()=>requestDraw());
-    returnBackImage.src="./assets/"+burgundyReturnBack;
-    modelImages.set(burgundyReturnBack,returnBackImage);
-    for(const id of window.chituModelWire.MODEL_IDS)
+    modelImages.set(burgundyReturnBack,deferredImage("./assets/"+burgundyReturnBack));
+    for(const id of serviceModels){
       for(const frame of ["leave-line","approach","kneel","crawl","rise","return"]){
         const file="court-model-"+id+"-"+frame+"-calibrated.webp";
-        const image=new Image();
-        image.addEventListener("load",()=>requestDraw());
-        image.src="./assets/"+file+(file===olKneelFile?"?v=704dc0cff5":"");
-        modelImages.set(file,image);
+        modelImages.set(file,deferredImage("./assets/"+file+(file===olKneelFile?"?v=704dc0cff5":"")));
       }
-    for(const id of serviceModels){
-      const atlas=new Image();
-      atlas.addEventListener("load",()=>requestDraw());
-      atlas.src="./assets/court-model-"+id+"-work.webp";
-      modelImages.set(id+"-work",atlas);
+      modelImages.set(id+"-work",deferredImage("./assets/court-model-"+id+"-work.webp"));
     }
     fetch("./court-model-calibration.json?v=1cf2effa59").then(r=>r.ok?r.json():null).then(data=>{
       if(data){modelCalib.heightM=data.heightM || 1.70;modelCalib.frames=data.frames || {};modelCalibReady=true;requestDraw();}
@@ -323,7 +334,7 @@
   }
   function drawModelFigure(surface,file,x,z,mirror,sway=0){
     const image=modelImages.get(file),calib=modelCalib.frames[file];
-    if(!image?.naturalWidth || !calib)return;
+    if(!imageReady(image) || !calib)return;
     const point=window.courtProjectGround(projection,x,z);
     // 姿势比例：直立帧图内高＝身高，按身高归一；跪/爬/起身帧图内高不是身高，
     // 标定带 fitH/fitW（该姿势真实高/宽上限，米）时按高、宽两向取小缩放——
@@ -422,6 +433,13 @@
     const snap=new Map(modelWire.snapshot().assistants.map(item=>[item.workerId,item]));
     const now=Date.now();
     for(const model of active){
+      if(model.phase==="leave-line"){
+        for(const frame of ["approach","kneel","crawl","rise","return"]){
+          imageReady(modelImages.get("court-model-"+model.modelId+"-"+frame+"-calibrated.webp"));
+        }
+        imageReady(modelImages.get(model.modelId+"-work"));
+        if(model.modelId==="burgundy-velvet")imageReady(modelImages.get(burgundyReturnBack));
+      }
       const home=modelHome(window.chituModelWire.MODEL_IDS.indexOf(model.modelId));
       const front={x:model.x,z:model.z};
       let pose, file=model.asset;
@@ -430,9 +448,9 @@
         const seat=modelStationSeat(model.workerId);
         const atlas=modelImages.get(model.modelId+"-work");
         const begin=snap.get(model.workerId)?.phaseStart ?? now;
-        if(seat && model.asset===olKneelFile && now-begin<1200 && modelImages.get(olKneelFile)?.naturalWidth){
+        if(seat && model.asset===olKneelFile && now-begin<1200 && imageReady(modelImages.get(olKneelFile))){
           drawModelFigure(surface,olKneelFile,front.x,front.z,front.x>seat.x);
-        }else if(seat && atlas?.naturalWidth){
+        }else if(seat && imageReady(atlas)){
           drawDeskService(surface,seat,front,atlas,model.modelId,model.service,now-begin);
         }
         continue;
@@ -455,7 +473,7 @@
           const artFacesRight=rightFacingReturnArt.has(model.modelId);
           mirror=Math.abs(dx)>.01 && ((dx>0)!==artFacesRight);
           const away=walked.direction===(partial?"front":"back");
-          if(away && model.modelId==="burgundy-velvet" && modelImages.get(burgundyReturnBack)?.naturalWidth){
+          if(away && model.modelId==="burgundy-velvet" && imageReady(modelImages.get(burgundyReturnBack))){
             file=burgundyReturnBack;
             mirror=false;
           }else if(walked.direction===(partial?"back":"front") && artFacesRight){
@@ -592,7 +610,7 @@
   // 身高定比例、footX 锚脚、bottomGap 贴地（与模特帧同一套画法），不走官服染色。
   function drawTangbohuStanding(surface,pose,sway,heightRatio=1){
     const image=asset("court-tangbohu-stand");
-    if(!image?.naturalWidth)return null;
+    if(!imageReady(image))return null;
     const calib=TANGBOHU_STAND_CALIB;
     const point=window.courtProjectGround(projection,pose.x,pose.z);
     const scale=personHeight(profiles.officer,pose.z)/calib.height;
@@ -623,7 +641,7 @@
     const dress=person.group?.dress?.[0];
     const kneelStyle=folkStyles.includes(dress)?dress:dynasty;
     const kneeling=bowing && kneelStyle && asset("court-kneel-official-"+kneelStyle);
-    const hasKneel=Boolean(kneeling?.naturalWidth);
+    const hasKneel=imageReady(kneeling);
     const tangbohuStand=!hasKneel && !pose.walking && person.group?.persona==="tangbohu";
     let image,frames=1,frame=0;
     if(hasKneel){
@@ -638,13 +656,13 @@
       // 上朝站定＝面向皇帝：用各朝代背身站立图；没有朝代官服的（WB 工位）用通用背身图。
       const rear=dynasty && asset("court-handoff-official-"+dynasty+"-back");
       const sameUniform=dynasty && asset("court-handoff-official-"+dynasty);
-      image=rear?.naturalWidth ? rear : sameUniform?.naturalWidth ? sameUniform : rear ? null : walkSheet.back;
+      image=imageReady(rear) ? rear : imageReady(sameUniform) ? sameUniform : rear ? null : walkSheet.back;
       if(image===walkSheet.back){frames=4;frame=0;}
     }else{
       image=(dynasty && asset("court-handoff-official-"+dynasty)) || walkSheet.front;
       if(image===walkSheet.front){frames=4;frame=0;}
     }
-    if(!image?.naturalWidth)return;
+    if(!imageReady(image))return;
     let sway=0;
     if(walk.kind==="rest" && walk.phase==="hold" && walk.action)sway=restActionSway[walk.action]?.(time) || 0;
     const bow=bowing && !hasKneel
@@ -854,6 +872,10 @@
         gate:{x:spot.x,z:COURT_ENTRY_Z+row*.72}
       }));
       for(const {person,gather,gate} of courtEntries){
+        const [dress,dynasty]=person.group?.dress || [];
+        if(dynasty)imageReady(asset("court-handoff-official-"+dynasty+"-back"));
+        const kneelStyle=folkStyles.includes(dress)?dress:dynasty;
+        if(kneelStyle)imageReady(asset("court-kneel-official-"+kneelStyle));
         startSeatWalk(person,gather,{holdMs:Infinity,speed:COURT_WALK_SPEED,kind:"court",from:gate,startedAt:time});
       }
     }
@@ -1484,7 +1506,7 @@
   function drawChief(surface,time=0,collect=true){
     const t=(time||0)/1000;
     const pose=audienceSample?.pose || chief;
-    const walking=Boolean(pose.walking && asset("court-chief-walk-side")?.naturalWidth);
+    const walking=Boolean(pose.walking && imageReady(asset("court-chief-walk-side")));
     const paging=!audience && t%17<2.2;
     const image=asset(walking?"court-chief-walk-side":paging?"court-chief-turn-page":
       Math.floor(t/1.3)%2?"court-chief-inhale":"court-chief-idle");
@@ -1492,9 +1514,9 @@
     const frames=walking?4:1;
     const point=window.courtProjectGround(projection,pose.x,pose.z);
     const h=point.scale*stature*room.standingProjection*depthScale(pose.z);
-    const w=h*(image?.naturalWidth?image.naturalWidth/frames/image.naturalHeight:.53);
+    const w=h*(imageReady(image)?image.naturalWidth/frames/image.naturalHeight:.53);
     const hit={seat:chief,x:point.x,y:point.y-h*.48,width:Math.max(w*.55,h*.29),height:h*.55,mode:"待命"};
-    if(collect && image?.naturalWidth){
+    if(collect && imageReady(image)){
       const drawn=roleSprite(surface,image,pose,{stature,frames,frame:walking?pose.frame||0:0,mirror:walking && audienceSample.phase==="return"});
       if(drawn)drawRoleName("幕僚长",drawn.point,drawn.height,surface,{meters:stature,depthZ:pose.z,standing:personHeight(stature,pose.z)});
       if(time)zoneAudit.check("幕僚长","chief",pose.x,pose.z,{desks:deskZones});
@@ -1509,7 +1531,7 @@
     const at=pose || SWEEPER_HOME;
     const sprite=pose?.sprite || "idle";
     const image=asset("court-sweeper-"+sprite);
-    if(!image?.naturalWidth)return;
+    if(!imageReady(image))return;
     const direction=pose?.direction;
     const walking=sprite==="walk" || sprite==="return";
     // 去程素材向右，提袋回程素材向左。两张各自跟行进方向翻面。
@@ -1522,8 +1544,8 @@
   function drawHairui(surface,time){
     const batched=Boolean(time && time-rejectBatchedAt<2600);
     const composite=asset(batched?"court-hairui-workstation-mark":"court-hairui-workstation-read");
-    const workImage=composite?.naturalWidth ? composite : asset("court-hairui-workstation-read");
-    if(workImage?.naturalWidth){
+    const workImage=imageReady(composite) ? composite : asset("court-hairui-workstation-read");
+    if(imageReady(workImage)){
       const post=HAIRUI_WORKSTATION;
       const drawn=roleSprite(surface,workImage,post,{stature:profiles.officer*(profiles.seatedRatio/.72)});
       drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:post.z,standing:personHeight(profiles.officer,post.z)});
@@ -1534,7 +1556,7 @@
     atDepth(HAIRUI_POST.z-.03,()=>{
       surface.save();
       surface.translate(deskPoint.x,deskPoint.y);
-      if(emptyDesk.naturalWidth){
+      if(imageReady(emptyDesk)){
         const height=dw*emptyDesk.naturalHeight/emptyDesk.naturalWidth;
         surface.drawImage(emptyDesk,-dw*.73,-height,dw,height);
         surface.restore();
@@ -1552,7 +1574,7 @@
       surface.restore();
     });
     const image=asset(batched?"court-hairui-mark":"court-hairui-read");
-    if(image?.naturalWidth){
+    if(imageReady(image)){
       const drawn=roleSprite(surface,image,HAIRUI_POST,{stature:profiles.officer*(profiles.seatedRatio/.72),frames:1});
       if(drawn)drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:HAIRUI_POST.z,standing:personHeight(profiles.officer,HAIRUI_POST.z)});
     }
@@ -1662,7 +1684,7 @@
         image=picked.image;frames=picked.frames;frame=picked.frames>1?(pose.frame || 0):0;
       }
       else if(dynasty)image=asset("court-handoff-official-"+dynasty+(pose.carrying?"":"-empty"));
-      if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
+      if(!imageReady(image)){image=recovery;frames=1;frame=0;}
       roleSprite(surface,image,pose,{stature:profiles.officer*(pose.stance ?? 1),frames,frame,tint:seatTintOf(run.seat)});
       zoneAudit.check(id,"courier",pose.x,pose.z,{desks:deskZones});
     }
@@ -1672,11 +1694,11 @@
       const pose=runnerSample.pose, runnerDynasty=runnerRun.seat?.group?.dress?.[1];
       let image=null,frames=4,frame=pose.frame || 0;
       if(pose.walking)image=walkImage(runnerDynasty,pose.direction);
-      else if(runnerDynasty && asset("court-handoff-official-"+runnerDynasty)?.naturalWidth){
+      else if(runnerDynasty && imageReady(asset("court-handoff-official-"+runnerDynasty))){
         image=asset("court-handoff-official-"+runnerDynasty);frames=1;frame=0;
       }
       else image=asset("court-handoff-front");
-      if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
+      if(!imageReady(image)){image=recovery;frames=1;frame=0;}
       roleSprite(surface,image,pose,{stature:profiles.officer,frames,frame,tint:seatTintOf(runnerRun.seat)});
       zoneAudit.check("跑腿","courier",pose.x,pose.z,{desks:deskZones});
     }
@@ -1893,13 +1915,13 @@
     const anchor=projection(x,z+.64);
     const widthM=seat.group.depth<5 ? room.workstationNarrowM : room.workstationWideM;
     let w=scale*widthM*depthScale(z);
-    const away=(delivery?.seat===seat && Boolean(handoffPose?.worker) && emptyDesk.naturalWidth) || awaySeats.has(seat);
+    const away=(delivery?.seat===seat && Boolean(handoffPose?.worker) && imageReady(emptyDesk)) || awaySeats.has(seat);
     const imageIndex=(active?0:3)+(seat.group.deskVariation ?? groups.indexOf(seat.group)%3);
     const uniform=seat.group.dress && asset("court-uniform-"+seat.group.dress[0]+"-"+(active?"active":"rest"));
-    const choice=uniform?.naturalWidth ? uniform : desks[imageIndex];
-    const image=away || seat.tone==="unknown" ? emptyDesk : choice.naturalWidth ? choice :
-      active && deskOn.naturalWidth ? deskOn : seat.tone==="idle" && resting.naturalWidth ? resting : station;
-    const aspect=image.naturalWidth ? image.naturalHeight/image.naturalWidth : 1;
+    const choice=imageReady(uniform) ? uniform : desks[imageIndex];
+    const image=away || seat.tone==="unknown" ? emptyDesk : imageReady(choice) ? choice :
+      active && imageReady(deskOn) ? deskOn : seat.tone==="idle" && imageReady(resting) ? resting : station;
+    const aspect=imageReady(image) ? image.naturalHeight/image.naturalWidth : 1;
     const depthGap=projection(x,z+(seat.group.depth<5?1.64:2.05)).y-projection(x,z).y;
     w=Math.min(w,(depthGap*.66)/aspect);
     const h=w*aspect;
@@ -1914,7 +1936,7 @@
     if(on && surface===ctx) {
       plate(x,z,1.83,1.56,"#328d9039","#9bffdfb8");
     }
-    if(image?.naturalWidth) {
+    if(imageReady(image)) {
       surface.translate(anchor.x,anchor.y);
       // 朝堂页：在干工位加轻微身体起伏（呼吸式浮动，约 ±0.011h），静帧截图也能看出在动；大屏页不加。
       if(!screenMode && active && time && !away) surface.translate(0,Math.sin(time/430+seat.x*2.7+seat.z*1.3)*h*.011);
@@ -2010,7 +2032,7 @@
   }
 
   function roleSprite(surface,image,pose,style={}){
-    if(!image?.naturalWidth)return null;
+    if(!imageReady(image))return null;
     const count=style.frames || 1;
     const vat=style.frame ?? 0;
     const point=window.courtProjectGround(projection,pose.x,pose.z);
@@ -2059,35 +2081,35 @@
         image=asset(fromCast && pose.direction==="front" ? "court-handoff-front"
           : fromCast && pose.direction==="back" ? "court-handoff-back" : "court-handoff-side");
       }else image=dutyAssets[actor.profile];
-      if(image?.naturalWidth){frames=4;frame=pose.frame || 0;}
+      if(imageReady(image)){frames=4;frame=pose.frame || 0;}
       else image=actor.image;
       if(fromCast && actor.profile==="historian"){
         const standing=asset(pose.direction==="front" ? "court-historian-front" : "court-historian-back");
-        if(standing?.naturalWidth){image=standing;frames=1;frame=0;}
+        if(imageReady(standing)){image=standing;frames=1;frame=0;}
       }
-      if(handoff && !pose.walking && asset("court-handoff-minister").naturalWidth){
+      if(handoff && !pose.walking && imageReady(asset("court-handoff-minister"))){
         image=asset("court-handoff-minister");frames=1;frame=0;
       }
       const turning=asset("court-turns");
-      if(pose.turning && actor.profile!=="salvage" && turning?.naturalWidth){
+      if(pose.turning && actor.profile!=="salvage" && imageReady(turning)){
         image=turning;frames=3;frame=actor.profile==="minister"?1:2;
         feet={...feet,direction:pose.turning<0?"left":"right"};
       }
       stature=profiles[actor.profile];
-    }else if(actor===actors[0] && completionSample?.phase==="dwell" && asset("court-handoff-minister")?.naturalWidth){
+    }else if(actor===actors[0] && completionSample?.phase==="dwell" && imageReady(asset("court-handoff-minister"))){
       // 第 4 条：交接人停在宰相面前交卷时，宰相换接卷姿（现成 court-handoff-minister 图）
       image=asset("court-handoff-minister");frames=1;frame=0;
     }else if(activity && time){
       const emphasis=actor.profile==="historian" && time-lastFinished<1900;
       const writing=actor.profile==="historian" ? workingCount>0 : actor.tone==="run";
       const cycle=emphasis?1:Math.floor(time/(actor.profile==="historian"?330:1100))%2;
-      if(actor.profile==="historian" && patrolFrame.chat?.kind==="historian" && !emphasis && actor.alternate?.naturalWidth)
+      if(actor.profile==="historian" && patrolFrame.chat?.kind==="historian" && !emphasis && imageReady(actor.alternate))
         image=actor.alternate;
-      else if((emphasis || writing) && dutyAssets[actor.profile]?.[cycle]?.naturalWidth)image=dutyAssets[actor.profile][cycle];
+      else if((emphasis || writing) && imageReady(dutyAssets[actor.profile]?.[cycle]))image=dutyAssets[actor.profile][cycle];
     }
     const point=window.courtProjectGround(projection,feet.x,feet.z);
     const h=point.scale*stature*room.standingProjection*depthScale(feet.z);
-    const w=h*(image?.naturalWidth ? image.naturalWidth/frames/image.naturalHeight : .53);
+    const w=h*(imageReady(image) ? image.naturalWidth/frames/image.naturalHeight : .53);
     if(collect){
       const drawn=roleSprite(surface,image,feet,{stature,frames,frame,mirror:Boolean(handoff && !pose.walking && pose.direction==="right")});
       if(drawn){
@@ -2103,7 +2125,7 @@
   const pilgrimProps=window.courtZones.PILGRIM_PROPS;
   function drawPilgrimProps(surface){
     const table=asset("court-pilgrim-table"),cushion=asset("court-pilgrim-cushion");
-    if(table?.naturalWidth){
+    if(imageReady(table)){
       const p=pilgrimProps.table, point=projection(p.x,p.z);
       // 经案连椅约 1.6 米宽，跟工位桌用同一把尺（宽度×景深）。
       const w=point.scale*1.6*depthScale(p.z), h=w*table.naturalHeight/table.naturalWidth;
@@ -2111,7 +2133,7 @@
       atDepth(p.z,()=>{surface.save();surface.fillStyle="#140b0660";surface.beginPath();surface.ellipse(point.x,point.y-1,w*.45,h*.04,0,0,Math.PI*2);surface.fill();
         surface.drawImage(table,point.x-w/2,point.y-h,w,h);surface.restore();});
     }
-    if(cushion?.naturalWidth){
+    if(imageReady(cushion)){
       const p=pilgrimProps.cushion, point=projection(p.x,p.z);
       const w=point.scale*.55*depthScale(p.z), h=w*cushion.naturalHeight/cushion.naturalWidth;
       atDepth(p.z-.3,()=>surface.drawImage(cushion,point.x-w/2,point.y-h*.78,w,h));
@@ -2134,7 +2156,7 @@
       const feet=movingNow?move:pilgrim;
       const walking=Boolean(movingNow && move.walking);
       const walkImage=asset("court-pilgrim-walk");
-      const chosen=walking && walkImage?.naturalWidth?walkImage:nominal?.naturalWidth?nominal:pilgrim.image;
+      const chosen=walking && imageReady(walkImage)?walkImage:imageReady(nominal)?nominal:pilgrim.image;
       const sprite=roleSprite(surface,chosen,feet,{
         stature:profiles.officer*(pilgrim.seated?.70:1),
         frames:walking && chosen===walkImage?4:1,frame:walking?move.frame:0,
@@ -2202,8 +2224,8 @@
       const walkImages={front:guardFront,back:guardBack,left:guardWalk,right:guardWalk};
       const idleIndex={front:0,right:1,left:1,back:2};
       const walkingSheet=walkImages[pose.direction];
-      const image=pose.moving && walkingSheet.naturalWidth ? walkingSheet : guardIdle.naturalWidth?guardIdle:guard;
-      if(!image.naturalWidth)continue;
+      const image=pose.moving && imageReady(walkingSheet) ? walkingSheet : imageReady(guardIdle)?guardIdle:guard;
+      if(!imageReady(image))continue;
       const count=image===guardIdle?3:image===guard?1:4;
       const sprite=image===guardIdle?idleIndex[pose.direction]:image===guard?0:pose.frame;
       const frameWidth=image.naturalWidth/count;
@@ -2269,7 +2291,7 @@
         image=walkImage(dynasty,worker.direction);
         frames=4;frame=worker.frame || 0;
       } else image=asset("court-handoff-official-"+dynasty+(worker.carrying?"":"-empty"));
-      if(!image?.naturalWidth){image=recovery;frames=1;frame=0;}
+      if(!imageReady(image)){image=recovery;frames=1;frame=0;}
       roleSprite(surface,image,worker,{stature:profiles.officer*(worker.stance ?? 1),frames,frame,tint:seatTintOf(delivery.seat)});
       zoneAudit.check("交货人","courier",worker.x,worker.z,{desks:deskZones.filter(box=>box.name!=="工位桌 "+delivery.seat.name)});
     }
@@ -2295,7 +2317,7 @@
     // 2026-12-04 老板令：两位侍女先摘除（回退画法同步停画），待新图替换后再恢复。
     return;
     for(const {x,z,image} of attendants) {
-      if(!image.naturalWidth)continue;
+      if(!imageReady(image))continue;
       const point=projection(x,z);
       const height=point.scale*profiles.officer*room.standingProjection*depthScale(z);
       const width=height*image.naturalWidth/image.naturalHeight;
@@ -2464,7 +2486,7 @@
     // The high-resolution insert occupies the original face crop in the hall artwork.
     if(hasCourt3D()) {
       ctx.drawImage(emptyThrone,left+(823/1774)*drawWidth,origin.y+(70/887)*drawHeight,(130/1774)*drawWidth,(96/887)*drawHeight);
-    } else if(faceDetail.naturalWidth) {
+    } else if(imageReady(faceDetail)) {
       const {x,y,width,height}=faceCrop;
       ctx.drawImage(faceDetail,left+x*drawWidth,origin.y+y*drawHeight,width*drawWidth,height*drawHeight);
     }
@@ -2525,8 +2547,8 @@
     const vertical=pose.direction==="front" || pose.direction==="back";
     const variant=(pose.moving?"run":"idle")+"-"+pose.direction;
     const sheet=vertical ? asset("court-yorkie-"+variant)
-      : pose.moving && yorkieRun.naturalWidth ? yorkieRun : yorkieClear.naturalWidth?yorkieClear:yorkieRest;
-    if(!sheet?.naturalWidth)return;
+      : pose.moving && imageReady(yorkieRun) ? yorkieRun : imageReady(yorkieClear)?yorkieClear:yorkieRest;
+    if(!imageReady(sheet))return;
     const point=window.courtProjectGround(projection,pose.x,pose.z);
     const height=point.scale*profiles.yorkie*yorkieScale*room.standingProjection*depthScale(pose.z);
     const frameWidth=sheet.naturalWidth/(vertical && !pose.moving?1:4);
@@ -2554,18 +2576,18 @@
   }
 
   function drawHound(x,z,surface,breed,time=0,group=null,seatName=null) {
-    const running=schnauzerClearRun.naturalWidth?schnauzerClearRun:schnauzerRun;
-    const resting=schnauzerClear.naturalWidth?schnauzerClear:schnauzerRest;
-    if(!hound.naturalWidth && !resting.naturalWidth)return;
+    const running=imageReady(schnauzerClearRun)?schnauzerClearRun:schnauzerRun;
+    const resting=imageReady(schnauzerClear)?schnauzerClear:schnauzerRest;
+    if(!imageReady(resting) && !imageReady(hound))return;
     const seed=Math.abs(Math.round(x*199+z*273));
     const period=17500+seed%7200;
     const t=time ? (time+(seed%17000))%period : 0;
-    const run=t>=11400 && t<14800 && running.naturalWidth;
+    const run=t>=11400 && t<14800 && imageReady(running);
     const p=run ? (t-11400)/3400 : 0;
     const travel=run ? (p<.5 ? p*2 : (1-p)*2) : 0;
     const restPose=t<6400?0:t<10400?1:t<11150?2:t<15140?3:0;
-    const image=run ? running : resting.naturalWidth?resting:hound;
-    if(!image.naturalWidth)return;
+    const image=run ? running : imageReady(resting)?resting:hound;
+    if(!imageReady(image))return;
     const frameWidth=image===hound?image.naturalWidth:image.naturalWidth/4;
     const project=projection;
     const origin=project(x,z);
@@ -2784,8 +2806,8 @@
     }
     const schnauzerCast=castWalks.get("雪纳瑞");
     if(schnauzerCast?.pose){
-      const sheet=schnauzerClear.naturalWidth?schnauzerClear:schnauzerRest;
-      if(sheet?.naturalWidth){
+      const sheet=imageReady(schnauzerClear)?schnauzerClear:schnauzerRest;
+      if(imageReady(sheet)){
         const pose=schnauzerCast.pose;
         const drawn=roleSprite(traffic,sheet,pose,{stature:profiles.schnauzer,frames:4,
           frame:pose.walking?(pose.frame || 0):Math.floor(timestamp/2400)%4});
@@ -2899,10 +2921,9 @@
   function render(timestamp){
     scheduled=0;
     if(wall.hidden || !ctx)return;
-    if(!imagesRequested) {
-      imagesRequested=true;
+    if(!court3D){
+      openingCast.forEach(imageReady);
       court3D=createAnimation();
-      for(const [index,url] of imageNames.entries()) pictures[index].src=window.chituPreviewAtlases?.[url] || url;
     }
     const bounds=canvas.getBoundingClientRect();
     if(!bounds.width || !bounds.height)return;
@@ -2926,7 +2947,7 @@
     hallFrame=photographFrame(origin,end,!screenMode && Boolean(continuousHall.naturalWidth));
     projection=(x,z)=>({x:hallFrame.left+(x/width+.5)*hallFrame.width,
       y:hallFrame.top+(z/depth+.5)*hallFrame.height,scale:hallFrame.height/room.depthM});
-    if(!drawContinuousHall() && hall.naturalWidth) {
+    if(!drawContinuousHall() && imageReady(hall)) {
       if(screenMode && camera.zoom===1 && (origin.y>1 || end.y<size.height-1)) {
         ctx.save();
         ctx.globalAlpha=.22;

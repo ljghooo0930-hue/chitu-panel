@@ -61,17 +61,6 @@ self.addEventListener("activate", event => {
   })());
 });
 
-self.addEventListener("message", event => {
-  if (!Array.isArray(event.data?.urls)) return;
-  const urls = [...new Set(event.data.urls.map(staticURL).filter(Boolean).map(url => url.href))];
-  event.waitUntil((async () => {
-    // Warm only the files this page actually requested, in small batches.
-    for (let offset = 0; offset < urls.length; offset += 6) {
-      await Promise.allSettled(urls.slice(offset, offset + 6).map(url => cached(new URL(url))));
-    }
-  })());
-});
-
 async function serve(request, url) {
   const range = request.headers.get("Range");
   if (!range) return cached(url);
