@@ -629,7 +629,7 @@
       // 上朝站定＝面向皇帝：用各朝代背身站立图；没有朝代官服的（WB 工位）用通用背身图。
       const rear=dynasty && asset("court-handoff-official-"+dynasty+"-back");
       const sameUniform=dynasty && asset("court-handoff-official-"+dynasty);
-      image=rear?.naturalWidth ? rear : sameUniform?.naturalWidth ? sameUniform : dynasty ? null : walkSheet.back;
+      image=rear?.naturalWidth ? rear : sameUniform?.naturalWidth ? sameUniform : rear ? null : walkSheet.back;
       if(image===walkSheet.back){frames=4;frame=0;}
     }else{
       image=(dynasty && asset("court-handoff-official-"+dynasty)) || walkSheet.front;
@@ -642,7 +642,7 @@
       ? Math.sin(Math.PI*clamp((time-sceneState.phaseAt)/COURT_BOW_MS,0,1)) : 0;
     const heightRatio=1-bow*.28;
     const drawn=tangbohuStand ? drawTangbohuStanding(surface,pose,sway,heightRatio)
-      : roleSprite(surface,image,pose,{stature:profiles.officer*(hasKneel?.60:1),frames,frame,sway,heightRatio,tint:walk.kind==="court"?undefined:seatTintOf(person)});
+      : roleSprite(surface,image,pose,{stature:profiles.officer*(hasKneel ? .60 : 1),frames,frame,sway,heightRatio,tint:walk.kind==="court"?undefined:seatTintOf(person)});
     if(!drawn)return;
     movingHits.set(person,{seat:person,x:drawn.point.x,y:drawn.point.y-drawn.height*.5,
       width:drawn.width*.5,height:drawn.height*.5});
