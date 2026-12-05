@@ -1811,7 +1811,7 @@
       surface.font=NAME_LEVELS[n.level].weight+" "+n.font+"px "+NAME_FONT;
       if(!unoutlinedRoles.has(n.text)){
         surface.strokeStyle="#1c120ce6";
-        surface.lineWidth=Math.max(2,n.font*.2);
+        surface.lineWidth=Math.max(1,n.font*.09);
         surface.strokeText(n.text,n.x,n.y);
       }
       surface.fillStyle=n.level==="seat"?"#fbf1dc":"#fff3da";
@@ -1826,7 +1826,11 @@
     surface.save();
     const sub=font*.62;
     surface.font="700 "+font+"px "+NAME_FONT;
-    const w1=surface.measureText(lines[0]).width;
+    const [,title,seatCount]=lines[0].match(/^(.*?)( · \d+ 席)$/u) || [null,lines[0],""];
+    const titleWidth=surface.measureText(title).width;
+    surface.font="600 "+font*.8+"px "+NAME_FONT;
+    const seatCountWidth=seatCount ? surface.measureText(seatCount).width : 0;
+    const w1=titleWidth+seatCountWidth;
     surface.font="500 "+sub+"px "+NAME_FONT;
     const w2=lines[1]?surface.measureText(lines[1]).width:0;
     const padX=font*.5,padY=font*.28;
@@ -1845,7 +1849,11 @@
     gold.addColorStop(0,"#fff0c4");gold.addColorStop(.45,"#f2c873");gold.addColorStop(1,"#c48a35");
     surface.fillStyle=gold;surface.textBaseline="top";surface.textAlign="left";
     surface.font="700 "+font+"px "+NAME_FONT;
-    surface.fillText(lines[0],left+padX,top+padY);
+    surface.fillText(title,left+padX,top+padY);
+    if(seatCount){
+      surface.font="600 "+font*.8+"px "+NAME_FONT;
+      surface.fillText(seatCount,left+padX+titleWidth,top+padY+font*.15);
+    }
     if(lines[1]){surface.font="500 "+sub+"px "+NAME_FONT;surface.fillStyle="#e9cf98";surface.fillText(lines[1],left+padX,top+padY+font*1.12);}
     surface.restore();
     teamTags.push({left,top,right:left+w,bottom,text:lines[0]});
