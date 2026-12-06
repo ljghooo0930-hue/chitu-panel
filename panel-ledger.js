@@ -71,6 +71,15 @@
     sec.appendChild(el("div", "font-weight:700", title + "（" + items.length + "）"));
     items.forEach(function (t) {
       var row = el("div", "padding:2px 0");
+      if (t.slot) row.dataset.ledgerSlot = t.slot;
+      row.dataset.ledgerTicket = t.ticket_no;
+      row.addEventListener("mouseenter", function () {
+        var canvas = document.querySelector(".studio-canvas");
+        var lamp = JSON.parse(canvas?.dataset.ledgerLamps || "{}")[t.slot];
+        var linked = lamp && lamp.asOf === body.dataset.ledgerAsOf;
+        row.title = [t.slot, linked && (lamp.label + "（" + lamp.seat + "） · 灯" +
+          (lamp.lit ? "亮" : "灭"))].filter(Boolean).join(" · ");
+      });
       var label = renderItem(t);
       var marks = t.abnormal_reasons || [];
       if (marks.includes("加急 Q1")) label += " · 加急 Q1";
@@ -133,8 +142,15 @@
     renderCounts(remaining > 0 && meta && meta.as_of === feed.as_of ? meta.today : null);
     if (remaining > 0) expirationTimer = setTimeout(function () {
       freshness.hidden = false;
+      publishLamps(null);
       renderCounts(null);
     }, remaining);
+  }
+
+  function publishLamps(batch) {
+    if (batch) body.dataset.ledgerAsOf = batch.asOf;
+    else delete body.dataset.ledgerAsOf;
+    window.dispatchEvent(new CustomEvent("chitu:ledger-lamps", {detail: batch}));
   }
 
   function render(feed, meta) {
@@ -145,6 +161,7 @@
         window.dispatchEvent(new CustomEvent("chitu:ledger-feed", {detail: feed}));
       }
       var tickets = feed.tickets || [];
+      var paired = meta && meta.as_of === feed.as_of && Date.parse(meta.expires_at) > Date.now();
       var by = function (state) {
         return tickets.filter(function (t) { return t.main_state === state; });
       };
@@ -194,6 +211,7 @@
         ? ("更新时刻 " + fmtClock(feed.as_of) + (stale ? " · " + stale + " 单过期（10 分钟未更新）" : ""))
         : "更新时刻未知";
       body.appendChild(el("div", "color:#777;margin-top:6px", staleNote + " · 单据状态以主账为准"));
+      publishLamps(paired ? {asOf: feed.as_of, tickets: tickets} : null);
     } catch (e) { /* 模块失败不许影响面板 */ }
   }
 

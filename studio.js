@@ -1263,6 +1263,18 @@
   }
   setInterval(updateLiveStaleBadge,30000);
   let liveSeats=null, liveWorkingCount=null, wbSeats=null;
+  // 桌灯单独接公共账本，既有值班状态、人物姿态和游戏仍由原有逻辑驱动。
+  const ledgerLampSlots=new Map([["亲妈 2","local-slot-1"],["CO#1","codex-slot-1"]]);
+  let ledgerLampBatch=null;
+  let paintedLedgerLamps={};
+  if(!screenMode)window.addEventListener("chitu:ledger-lamps",({detail})=>{
+    ledgerLampBatch=detail;
+    for(const [seat,button] of buttons){
+      const slot=ledgerLampSlots.get(seat.name);
+      if(slot)button.title=detail ? slot : "";
+    }
+    requestDraw(true);
+  });
   function applyLiveSeats(){
     if(!liveSeats)return;
     for(const [name,state] of liveSeats){
@@ -2024,7 +2036,14 @@
       // 第 10 条：桌角信堆（events.pile 定件数与最老一封的年龄档）
       const pileInfo=seatPiles.get(seat.name);
       if(pileInfo)drawPileStack(surface,seat.x+(widthM/2-.28),seat.z+.48,pileInfo);
-      if(active && !away){
+      const slot=!screenMode && ledgerLampSlots.get(seat.name);
+      const batch=slot && ledgerLampBatch;
+      const tickets=batch?.tickets.filter(ticket=>ticket.slot===slot) || [];
+      const lampOn=slot ? tickets.some(ticket=>ticket.main_state==="IN_PROGRESS" &&
+        !ticket.stale && Date.parse(ticket.lease_expiry)>Date.parse(batch.asOf)) : active && !away;
+      if(batch)paintedLedgerLamps[slot]={seat:seat.name,label:displayName(seat),lit:lampOn,
+        x:anchor.x,y:anchor.y,asOf:batch.asOf,tickets:tickets.map(ticket=>ticket.ticket_no)};
+      if(lampOn){
         // 朝堂页：光束呼吸闪烁（透明度 0.24↔0.50，周期约 3.3s），静帧截图也能分辨；大屏页保持原静态光束（0.37）。
         const glowA=!screenMode && time ? .37+.13*Math.sin(time/520+seat.x*3.1+seat.z) : .37;
         const beam=surface.createRadialGradient(-w*.12,-h*.56,0,-w*.12,-h*.56,w*.38);
@@ -2894,7 +2913,10 @@
     for(const group of activeGroups) groupDeck(group,traffic);
     deskServiceFrames=[];
     drawModelTeam(traffic,moving?timestamp:0);
+    paintedLedgerLamps={};
     depthLayers.sort((a,b)=>a.z-b.z).forEach(layer=>layer.paint());
+    const lampReadout=JSON.stringify(paintedLedgerLamps);
+    if(!screenMode && canvas.dataset.ledgerLamps!==lampReadout)canvas.dataset.ledgerLamps=lampReadout;
     if(patrolHit)placeHit(patrolHit);
     for(const hit of movingHits.values())if(buttons.has(hit.seat))placeHit(hit);
     if(guardMeasurement && guardMeasurement.x>=Math.max(hallBounds.left,0) &&
