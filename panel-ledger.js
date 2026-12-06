@@ -72,7 +72,11 @@
     items.forEach(function (t) {
       var row = el("div", "padding:2px 0");
       var label = renderItem(t);
-      if (t.abnormal) label += " · ⚠ " + ((t.abnormal_reasons || []).join("、") || "异常");
+      var marks = t.abnormal_reasons || [];
+      if (marks.includes("加急 Q1")) label += " · 加急 Q1";
+      if (t.abnormal) label += " · ⚠ " + (marks.filter(function (mark) {
+        return mark !== "加急 Q1";
+      }).join("、") || "异常");
       row.appendChild(el("div", t.abnormal ? "font-weight:700;color:#9a301e" : null, label));
       if (Object.prototype.hasOwnProperty.call(t, "total_seconds")) {
         var details = el("details", "overflow-wrap:anywhere");
