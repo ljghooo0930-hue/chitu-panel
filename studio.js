@@ -1122,7 +1122,10 @@
     if(seat?.group) {
       seatName.textContent=displayName(seat);
       const task=(seat.jobPlain || seat.job || "").trim();
-      seatJob.textContent=task || (seat.tone==="idle"?"当前空闲":"暂无当前任务记录");
+      const ticket=seatWorkTicket(seat);
+      seatJob.textContent=screenMode ? task || (seat.tone==="idle"?"当前空闲":"暂无当前任务记录") :
+        ticket ? "在干活 · "+ticket.ticket_no : ledgerLampSlots.has(seat.name) && ledgerLampBatch ?
+          "当前无有效在干票" : "暂无主账在干记录";
       seatJob.title="";
       seatJob.hidden=false;
       seatTeam.hidden=true;
@@ -1263,17 +1266,38 @@
   }
   setInterval(updateLiveStaleBadge,30000);
   let liveSeats=null, liveWorkingCount=null, wbSeats=null;
-  // 桌灯单独接公共账本，既有值班状态、人物姿态和游戏仍由原有逻辑驱动。
+  // 朝堂席位的亮屏、光束和在干文字共用主账工位及有效租约。
   const ledgerLampSlots=new Map([["亲妈 2","local-slot-1"],["CO#1","codex-slot-1"]]);
   let ledgerLampBatch=null;
-  let paintedLedgerLamps={};
+  let paintedLedgerLamps={}, paintedSeatWork={};
+  const activeSeatTickets=new Map();
+  let leaseTimer;
+  function refreshSeatLeases(){
+    clearTimeout(leaseTimer);
+    activeSeatTickets.clear();
+    const now=Date.now();
+    const asOf=Date.parse(ledgerLampBatch?.asOf);
+    let nextExpiry=Infinity;
+    for(const ticket of ledgerLampBatch?.tickets || []){
+      const expires=Date.parse(ticket.lease_expiry);
+      if(ticket.main_state!=="IN_PROGRESS" || ticket.stale || !(expires>Math.max(now,asOf)))continue;
+      if(!activeSeatTickets.has(ticket.slot))activeSeatTickets.set(ticket.slot,ticket);
+      nextExpiry=Math.min(nextExpiry,expires);
+    }
+    if(Number.isFinite(nextExpiry))leaseTimer=setTimeout(refreshSeatLeases,nextExpiry-now);
+    if(selected?.group)select(selected);
+    else requestDraw(true);
+  }
+  const seatWorkTicket=seat=>activeSeatTickets.get(ledgerLampSlots.get(seat.name));
+  const seatWorkLabel=seat=>screenMode ? (isWorking(seat)?displayName(seat):"") :
+    (seatWorkTicket(seat)?"在干活":"");
   if(!screenMode)window.addEventListener("chitu:ledger-lamps",({detail})=>{
     ledgerLampBatch=detail;
     for(const [seat,button] of buttons){
       const slot=ledgerLampSlots.get(seat.name);
       if(slot)button.title=detail ? slot : "";
     }
-    requestDraw(true);
+    refreshSeatLeases();
   });
   function applyLiveSeats(){
     if(!liveSeats)return;
@@ -1578,7 +1602,11 @@
     const workImage=imageReady(composite) ? composite : asset("court-hairui-workstation-read");
     if(imageReady(workImage)){
       const post=HAIRUI_WORKSTATION;
-      const drawn=roleSprite(surface,workImage,post,{stature:profiles.officer*(profiles.seatedRatio/.72),groundContact:true});
+      // 屏幕烘焙在海瑞合成图内。沿内屏轮廓绘制熄屏，保留原人物、桌子和封驳动作。
+      const screenOff=screenMode ? null : [[.197,.142],[.402,.121],[.425,.302],[.222,.333]];
+      const drawn=roleSprite(surface,workImage,post,{stature:profiles.officer*(profiles.seatedRatio/.72),groundContact:true,screenOff});
+      if(screenOff)paintedSeatWork["海瑞"]={slot:null,lit:false,label:"",image:workImage.getAttribute("src"),
+        activeImage:false,ticket:null,x:drawn.point.x,y:drawn.point.y};
       drawRoleName("海瑞",drawn.point,drawn.height,surface,{meters:profiles.officer,depthZ:post.z,standing:personHeight(profiles.officer,post.z)});
       return;
     }
@@ -1940,7 +1968,9 @@
   const wbIdleFringeCrop={"ming-crane":38,"qing-crane":67,"tang-purple":4};
   function drawFurniture(seat,surface=ctx,time=0,paint=true) {
     const {x,z}=seat;
-    const active=isWorking(seat);
+    const ticket=seatWorkTicket(seat);
+    const active=screenMode ? isWorking(seat) : Boolean(ticket);
+    const idle=seat.tone==="idle" || (!screenMode && seat.tone==="run" && !active);
     const on=selected===seat;
     const scale=projection(x,z).scale;
     const anchor=projection(x,z+.64);
@@ -1950,8 +1980,8 @@
     const imageIndex=(active?0:3)+(seat.group.deskVariation ?? groups.indexOf(seat.group)%3);
     const uniform=seat.group.dress && asset("court-uniform-"+seat.group.dress[0]+"-"+(active?"active":"rest"));
     const choice=imageReady(uniform) ? uniform : desks[imageIndex];
-    const image=away || seat.tone==="unknown" ? emptyDesk : imageReady(choice) ? choice :
-      active && imageReady(deskOn) ? deskOn : seat.tone==="idle" && imageReady(resting) ? resting : station;
+    const image=away || (!active && seat.tone==="unknown") ? emptyDesk : imageReady(choice) ? choice :
+      active && imageReady(deskOn) ? deskOn : idle && imageReady(resting) ? resting : station;
     const aspect=imageReady(image) ? image.naturalHeight/image.naturalWidth : 1;
     const depthGap=projection(x,z+(seat.group.depth<5?1.64:2.05)).y-projection(x,z).y;
     w=Math.min(w,(depthGap*.66)/aspect);
@@ -1975,13 +2005,18 @@
       if(x>0) surface.scale(-1,1);
       surface.filter=["none","brightness(0.87) saturate(0.86)","brightness(1.12) saturate(0.93)"][seat.variant];
       // 朝堂页：空闲工位压暗，与在干的提亮＋打字＋光束一眼分开（大屏页不走这条）。
-      if(!screenMode && seat.tone==="idle")surface.filter=(surface.filter==="none"?"":surface.filter+" ")+"brightness(0.68) saturate(0.75)";
+      if(!screenMode && idle)surface.filter=(surface.filter==="none"?"":surface.filter+" ")+"brightness(0.68) saturate(0.75)";
       const crop=!active && image===uniform && wbStations.includes(seat) ? wbIdleFringeCrop[seat.group.dress[0]] : 0;
       if(crop){
         const top=h*crop/image.naturalHeight;
         surface.drawImage(image,0,crop,image.naturalWidth,image.naturalHeight-crop,-w/2,-h+top,w,h-top);
       }else{
         surface.drawImage(image,-w/2,-h,w,h);
+      }
+      // 唐伯虎的休息图也带亮屏，沿原图内屏轮廓熄屏。
+      if(!screenMode && !active && !away && image===uniform && seat.name===TANGBOHU_SEAT){
+        face([[.217,.169],[.435,.147],[.466,.314],[.247,.356]].map(([x,y])=>({x:(x-.5)*w,y:(y-1)*h})),
+          "#151719",null,1,surface);
       }
       if(active && !away && image===deskOn) {
         const sx=-w/2,sy=-h;
@@ -2036,13 +2071,17 @@
       // 第 10 条：桌角信堆（events.pile 定件数与最老一封的年龄档）
       const pileInfo=seatPiles.get(seat.name);
       if(pileInfo)drawPileStack(surface,seat.x+(widthM/2-.28),seat.z+.48,pileInfo);
-      const slot=!screenMode && ledgerLampSlots.get(seat.name);
-      const batch=slot && ledgerLampBatch;
-      const tickets=batch?.tickets.filter(ticket=>ticket.slot===slot) || [];
-      const lampOn=slot ? tickets.some(ticket=>ticket.main_state==="IN_PROGRESS" &&
-        !ticket.stale && Date.parse(ticket.lease_expiry)>Date.parse(batch.asOf)) : active && !away;
-      if(batch)paintedLedgerLamps[slot]={seat:seat.name,label:displayName(seat),lit:lampOn,
-        x:anchor.x,y:anchor.y,asOf:batch.asOf,tickets:tickets.map(ticket=>ticket.ticket_no)};
+      const lampOn=screenMode ? active && !away : active;
+      if(!screenMode){
+        const slot=ledgerLampSlots.get(seat.name) || null;
+        const label=awaySeats.has(seat) ? "" : seatWorkLabel(seat);
+        const position={x:anchor.x,y:anchor.y};
+        paintedSeatWork[seat.name]={slot,lit:lampOn,label,image:image.getAttribute("src"),
+          activeImage:active && !away,ticket:ticket?.ticket_no || null,...position};
+        if(slot && ledgerLampBatch)paintedLedgerLamps[slot]={seat:seat.name,label:displayName(seat),
+          lit:lampOn,...position,asOf:ledgerLampBatch.asOf,
+          tickets:ledgerLampBatch.tickets.filter(row=>row.slot===slot).map(row=>row.ticket_no)};
+      }
       if(lampOn){
         // 朝堂页：光束呼吸闪烁（透明度 0.24↔0.50，周期约 3.3s），静帧截图也能分辨；大屏页保持原静态光束（0.37）。
         const glowA=!screenMode && time ? .37+.13*Math.sin(time/520+seat.x*3.1+seat.z) : .37;
@@ -2133,6 +2172,8 @@
       if(style.mirror || pose.direction==="left")surface.scale(-1,1);
       surface.drawImage(image,vat*frameWidth,0,frameWidth,image.naturalHeight,left,top,w,imageHeight);
       if(style.tint!==undefined)surface.filter="none";
+      if(style.screenOff)face(style.screenOff.map(([x,y])=>({x:left+x*w,y:top+y*imageHeight})),
+        "#151719",null,1,surface);
       surface.restore();
     });
     return {point,height:h,width:w};
@@ -2268,10 +2309,11 @@
       station.jobRaw=state.task || "";
       station.status=state.status || "";
       atDepth(station.z+.64,()=>drawFurniture(station,surface,time));
-      if(state.tone==="run" && !awaySeats.has(station)){
+      const label=screenMode && state.tone==="run" ? state.plain || state.task || "WorkBuddy" : seatWorkLabel(station);
+      if(label && !awaySeats.has(station)){
         // 工位名牌跟工位席同一落点：钉在桌前正下方固定距离（0.13 米）。
         const point=projection(station.x,station.z+.64);
-        queueSeatName(state.plain || state.task || "WorkBuddy",point.x,point.y+point.scale*.13,
+        queueSeatName(label,point.x,point.y+point.scale*.13,
           personHeight(profiles.officer,station.z),station.z+.64);
       }
     }
@@ -2776,6 +2818,8 @@
     if(moving)zoneAudit.frame();
     trackedNames=[];
     typing=[];
+    paintedLedgerLamps={};
+    paintedSeatWork={};
     depthLayers=[];
     teamTags=[];
     dogs=[];
@@ -2792,10 +2836,11 @@
       if(!visibleSeat(seat,activeGroups)) continue;
       atDepth(seat.z+.64,()=>drawFurniture(seat,traffic,moving?timestamp:0));
       if(isWorking(seat) && !castWalks.has("雪纳瑞"))drawHound(seat,traffic,moving?timestamp:0);
-      if(isWorking(seat) && !awaySeats.has(seat)){
+      const label=seatWorkLabel(seat);
+      if(label && !awaySeats.has(seat)){
         // 工位名牌：钉在桌前正下方固定距离（0.13 米），全场一致（第四轮 C2）。
         const point=projection(seat.x,seat.z+.64);
-        queueSeatName(displayName(seat),point.x,point.y+point.scale*.13,personHeight(profiles.officer,seat.z),seat.z+.64);
+        queueSeatName(label,point.x,point.y+point.scale*.13,personHeight(profiles.officer,seat.z),seat.z+.64);
       }
     }
     // 上朝 cast 期间巡逻时钟冻结：锦衣卫由 cast 接管走位，散朝归位后从冻结点续巡。
@@ -2913,10 +2958,16 @@
     for(const group of activeGroups) groupDeck(group,traffic);
     deskServiceFrames=[];
     drawModelTeam(traffic,moving?timestamp:0);
-    paintedLedgerLamps={};
     depthLayers.sort((a,b)=>a.z-b.z).forEach(layer=>layer.paint());
     const lampReadout=JSON.stringify(paintedLedgerLamps);
     if(!screenMode && canvas.dataset.ledgerLamps!==lampReadout)canvas.dataset.ledgerLamps=lampReadout;
+    if(!screenMode){
+      const seatReadout=JSON.stringify([...seats,...wbStations,{name:"海瑞",group:{title:"封驳案"}}].map(seat=>({
+        seat:seat.name,group:seat.group.title,...paintedSeatWork[seat.name],
+        painted:Object.hasOwn(paintedSeatWork,seat.name)
+      })));
+      if(canvas.dataset.seatWork!==seatReadout)canvas.dataset.seatWork=seatReadout;
+    }
     if(patrolHit)placeHit(patrolHit);
     for(const hit of movingHits.values())if(buttons.has(hit.seat))placeHit(hit);
     if(guardMeasurement && guardMeasurement.x>=Math.max(hallBounds.left,0) &&
