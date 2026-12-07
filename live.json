@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-07 22:31:37",
- "generatedEpoch": 1796653897,
+ "generatedAt": "2026-12-07 22:36:38",
+ "generatedEpoch": 1796654198,
  "probeError": null,
  "seats": [
   {
@@ -80,8 +80,8 @@
    "task": "chitu-lock-solve2",
    "plain": "chitu-lock-solve2",
    "queue": [],
-   "lastActive": "2026-12-07 22:27:35",
-   "lastActiveEpoch": 1796653655
+   "lastActive": "2026-12-07 22:32:32",
+   "lastActiveEpoch": 1796653952
   },
   {
    "name": "WO（WorkBuddy）",
@@ -90,8 +90,8 @@
    "task": "card-shots-sample-v2",
    "plain": "card-shots-sample-v2",
    "queue": [],
-   "lastActive": "2026-12-07 22:27:35",
-   "lastActiveEpoch": 1796653655
+   "lastActive": "2026-12-07 22:32:32",
+   "lastActiveEpoch": 1796653952
   },
   {
    "name": "wb1",
@@ -100,8 +100,8 @@
    "task": "card-shots-sample",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-07 22:27:35",
-   "lastActiveEpoch": 1796653655
+   "lastActive": "2026-12-07 22:32:32",
+   "lastActiveEpoch": 1796653952
   },
   {
    "name": "wb2",
@@ -110,8 +110,8 @@
    "task": "card-shots-sample-v2",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-07 22:27:35",
-   "lastActiveEpoch": 1796653655
+   "lastActive": "2026-12-07 22:32:32",
+   "lastActiveEpoch": 1796653952
   },
   {
    "name": "wb3",
@@ -296,12 +296,12 @@
   {
    "name": "ZZ（亲妈）",
    "group": "老板电脑",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "fix15-d33align",
+   "plain": "fix15-d33align",
    "queue": [],
-   "lastActive": "2026-12-07 22:15:55",
-   "lastActiveEpoch": 1796652955
+   "lastActive": "2026-12-07 22:28:52",
+   "lastActiveEpoch": 1796653732
   },
   {
    "name": "验线-照人",
@@ -362,30 +362,6 @@
    "lastActiveEpoch": 1796653507,
    "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
    "chat": "分析 GitHub 仓库任务"
-  },
-  {
-   "name": "桥-分析 GitHub 仓库任务-把剩下没合的四件依次合入主线",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-07 22:11:12",
-   "lastActiveEpoch": 1796652672,
-   "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
-   "chat": "分析 GitHub 仓库任务"
-  },
-  {
-   "name": "桥-幕僚-Continue this",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-07 22:13:17",
-   "lastActiveEpoch": 1796652797,
-   "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
-   "chat": "幕僚"
   },
   {
    "name": "桥-幕僚-Continue this -310f",
@@ -454,8 +430,8 @@
    "task": "为 Jimmy（老板的 Gemini）准备一份「真画",
    "plain": "为 Jimmy（老板的 Gemini）准备一份「真画",
    "queue": [],
-   "lastActive": "2026-12-07 22:31:04",
-   "lastActiveEpoch": 1796653864,
+   "lastActive": "2026-12-07 22:35:08",
+   "lastActiveEpoch": 1796654108,
    "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
    "chat": "幕僚"
   },
@@ -474,19 +450,43 @@
   {
    "name": "桥-助理线-老板已交回控制",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "老板已交回控制，并亲口给了验证码：72246042（",
-   "plain": "老板已交回控制，并亲口给了验证码：72246042（",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-07 22:31:04",
-   "lastActiveEpoch": 1796653864,
+   "lastActive": "2026-12-07 22:33:04",
+   "lastActiveEpoch": 1796653984,
    "chatId": "",
    "chat": ""
+  },
+  {
+   "name": "桥-幕僚-Continue this -c91a",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "Continue this task from th",
+   "plain": "在干活",
+   "queue": [],
+   "lastActive": "2026-12-07 22:35:08",
+   "lastActiveEpoch": 1796654108,
+   "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
+   "chat": "幕僚"
+  },
+  {
+   "name": "桥-分析 GitHub 仓库任务-补一条关键线索",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "补一条关键线索（老板 22:34 亲口）：同一会话里",
+   "plain": "补一条关键线索（亲口）：同一会话里",
+   "queue": [],
+   "lastActive": "2026-12-07 22:35:08",
+   "lastActiveEpoch": 1796654108,
+   "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
+   "chat": "分析 GitHub 仓库任务"
   }
  ],
- "seatsHash": "969cedac3750583f4c8cb1e0a1ea0441a94c6ad2d43672beac1fdc67f2f71daa",
+ "seatsHash": "fb4bc6f7cb370c7fe87eb0af0b652ac8d2a8a95703d8008676710fdea6ce5016",
  "events": {
-  "generatedAt": "2026-12-07 22:31:58",
+  "generatedAt": "2026-12-07 22:36:56",
   "windowMinutes": 30,
   "cursor": 611,
   "issueCursor": 1640,
