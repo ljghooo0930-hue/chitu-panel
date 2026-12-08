@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-08 19:36:39",
- "generatedEpoch": 1796729799,
+ "generatedAt": "2026-12-08 19:41:42",
+ "generatedEpoch": 1796730102,
  "probeError": null,
  "seats": [
   {
@@ -80,8 +80,8 @@
    "task": "chitu-lock-solve2",
    "plain": "chitu-lock-solve2",
    "queue": [],
-   "lastActive": "2026-12-08 19:32:50",
-   "lastActiveEpoch": 1796729570
+   "lastActive": "2026-12-08 19:37:58",
+   "lastActiveEpoch": 1796729878
   },
   {
    "name": "WO（WorkBuddy）",
@@ -90,8 +90,8 @@
    "task": "card-shots-sample-v2",
    "plain": "card-shots-sample-v2",
    "queue": [],
-   "lastActive": "2026-12-08 19:32:50",
-   "lastActiveEpoch": 1796729570
+   "lastActive": "2026-12-08 19:37:58",
+   "lastActiveEpoch": 1796729878
   },
   {
    "name": "wb1",
@@ -100,8 +100,8 @@
    "task": "card-shots-sample",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-08 19:32:50",
-   "lastActiveEpoch": 1796729570
+   "lastActive": "2026-12-08 19:37:58",
+   "lastActiveEpoch": 1796729878
   },
   {
    "name": "wb2",
@@ -110,8 +110,8 @@
    "task": "card-shots-sample-v2",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-08 19:32:50",
-   "lastActiveEpoch": 1796729570
+   "lastActive": "2026-12-08 19:37:58",
+   "lastActiveEpoch": 1796729878
   },
   {
    "name": "wb3",
@@ -237,21 +237,21 @@
    "name": "嘉豪 Codex#1",
    "group": "嘉豪线",
    "status": "在干",
-   "task": "j2-retry",
+   "task": "j7-verify2",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-08 19:36:42",
-   "lastActiveEpoch": 1796729802
+   "lastActive": "2026-12-08 19:41:48",
+   "lastActiveEpoch": 1796730108
   },
   {
    "name": "嘉豪 Codex#2",
    "group": "嘉豪线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "nats-continue",
+   "plain": "在干活",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-08 19:41:49",
+   "lastActiveEpoch": 1796730109
   },
   {
    "name": "嘉豪 Codex#3",
@@ -376,18 +376,6 @@
    "chat": "新纪委"
   },
   {
-   "name": "桥-新纪委-只读审计任务-100a",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-08 19:15:16",
-   "lastActiveEpoch": 1796728516,
-   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
-   "chat": "新纪委"
-  },
-  {
    "name": "桥-新纪委-只读审计任务-2497",
    "group": "本机 · 纪委助理线",
    "status": "空闲",
@@ -446,30 +434,6 @@
    "lastActiveEpoch": 1796728867,
    "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
    "chat": "新纪委"
-  },
-  {
-   "name": "桥-分析 GitHub 仓库任务-立即核查第四批 4-A（嘉豪",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-08 19:17:08",
-   "lastActiveEpoch": 1796728628,
-   "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
-   "chat": "分析 GitHub 仓库任务"
-  },
-  {
-   "name": "桥-分析 GitHub 仓库任务-立即核查第四批 4-C（小叶",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-08 19:17:08",
-   "lastActiveEpoch": 1796728628,
-   "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
-   "chat": "分析 GitHub 仓库任务"
   },
   {
    "name": "桥-宰相-为黑猴嘿小程序「话图」首页准",
@@ -586,15 +550,39 @@
    "task": "立刻给嘉豪的 Muse 和小叶的 Muse 各发一条消息",
    "plain": "立刻给嘉豪的 Muse 和小叶的 Muse 各发一条消息",
    "queue": [],
-   "lastActive": "2026-12-08 19:35:08",
-   "lastActiveEpoch": 1796729708,
+   "lastActive": "2026-12-08 19:41:04",
+   "lastActiveEpoch": 1796730064,
    "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
    "chat": "幕僚"
+  },
+  {
+   "name": "桥-宰相-黑猴嘿生图图库全库标签重对齐",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "黑猴嘿生图图库全库标签重对齐——统筹线",
+   "plain": "在做生图功能",
+   "queue": [],
+   "lastActive": "2026-12-08 19:41:04",
+   "lastActiveEpoch": 1796730064,
+   "chatId": "c4ce0dd5-c6b6-47f6-8ab9-341f48e0f814",
+   "chat": "宰相"
+  },
+  {
+   "name": "桥-宰相-Carry out this",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "Carry out this assignment ",
+   "plain": "在干活",
+   "queue": [],
+   "lastActive": "2026-12-08 19:41:04",
+   "lastActiveEpoch": 1796730064,
+   "chatId": "c4ce0dd5-c6b6-47f6-8ab9-341f48e0f814",
+   "chat": "宰相"
   }
  ],
- "seatsHash": "1a3f99fd0dac74a51583d0b53fc127968034f9b0fd0e9fde2d38c0a6e85fd473",
+ "seatsHash": "12e8db6163eb0e62012dad077533bcc8b0e4b8aceaf3a2ee75d6a078920af5cb",
  "events": {
-  "generatedAt": "2026-12-08 19:37:00",
+  "generatedAt": "2026-12-08 19:42:05",
   "windowMinutes": 30,
   "cursor": 611,
   "issueCursor": 1640,
