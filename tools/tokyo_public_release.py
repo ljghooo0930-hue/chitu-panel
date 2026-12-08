@@ -28,12 +28,12 @@ def git(*args, data=None, index=None, check=True):
 
 def read_release():
     def input_timeout(*_):
-        raise TimeoutError("publisher input did not close within 12 seconds")
+        raise TimeoutError("publisher did not send a complete record within 12 seconds")
 
     signal.signal(signal.SIGALRM, input_timeout)
     signal.alarm(12)
     try:
-        return json.load(sys.stdin)
+        return json.loads(sys.stdin.buffer.readline())
     finally:
         signal.alarm(0)
 
