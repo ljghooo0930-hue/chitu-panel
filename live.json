@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-08 20:36:40",
- "generatedEpoch": 1796733400,
+ "generatedAt": "2026-12-08 20:41:39",
+ "generatedEpoch": 1796733699,
  "probeError": null,
  "seats": [
   {
@@ -80,8 +80,8 @@
    "task": "chitu-lock-fix3",
    "plain": "chitu-lock-fix3",
    "queue": [],
-   "lastActive": "2026-12-08 20:33:28",
-   "lastActiveEpoch": 1796733208
+   "lastActive": "2026-12-08 20:38:21",
+   "lastActiveEpoch": 1796733501
   },
   {
    "name": "WO（WorkBuddy）",
@@ -240,28 +240,28 @@
    "task": "video-log",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-08 20:36:43",
-   "lastActiveEpoch": 1796733403
+   "lastActive": "2026-12-08 20:41:44",
+   "lastActiveEpoch": 1796733704
   },
   {
    "name": "嘉豪 Codex#2",
    "group": "嘉豪线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "j7-verify5",
+   "plain": "在干活",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-08 20:41:43",
+   "lastActiveEpoch": 1796733703
   },
   {
    "name": "嘉豪 Codex#3",
    "group": "嘉豪线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "j2-retry3",
+   "plain": "在干活",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-08 20:41:42",
+   "lastActiveEpoch": 1796733702
   },
   {
    "name": "嘉豪 Codex#4",
@@ -350,30 +350,6 @@
    "lastActiveEpoch": 1796396130,
    "chatId": "",
    "chat": ""
-  },
-  {
-   "name": "桥-宰相-全库标签重对齐二期——补判",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-08 20:17:05",
-   "lastActiveEpoch": 1796732225,
-   "chatId": "c4ce0dd5-c6b6-47f6-8ab9-341f48e0f814",
-   "chat": "宰相"
-  },
-  {
-   "name": "桥-幕僚-查清并解决「李清樾账号",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-08 20:19:02",
-   "lastActiveEpoch": 1796732342,
-   "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
-   "chat": "幕僚"
   },
   {
    "name": "桥-宰相-照对齐后的新图库重挑话图首页",
@@ -538,15 +514,75 @@
    "task": "只读复验任务（纪委）：小老婆 CO 对面板整修单 p",
    "plain": "只读复验任务（纪委）：小老婆 CO 对面板整修单 p",
    "queue": [],
-   "lastActive": "2026-12-08 20:35:07",
-   "lastActiveEpoch": 1796733307,
+   "lastActive": "2026-12-08 20:41:11",
+   "lastActiveEpoch": 1796733671,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
+  },
+  {
+   "name": "桥-新纪委-只读复验任务 A 段：回执与",
+   "group": "本机 · 纪委助理线",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
+   "lastActive": "2026-12-08 20:39:06",
+   "lastActiveEpoch": 1796733546,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
+  },
+  {
+   "name": "桥-新纪委-只读复验任务 B 段：第 0",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "只读复验任务 B 段：第 0 步清场实证（纪委面板整",
+   "plain": "只读复验任务 B 段：第 0 步清场实证（纪委面板整",
+   "queue": [],
+   "lastActive": "2026-12-08 20:41:11",
+   "lastActiveEpoch": 1796733671,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
+  },
+  {
+   "name": "桥-新纪委-只读复验任务 C 段：代码核对",
+   "group": "本机 · 纪委助理线",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
+   "lastActive": "2026-12-08 20:41:11",
+   "lastActiveEpoch": 1796733671,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
+  },
+  {
+   "name": "桥-新纪委-只读复验任务 D 段：未闭环",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "只读复验任务 D 段：未闭环两件重点核（纪委面板整修复验）",
+   "plain": "只读复验任务 D 段：未闭环两件重点核（纪委面板整修复验）",
+   "queue": [],
+   "lastActive": "2026-12-08 20:41:11",
+   "lastActiveEpoch": 1796733671,
+   "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
+   "chat": "新纪委"
+  },
+  {
+   "name": "桥-新纪委-只读复验任务 E 段：现场实",
+   "group": "本机 · 纪委助理线",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
+   "lastActive": "2026-12-08 20:39:06",
+   "lastActiveEpoch": 1796733546,
    "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
    "chat": "新纪委"
   }
  ],
- "seatsHash": "433b47620c518b56cd087bab105587159ff633d2de748a61864b929bf03924de",
+ "seatsHash": "51f964b69dbefc036dbde65b0ceb1283a01e69c749912d70ce8b586ecfc9b4d0",
  "events": {
-  "generatedAt": "2026-12-08 20:36:59",
+  "generatedAt": "2026-12-08 20:41:59",
   "windowMinutes": 30,
   "cursor": 611,
   "issueCursor": 1640,
