@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-08 19:31:40",
- "generatedEpoch": 1796729500,
+ "generatedAt": "2026-12-08 19:36:39",
+ "generatedEpoch": 1796729799,
  "probeError": null,
  "seats": [
   {
@@ -80,8 +80,8 @@
    "task": "chitu-lock-solve2",
    "plain": "chitu-lock-solve2",
    "queue": [],
-   "lastActive": "2026-12-08 19:28:01",
-   "lastActiveEpoch": 1796729281
+   "lastActive": "2026-12-08 19:32:50",
+   "lastActiveEpoch": 1796729570
   },
   {
    "name": "WO（WorkBuddy）",
@@ -90,8 +90,8 @@
    "task": "card-shots-sample-v2",
    "plain": "card-shots-sample-v2",
    "queue": [],
-   "lastActive": "2026-12-08 19:28:01",
-   "lastActiveEpoch": 1796729281
+   "lastActive": "2026-12-08 19:32:50",
+   "lastActiveEpoch": 1796729570
   },
   {
    "name": "wb1",
@@ -100,8 +100,8 @@
    "task": "card-shots-sample",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-08 19:28:01",
-   "lastActiveEpoch": 1796729281
+   "lastActive": "2026-12-08 19:32:50",
+   "lastActiveEpoch": 1796729570
   },
   {
    "name": "wb2",
@@ -110,8 +110,8 @@
    "task": "card-shots-sample-v2",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-08 19:28:01",
-   "lastActiveEpoch": 1796729281
+   "lastActive": "2026-12-08 19:32:50",
+   "lastActiveEpoch": 1796729570
   },
   {
    "name": "wb3",
@@ -237,31 +237,31 @@
    "name": "嘉豪 Codex#1",
    "group": "嘉豪线",
    "status": "在干",
-   "task": "4-a-memory-base",
+   "task": "j2-retry",
    "plain": "在干活",
    "queue": [],
-   "lastActive": "2026-12-08 19:31:55",
-   "lastActiveEpoch": 1796729515
+   "lastActive": "2026-12-08 19:36:42",
+   "lastActiveEpoch": 1796729802
   },
   {
    "name": "嘉豪 Codex#2",
    "group": "嘉豪线",
-   "status": "在干",
-   "task": "log-action",
-   "plain": "在干活",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-08 19:31:40",
-   "lastActiveEpoch": 1796729500
+   "lastActive": null,
+   "lastActiveEpoch": null
   },
   {
    "name": "嘉豪 Codex#3",
    "group": "嘉豪线",
-   "status": "在干",
-   "task": "j7-verify",
-   "plain": "在干活",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-08 19:31:54",
-   "lastActiveEpoch": 1796729514
+   "lastActive": null,
+   "lastActiveEpoch": null
   },
   {
    "name": "嘉豪 Codex#4",
@@ -534,12 +534,12 @@
   {
    "name": "桥-新纪委-只读整体扫任务",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "只读整体扫任务（纪委面板全面自查·收尾扫）",
-   "plain": "只读整体扫任务（纪委面板全面自查·收尾扫）",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-08 19:31:09",
-   "lastActiveEpoch": 1796729469,
+   "lastActive": "2026-12-08 19:35:08",
+   "lastActiveEpoch": 1796729708,
    "chatId": "ed0fcaf6-e1f1-4164-ac66-50cf77386fbd",
    "chat": "新纪委"
   },
@@ -558,19 +558,43 @@
   {
    "name": "桥-宰相-[Subagent Task",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "[Subagent Task]: Prepare a",
-   "plain": "在干活",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-08 19:31:09",
-   "lastActiveEpoch": 1796729469,
+   "lastActive": "2026-12-08 19:33:03",
+   "lastActiveEpoch": 1796729583,
    "chatId": "c4ce0dd5-c6b6-47f6-8ab9-341f48e0f814",
    "chat": "宰相"
+  },
+  {
+   "name": "桥-幕僚-立刻查小叶第四批 4-C",
+   "group": "本机 · 纪委助理线",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
+   "queue": [],
+   "lastActive": "2026-12-08 19:35:08",
+   "lastActiveEpoch": 1796729708,
+   "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
+   "chat": "幕僚"
+  },
+  {
+   "name": "桥-幕僚-立刻给嘉豪的 Muse 和小",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "立刻给嘉豪的 Muse 和小叶的 Muse 各发一条消息",
+   "plain": "立刻给嘉豪的 Muse 和小叶的 Muse 各发一条消息",
+   "queue": [],
+   "lastActive": "2026-12-08 19:35:08",
+   "lastActiveEpoch": 1796729708,
+   "chatId": "ad7f9493-c162-4865-8c3d-53db8c4ed5fe",
+   "chat": "幕僚"
   }
  ],
- "seatsHash": "aede465aa8d63bd008ace11cf54ebd5325f4ece3aac0debf34a705153a971883",
+ "seatsHash": "1a3f99fd0dac74a51583d0b53fc127968034f9b0fd0e9fde2d38c0a6e85fd473",
  "events": {
-  "generatedAt": "2026-12-08 19:32:13",
+  "generatedAt": "2026-12-08 19:37:00",
   "windowMinutes": 30,
   "cursor": 611,
   "issueCursor": 1640,
