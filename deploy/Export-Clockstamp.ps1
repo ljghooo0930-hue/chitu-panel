@@ -34,9 +34,27 @@ function Write-ZipJson($zip, [string]$name, $value) {
 function Get-ArtifactSummary([string]$path) {
     try {
         $file = Get-Item -LiteralPath $path -ErrorAction Stop
-        @{ state = $(if ($file.Length) { 'present' } else { 'empty' })
-           bytes = $file.Length
-           modifiedEpoch = ([DateTimeOffset]$file.LastWriteTimeUtc).ToUnixTimeSeconds() }
+        $source = [IO.File]::Open($file.FullName, 'Open', 'Read', ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+        try {
+            $length = $source.Length
+            $tailLength = [int][Math]::Min($length, 4096)
+            $null = $source.Seek($length - $tailLength, 'Begin')
+            $tail = [byte[]]::new($tailLength)
+            $offset = 0
+            while ($offset -lt $tailLength) {
+                $read = $source.Read($tail, $offset, $tailLength - $offset)
+                if ($read -eq 0) { throw 'Artifact changed while reading' }
+                $offset += $read
+            }
+            $sha = [Security.Cryptography.SHA256]::Create()
+            try { $digest = [BitConverter]::ToString($sha.ComputeHash($tail)).Replace('-', '').ToLowerInvariant() }
+            finally { $sha.Dispose() }
+        } finally { $source.Dispose() }
+        @{ state = $(if ($length) { 'present' } else { 'empty' })
+           bytes = $length
+           modifiedEpoch = ([DateTimeOffset]$file.LastWriteTimeUtc).ToUnixTimeSeconds()
+           tailSha256 = $digest
+           tailBytes = $tailLength }
     } catch [System.Management.Automation.ItemNotFoundException] {
         @{ state = 'missing' }
     } catch {
