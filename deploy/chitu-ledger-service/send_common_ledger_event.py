@@ -25,10 +25,24 @@ def main():
         failed = False
         for event in events:
             try:
-                subprocess.run(config["submit"], input=json.dumps(event, ensure_ascii=False).encode(),
-                               capture_output=True, timeout=25, check=True)
+                result = subprocess.run(
+                    config["submit"], input=json.dumps(event, ensure_ascii=False).encode(),
+                    capture_output=True, timeout=25, check=True,
+                )
+                receipt = parse_receipt(result.stdout)
+                if receipt is None or not confirmed_delivery(receipt):
+                    log_failure(args.config, ValueError("missing or unsuccessful receiver receipt"),
+                                event, stage, config.get("failure_notify"), receipt)
+                    failed = True
             except (OSError, subprocess.SubprocessError) as exc:
-                log_failure(args.config, exc, event, stage, config.get("failure_notify"))
+                receipt = parse_receipt(getattr(exc, "stdout", None))
+                if receipt is not None and confirmed_delivery(receipt):
+                    # The receiver committed and delivered before SSH timed out or failed.
+                    with args.config.with_suffix(".receipts.jsonl").open("a", encoding="utf-8") as stream:
+                        stream.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(),
+                                                 "transport_error": str(exc), "receipt": receipt}) + "\n")
+                    continue
+                log_failure(args.config, exc, event, stage, config.get("failure_notify"), receipt)
                 failed = True
         return int(failed)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
@@ -36,7 +50,24 @@ def main():
         return 1
 
 
-def log_failure(config, exc, event, stage, notify=None):
+def parse_receipt(output):
+    try:
+        receipt = json.loads(output) if output else None
+    except (ValueError, UnicodeError):
+        return None
+    if (isinstance(receipt, dict) and type(receipt.get("seq")) is int
+            and receipt["seq"] > 0 and isinstance(receipt.get("committed_at"), str)
+            and receipt["committed_at"] and {"bridge_receipt", "error"} <= receipt.keys()):
+        return receipt
+    return None
+
+
+def confirmed_delivery(receipt):
+    return (receipt["error"] is None and isinstance(receipt["bridge_receipt"], str)
+            and bool(receipt["bridge_receipt"].strip()))
+
+
+def log_failure(config, exc, event, stage, notify=None, receipt=None):
     # A delivery failure may occur after the remote commit. Keep its stdout
     # receipt apart from stderr so the operator can check before retrying.
     record = {
@@ -47,6 +78,7 @@ def log_failure(config, exc, event, stage, notify=None):
         "stderr": failure_output(getattr(exc, "stderr", None)),
         "returncode": getattr(exc, "returncode", None),
         "event": event,
+        "receiver_receipt": receipt,
     }
     error_path = config.with_suffix(".errors.jsonl")
     with error_path.open("a", encoding="utf-8") as stream:
@@ -56,6 +88,7 @@ def log_failure(config, exc, event, stage, notify=None):
     notice = {key: record[key] for key in ("at", "stage", "returncode")}
     notice["type"] = "common_ledger_submit_failed"
     notice["log"] = str(error_path)
+    notice["committed_seq"] = receipt["seq"] if receipt is not None else None
     try:
         result = subprocess.run(
             notify, input=(json.dumps(notice) + "\n").encode("utf-8"),
