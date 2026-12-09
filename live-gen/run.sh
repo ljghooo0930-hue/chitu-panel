@@ -6,15 +6,24 @@ cd "$(dirname "$0")"
 publish_stage=prepare
 publish_outcome=failed
 publish_log=${CHITU_LIVE_PUBLISH_LOG:-"$PWD/publish-rounds.log"}
+release_outcome=not-run
+features_outcome=not-run
+live_outcome=not-run
 log_round() {
     local code=$?
-    printf '%s stage=%s outcome=%s exit=%s\n' "$(date -u +%FT%TZ)" \
-        "$publish_stage" "$publish_outcome" "$code" >>"$publish_log"
+    printf '%s stage=%s outcome=%s exit=%s release=%s live=%s features=%s\n' "$(date -u +%FT%TZ)" \
+        "$publish_stage" "$publish_outcome" "$code" \
+        "$release_outcome" "$live_outcome" "$features_outcome" >>"$publish_log"
 }
 trap log_round EXIT
 # 发布链 release feed：从登记处原表与终验回执原件生成 operations 的 release 节数据（state/release-feed.json）。
 # 失败只警告、沿用上一轮产物（面板按新鲜度口径显示），不许拖垮值班表推送。
-node ../release-feed-gen.mjs || echo "warn: release feed gen failed" >&2
+if node ../release-feed-gen.mjs; then
+    release_outcome=generated
+else
+    release_outcome=generate-failed
+    echo "warn: release feed gen failed" >&2
+fi
 publish_stage=generate-live
 python3 gen_live.py --out live.json >/dev/null
 
@@ -87,22 +96,20 @@ publish_stage=download-live
 # → public/panel-features.json，与 live.json 同路发 Pages，补纯静态站没有接口时
 # 等你定永远空壳的缺口。失败只警告，不许拖垮值班表推送。
 # 回滚＝删本段＋删 public/panel-features.json；live.json 链一字未动。
-node panel-features-gen.mjs ../public/panel-features.json >/dev/null \
-  || echo "warn: panel features gen failed" >&2
-if [ -f ../public/panel-features.json ]; then
-  ./tokyo.sh scp ../public/panel-features.json root@100.125.180.82:/tmp/panel-features.json.new >/dev/null \
-    && ./tokyo.sh ssh 'python3 - <<PYEOF
-import json, os, subprocess, time
+if ! node panel-features-gen.mjs ../public/panel-features.json >/dev/null; then
+  features_outcome=generate-failed
+elif ! ./tokyo.sh scp ../public/panel-features.json root@100.125.180.82:/tmp/panel-features.json.new >/dev/null; then
+  features_outcome=upload-failed
+elif features_result=$(./tokyo.sh ssh 'python3 - <<PYEOF
+import json, os, subprocess, sys, time
 new_path = "/tmp/panel-features.json.new"
 cur_path = "/root/chitu-panel/panel-features.json"
 def canon(p):
     d = json.load(open(p))
     d.pop("generated_at", None)
     return json.dumps(d, ensure_ascii=False, sort_keys=True).encode("utf-8")
-try:
-    new = json.load(open(new_path))
-except Exception as e:
-    print("panel features skip: unreadable", e); raise SystemExit(0)
+# Validate the incoming file before comparing it or replacing the published copy.
+canon(new_path)
 push = True
 try:
     if os.path.exists(cur_path) and canon(cur_path) == canon(new_path) \
@@ -111,26 +118,42 @@ try:
 except Exception:
     pass
 if not push:
-    print("panel features skip: unchanged"); raise SystemExit(0)
+    print("unchanged"); raise SystemExit(0)
 subprocess.run(["cp", new_path, cur_path], check=True)
 os.chdir("/root/chitu-panel")
 def git(*a):
     return subprocess.run(["git", "-c", "user.name=Muse assistant line",
                            "-c", "user.email=muse-assistant@localhost", *a],
                           capture_output=True, text=True)
-git("add", "panel-features.json")
-r = git("commit", "-m", "panel features refresh")
-git("pull", "--rebase", "origin", "main")
-r = git("push", "origin", "main")
-if r.returncode != 0:
-    git("pull", "--rebase", "origin", "main")
-    r = git("push", "origin", "main")
-    if r.returncode != 0:
-        print("panel features push failed:", r.stderr[-300:]); raise SystemExit(1)
-print("panel features pushed")
-PYEOF' \
-    || echo "warn: panel features push failed" >&2
+def checked(*args):
+    result = git(*args)
+    if result.returncode:
+        print(result.stderr[-300:], file=sys.stderr)
+        sys.exit(result.returncode)
+
+checked("add", "panel-features.json")
+diff = git("diff", "--cached", "--quiet", "--", "panel-features.json")
+if diff.returncode == 1:
+    checked("commit", "-m", "panel features refresh", "--", "panel-features.json")
+elif diff.returncode != 0:
+    sys.exit(diff.returncode)
+checked("pull", "--rebase", "origin", "main")
+if git("push", "origin", "main").returncode:
+    checked("pull", "--rebase", "origin", "main")
+    checked("push", "origin", "main")
+print("published")
+PYEOF'); then
+  case "$features_result" in
+    published|unchanged) features_outcome=$features_result ;;
+    *) features_outcome=invalid-receipt ;;
+  esac
+else
+  features_outcome=publish-failed
 fi
+case "$features_outcome" in
+  published|unchanged) ;;
+  *) echo "warn: panel features $features_outcome" >&2 ;;
+esac
 
 publish_stage=live
 publish_outcome=$live_outcome
