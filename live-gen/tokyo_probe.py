@@ -1,11 +1,6 @@
-# 在东京机上运行的探针：输出每个槽的 Claude 会话 jsonl 最近写入时刻（JSON）。
-# 槽→会话文件的对应是 2026-12-03 亲验钉死的（凭据见回执）：
-#   work-temp-ruling 的 --resume 参数、work-new 的钩子日志起始时刻、登记处旧注记、
-#   cl-watch-round.sh 的盯守名单，四路证据交叉对上。
-# 每轮仍复核：进程命令行带 --resume 时以它为准（自动纠偏）；文件不存在则报 null。
-# 另抓框面尾部的后台 shell 信号（shell/shellEvidence 两字段）：回合结束但手里
-# 起的后台活还在跑时 jsonl 不再写入，光看 mtime 会看走眼（2026-12-03 work5 实证）。
-import json, os, re, subprocess, sys
+# 东京席位的进程、框面和会话凭据。
+import json, os, re, subprocess
+from datetime import datetime
 
 SLOTS = {
     "work":            ("-root-handover", "268e3c2d-e139-47ab-9bc4-be70c3fad5b1"),
@@ -20,16 +15,16 @@ BASE = "/root/.claude/projects"
 
 def pane_pids():
     try:
-        out = subprocess.run(["tmux", "list-panes", "-a", "-F", "#{session_name}|#{pane_pid}"],
+        out = subprocess.run(["tmux", "list-panes", "-a", "-F", "#{session_name}|#{pane_pid}|#{pane_id}|#{pane_active}"],
                              capture_output=True, text=True, timeout=10).stdout
     except Exception:
         return {}
     d = {}
     for line in out.strip().splitlines():
-        if "|" in line:
-            s, p = line.split("|", 1)
-            if p.isdigit():
-                d.setdefault(s, int(p))
+        fields = line.split("|")
+        if len(fields) == 4 and fields[1].isdigit() and fields[3] == "1":
+            session, pid, pane, _ = fields
+            d.setdefault(session, []).append((int(pid), pane))
     return d
 
 def children_map():
@@ -62,51 +57,70 @@ def find_claude(root, cmap):
         stack.extend(cmap.get(p, []))
     return None, ""
 
-# 框面后台 shell 信号，匹配以 2026-12-03 work5 框面实样钉死，只认两种写法：
-#   状态行「✻ Baked for 6m 59s · done 9:17 AM · 1 shell still running」
-#   页脚行「⏵⏵ auto mode on · 1 shell · ↓ to manage」
-# 框面抓不到 → (None, "")，上游按 jsonl 原判据走，不猜；抓到但两种都对不上 → (False, "")。
-SHELL_RUNNING = re.compile(r"\d+ shells? still running")
-SHELL_FOOTER = re.compile(r"·\s*(\d+) shells?\s*·")
+INTERRUPT = re.compile(r"^\s*(?:esc to interrupt|[^\n]+ · esc to interrupt)\s*$")
 
-def pane_shell(slot):
-    try:
-        out = subprocess.run(["tmux", "capture-pane", "-p", "-t", slot],
-                             capture_output=True, text=True, timeout=10).stdout
-    except Exception:
-        return None, ""
-    if not out:
-        return None, ""
-    for line in out.strip().splitlines()[-20:]:
-        if SHELL_RUNNING.search(line):
-            return True, line.strip()
-        m = SHELL_FOOTER.search(line)
-        if m and int(m.group(1)) >= 1:
-            return True, line.strip()
-    return False, ""
+
+def pane_busy(pane):
+    result = subprocess.run(["tmux", "capture-pane", "-p", "-t", pane],
+                            capture_output=True, text=True, timeout=10)
+    if result.returncode:
+        return None
+    footer = [line for line in result.stdout.splitlines() if line.strip()][-3:]
+    return any(INTERRUPT.fullmatch(line) for line in footer)
+
+
+def session_output(path, session):
+    name, output = "", None
+    with open(path, encoding="utf-8") as stream:
+        for line in stream:
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if entry.get("sessionId") != session or entry.get("isSidechain"):
+                continue
+            message = entry.get("message") or {}
+            if entry.get("type") == "user":
+                content = message.get("content")
+                if isinstance(content, str) and content.strip() and not entry.get("isMeta"):
+                    name = entry.get("slug") or ""
+                    output = None
+            elif entry.get("type") == "assistant":
+                if message.get("stop_reason") == "end_turn":
+                    output = None
+                    continue
+                content = message.get("content") or []
+                if name and any(block.get("type") in {"text", "tool_use"} for block in content):
+                    try:
+                        output = int(datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")).timestamp())
+                    except (KeyError, ValueError):
+                        continue
+    return name, output
+
 
 def main():
     panes = pane_pids()
     cmap = children_map()
     result = {}
     for slot, (proj, sid) in SLOTS.items():
-        row = {"session": False, "proc": False, "sessionId": sid, "mtime": None, "corrected": False}
-        pid = panes.get(slot)
-        if pid is not None:
+        row = {"session": False, "proc": False, "sessionId": sid,
+               "busy": None, "task": "", "outputEpoch": None}
+        candidates = panes.get(slot, [])
+        if len(candidates) == 1:
+            pid, pane = candidates[0]
             row["session"] = True
             cpid, cmd = find_claude(pid, cmap)
             if cpid is not None:
                 row["proc"] = True
-                m = re.search(r"--resume\x00([0-9a-f]{8}-[0-9a-f-]{27,})", cmd)
-                if m and m.group(1) != sid:
-                    row["sessionId"] = m.group(1)
-                    row["corrected"] = True
-        path = os.path.join(BASE, proj, row["sessionId"] + ".jsonl")
-        try:
-            row["mtime"] = int(os.stat(path).st_mtime)
-        except Exception:
-            row["mtime"] = None
-        row["shell"], row["shellEvidence"] = pane_shell(slot)
+                match = re.search(r"--resume\x00([0-9a-f]{8}-[0-9a-f-]{27,})", cmd)
+                if match:
+                    row["sessionId"] = match.group(1)
+                path = os.path.join(BASE, proj, row["sessionId"] + ".jsonl")
+                try:
+                    row["busy"] = pane_busy(pane)
+                    row["task"], row["outputEpoch"] = session_output(path, row["sessionId"])
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
         result[slot] = row
     print(json.dumps(result))
 

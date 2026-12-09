@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
 # 赤兔 · 实时值班表数据生成器。每轮算一份 live.json，只认一手信号：
-#   东京 7 槽 —— SSH 探针读各槽 Claude 会话 jsonl 的最近写入时刻（3 分钟内有写入＝在干；
-#   或框面显示后台 shell 在跑＝在干，治回合已结束但手里的活还在后台跑的盲区）；
-#   老板电脑 CO/WO —— pc3src 快照 outbox 的 status 文件（START 无 END 且 30 分钟内＝在干）；
-#   WorkBuddy 席位 wb1..wb8 —— 同一份 outbox 里 WO 线的在跑单，按开始先后占席，其余空闲；
-#   老板电脑 ZZ —— pc3src 快照 launches 的 launch-info（codex-started 无 codex-ended 且 30 分钟内＝在干）。
-# 不读现行 workbench 槽位账。「在办什么」只从槽位进度账最新一轮对，对不上留空，不编。
+#   东京 7 槽 —— 同一框面的工作状态、Claude 进程和对应会话的真实产出。
+#   老板电脑 CO/WO —— pc3src 快照 outbox 的 status 文件：START 无 END，且该任务
+#   status/result/err 三件文件的最新 mtime（最后动静）在 30 分钟内＝在干（长任务
+#   中途有动静就不翻空闲）；三件 mtime 都取不到时回退按 START 时刻计时；
+#   WorkBuddy 席位 wb1..wb8 —— 同一份 outbox 里 WO 线的在跑单（同一口径），按开始先后占席，其余空闲；
+#   老板电脑 ZZ —— pc3src 快照 launches 的 launch-info（codex-started 无 codex-ended 且 30 分钟内＝在干）；
+#   本机助理线 —— ~/dispatch-clockstamp/input/local-lines/*.json（每文件一线，席位由
+#   数据动态生成）：未 done 且心跳在 10 分钟内＝在干。写入工具 tools/local-line-status.py。
+#   小叶线 —— 传话通道台账 ~/.nats/inbox-ledger.jsonl 里大哥（ye-muse）的接单回执与
+#   报告：已接/已收且未见他的 -done 完工报告＝在办，按接单先后占小叶 Codex#1..#6；
+#   他的 ack「已完」是接单时同秒发的、不算完工（2026-12-05 实测钉死，见 scan_ye_tasks）。
+#   嘉豪线 —— SSH 探针逐轮现读嘉豪机监工 outbox 的 status 文件（START 无 END＝在干、
+#   END＝完工，口径与小叶井一致，见 scan_jh_tasks）；探针全失败整组报未知，不编空闲。
 import json, os, re, subprocess, sys, hashlib
 from datetime import datetime, timezone, timedelta
 
 CST = timezone(timedelta(hours=8))
 HERE = os.path.dirname(os.path.abspath(__file__))
 PC3 = os.path.expanduser("~/dispatch-clockstamp/input/pc3src/current")
-LEDGER = os.path.expanduser(
-    "~/workspace/goals/hei-hou-hei-mini-program-audit-and-membership-design/hidden_files/slot-progress-ledger.md")
+LOCAL_LINES_DIR = os.path.expanduser("~/dispatch-clockstamp/input/local-lines")
 SSH = ["ssh", "-i", "/home/hatch/.ssh/id_ed25519", "-o", "IdentitiesOnly=yes",
        "-o", "UserKnownHostsFile=/home/hatch/.ssh/known_hosts",
        "-o", "ProxyCommand=python3 /home/hatch/workspace/tools/ts_connect.py %h %p",
@@ -23,8 +29,24 @@ TOKYO_ORDER = ["work", "work-new", "work3-new", "work4", "work4-new", "work5", "
 TOKYO_LABEL = {"work": "work（主会话）", "work-new": "work-new", "work3-new": "work3-new",
                "work4": "work4", "work4-new": "work4-new", "work5": "work5",
                "work-temp-ruling": "专席（work-temp-ruling）"}
-FRESH = 180        # jsonl 3 分钟内有写入＝在干
-PC_WINDOW = 1800   # PC 任务 START 在 30 分钟内且无 END＝在干
+PC_WINDOW = 1800   # PC 任务最后动静在 30 分钟内且无 END＝在干（动静取不到回退按 START 计时）
+LOCAL_FRESH = 600  # 本机助理线心跳 10 分钟内且未 done＝在干
+YE_LEDGER = os.path.expanduser("~/.nats/inbox-ledger.jsonl")
+YE_INBOX = os.path.expanduser("~/.nats/inbox")
+# 小叶线在干窗口：在办单最后动静 3 小时内。实测他最长一单（p12e3）跑约 2 小时、
+# 中途静默约 112 分钟，窗口须盖住；超窗仍未交 done 报告按空闲，不许无限期挂在干。
+YE_WINDOW = 3 * 3600
+YE_SEATS = 6
+JH_SSH = ["ssh", "-i", "/home/hatch/.ssh/id_ed25519", "-o", "IdentitiesOnly=yes",
+          "-o", "UserKnownHostsFile=/home/hatch/.ssh/known_hosts",
+          "-o", "ConnectTimeout=15",
+          "-o", "ProxyCommand=python3 /home/hatch/workspace/tools/ts_connect.py %h %p",
+          "Administrator@100.70.239.118", "python", "-"]
+# 嘉豪线在干窗口：与小叶井同口径 3 小时——他监工的长单中途静默（status 只在
+# START/END 两头落字），窗口太短会把在跑的长单中途翻空闲；完工只认 END 行，
+# 窗口只防死单无限期挂在干。
+JH_WINDOW = 3 * 3600
+JH_SEATS = 6
 
 
 def fmt(epoch):
@@ -42,33 +64,6 @@ def tokyo_probe():
     return json.loads(p.stdout.decode("utf-8"))
 
 
-def ledger_hints():
-    """槽位进度账里每个槽最后一轮的「在办什么」短名；对不上/未确认返回空。"""
-    hints = {}
-    try:
-        text = open(LEDGER, encoding="utf-8").read()
-    except Exception:
-        return hints
-    blocks = re.split(r"^### ", text, flags=re.M)[1:]
-    for b in blocks:
-        head = b.split("\n", 1)[0]
-        for slot in TOKYO_ORDER:
-            if head.startswith(slot):
-                m = re.search(r"^- 在办什么：(.+)$", b, flags=re.M)
-                if not m:
-                    hints[slot] = ""
-                    continue
-                line = m.group(1).strip()
-                if "未确认" in line or "无此槽" in line:
-                    hints[slot] = ""
-                    continue
-                bold = re.search(r"\*\*(.+?)\*\*", line)
-                name = bold.group(1) if bold else line
-                name = re.sub(r"[（(].*?[）)]", "", name).strip(" ：:，,。")
-                hints[slot] = name[:42]
-    return hints
-
-
 TS_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})")
 
 
@@ -80,8 +75,33 @@ def parse_ts(s):
     return int(datetime(y, mo, d, h, mi, sec, tzinfo=CST).timestamp())
 
 
+def task_last_activity(outdir, task):
+    """该任务 status/result/err 三件文件的最新 mtime＝最后动静；一件都取不到返回 None。"""
+    latest = None
+    for suffix in (".status.txt", ".result.txt", ".err.txt"):
+        try:
+            mt = os.path.getmtime(os.path.join(outdir, task + suffix))
+        except Exception:
+            continue
+        latest = mt if latest is None else max(latest, mt)
+    return latest
+
+
+def pc_task_running(starts, ends, activity, now):
+    """PC 席在干判定。starts/ends 为 status 里的 START/END 时刻列，activity 为最后动静 mtime。
+    有动静可取：按最后动静计时（≤PC_WINDOW，容 300 秒时钟偏差）；取不到：回退按 START 计时。"""
+    if not starts:
+        return False
+    st = starts[-1]
+    if ends and max(ends) >= st:
+        return False
+    if activity is not None:
+        return activity - now <= 300 and now - activity <= PC_WINDOW
+    return 0 <= now - st <= PC_WINDOW
+
+
 def scan_outbox(now):
-    """返回 {线: (在干任务名, 启动时刻, 本线最后动静时刻)}；线为 CO / WO。"""
+    """返回 {线: (在干任务名, 启动时刻, 最后动静时刻)}；线为 CO / WO。"""
     running = {}
     last_any = {}
     outdir = os.path.join(PC3, "outbox")
@@ -107,14 +127,15 @@ def scan_outbox(now):
             last_any[line] = max(last_any.get(line, 0), max(all_ts))
         if starts:
             st = starts[-1]
-            if (not ends or max(ends) < st) and 0 <= now - st <= PC_WINDOW:
+            act = task_last_activity(outdir, task)
+            if pc_task_running(starts, ends, act, now):
                 if line not in running or st > running[line][1]:
-                    running[line] = (task, st)
+                    running[line] = (task, st, int(act) if act is not None else st)
     return running, last_any
 
 
 def scan_wb_tasks(now):
-    """WB 席位：所有 WO 线在跑单（START 无 END 且 30 分钟内），按开始先后排序，最多 8 个。"""
+    """WB 席位：所有 WO 线在跑单（START 无 END 且最后动静 30 分钟内），按开始先后排序，最多 8 个。"""
     outdir = os.path.join(PC3, "outbox")
     tasks = []
     try:
@@ -136,8 +157,9 @@ def scan_wb_tasks(now):
         if not starts:
             continue
         st = starts[-1]
-        if (not ends or max(ends) < st) and 0 <= now - st <= PC_WINDOW:
-            tasks.append((task, st))
+        act = task_last_activity(outdir, task)
+        if pc_task_running(starts, ends, act, now):
+            tasks.append((task, st, int(act) if act is not None else st))
     tasks.sort(key=lambda item: item[1])
     return tasks[:8]
 
@@ -171,10 +193,233 @@ def scan_launches(now):
     return running, last_any
 
 
-def clean_task(task):
-    t = re.sub(r"-\d{8}$", "", task)
-    t = re.sub(r"^(co|wb|wo|zz)-", "", t)
-    return t[:42]
+def _epoch_of(v):
+    """json 里的时刻字段 → epoch 秒；数字/数字串可，ISO 串走 parse_ts，其余 None。"""
+    if isinstance(v, (int, float)):
+        return int(v)
+    if isinstance(v, str):
+        try:
+            return int(float(v))
+        except ValueError:
+            return parse_ts(v)
+    return None
+
+
+def scan_local_lines(now, dirpath=None):
+    """本机助理线：local-lines/*.json 每文件一线，席位由数据动态生成（代码不写死名单）。
+    未 done 且心跳 ≤LOCAL_FRESH＝在干；其余空闲，最后动静＝心跳时刻。坏文件跳过不炸。"""
+    dirpath = dirpath or LOCAL_LINES_DIR
+    rows = []
+    try:
+        names = sorted(os.listdir(dirpath))
+    except Exception:
+        return rows
+    for name in names:
+        if not name.endswith(".json"):
+            continue
+        try:
+            data = json.load(open(os.path.join(dirpath, name), encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        lname = str(data.get("name") or name[: -len(".json")]).strip()
+        if not lname:
+            continue
+        hb = _epoch_of(data.get("heartbeat_at"))
+        started = _epoch_of(data.get("started_at"))
+        done = data.get("done") is True
+        working = (not done and hb is not None
+                   and hb - now <= 300 and now - hb <= LOCAL_FRESH)
+        row = {"name": lname, "group": "本机 · 纪委助理线",
+               "status": "在干" if working else "空闲",
+               "task": "", "plain": "", "queue": [],
+               "lastActive": fmt(hb), "lastActiveEpoch": hb,
+               # 对话归属（桥按 chat_id 记在线文件里）：页面按它认人——如唐伯虎的线
+               # 聚合到他本人席位。旧文件没这字段时为空串，页面用标题兜底。
+               "chatId": str(data.get("bridge_chat_id") or ""),
+               "chat": str(data.get("bridge_chat") or "")}
+        if working:
+            row["task"] = str(data.get("task") or "")[:42]
+            row["plain"] = plain_of(row["task"])
+            if row["task"] and not re.search(r"[一-鿿]", row["plain"]):
+                row["plain"] = "在干活"
+        rows.append((started or 0, lname, row))
+    rows.sort(key=lambda item: (item[0], item[1]))
+    return [r for _, _, r in rows]
+
+
+YE_ACK_RE = re.compile(r"^ye-ack-(已收|已接|已完|已读)-muse-\d{8}-ye-(.+)$")
+YE_REPORT_RE = re.compile(r"^ye-\d{8}-(.+)-(done|ack|reply)\d*$")
+
+
+def _ye_summary(files, inbox_dir):
+    """小叶线一单的人话名：取他最近一封 ack/reply 报告正文的第一句（他自报在办什么，
+    如「已接。works-entry 分支解冲突今晚必完……」）；读不到返回空，调用方兜底。"""
+    for fname in files:
+        try:
+            data = json.load(open(os.path.join(inbox_dir, fname), encoding="utf-8"))
+            body = (data.get("envelope") or {}).get("body") or ""
+        except Exception:
+            continue
+        body = re.sub(r"^(已接|已收|已读)[。．.、，,]?\s*", "", body.strip())
+        body = body.split("——")[0].strip()
+        for clause in re.split(r"[。；;，,：]|(?<!\d):|:(?!\d)", body):
+            clause = re.sub(r"[\s　]+", " ", clause).strip()
+            clause = re.sub(r"^说明一下", "", clause).strip()
+            if len(clause) >= 4 and clause not in ("已接已回",):
+                return clause[:42]
+    return ""
+
+
+def scan_ye_tasks(now, ledger_path=None, inbox_dir=None):
+    """小叶线（大哥 ye-muse 调度、他那边的 Codex 线施工）：真源＝传话通道台账
+    ~/.nats/inbox-ledger.jsonl 里大哥的回执与报告（本机现行通道，逐条带时刻）。
+    口径（2026-12-05 实测钉死）：他的 ack 里「已完」与「已接」同秒发出，只算接单，
+    不算完工——完工只认他事后发的 -done 报告；已接/已收且未见 done 报告＝在办。
+    在办单按接单先后占小叶 Codex#1..#6（与 WB 席同一占法），在干还须最后动静
+    ≤YE_WINDOW。小叶机器上的监工 outbox 本机够不着（Tailscale 代理拒连、直连
+    不通，2026-12-05 实测），不许假装在读；台账读不到时整组空闲，不编。"""
+    ledger_path = ledger_path or YE_LEDGER
+    inbox_dir = inbox_dir or YE_INBOX
+    tasks = {}
+    try:
+        lines = open(ledger_path, encoding="utf-8").read().splitlines()
+    except Exception:
+        lines = []
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except Exception:
+            continue
+        if entry.get("from") != "ye":
+            continue
+        mid = entry.get("msgId") or ""
+        ts = parse_ts(entry.get("sender_ts") or "") or _epoch_of(entry.get("file_mtime"))
+        if ts is None:
+            continue
+        m = YE_ACK_RE.match(mid)
+        if m:
+            t = tasks.setdefault(m.group(2),
+                                 {"acked": None, "done": None, "last": None, "files": []})
+            if m.group(1) in ("已收", "已接"):
+                t["acked"] = ts if t["acked"] is None else min(t["acked"], ts)
+            t["last"] = ts if t["last"] is None else max(t["last"], ts)
+            continue
+        m = YE_REPORT_RE.match(mid)
+        if m:
+            t = tasks.setdefault(m.group(1),
+                                 {"acked": None, "done": None, "last": None, "files": []})
+            if m.group(2) == "done":
+                t["done"] = ts if t["done"] is None else min(t["done"], ts)
+            else:
+                t["files"].append((ts, entry.get("file") or ""))
+            t["last"] = ts if t["last"] is None else max(t["last"], ts)
+    open_tasks = []
+    for slug, t in tasks.items():
+        if t["acked"] is None:
+            continue
+        if t["done"] is not None and t["done"] >= t["acked"]:
+            continue
+        if not (t["last"] - now <= 300 and now - t["last"] <= YE_WINDOW):
+            continue
+        open_tasks.append((t["acked"], slug, t))
+    open_tasks.sort(key=lambda item: (item[0], item[1]))
+    rows = []
+    for i in range(YE_SEATS):
+        row = {"name": "小叶 Codex#%d" % (i + 1), "group": "小叶线", "status": "空闲",
+               "task": "", "plain": "", "queue": [], "lastActive": None, "lastActiveEpoch": None}
+        if i < len(open_tasks):
+            _, slug, t = open_tasks[i]
+            files = [f for _, f in sorted(t["files"], reverse=True) if f]
+            row["status"] = "在干"
+            row["task"] = _ye_summary(files, inbox_dir) or slug
+            row["plain"] = plain_of(row["task"])
+            if not re.search(r"[一-鿿]", row["plain"]):
+                row["plain"] = "在干活"
+            row["lastActive"] = fmt(t["last"])
+            row["lastActiveEpoch"] = t["last"]
+        rows.append(row)
+    return rows
+
+
+def jiahao_probe():
+    """SSH 探针读嘉豪机监工 outbox（jiahao_probe.py 在他机上以 python 跑，与东京
+    探针同一路子）。他的 Tailscale 链路会抖，带 3 次重试；全失败抛错，调用方
+    按「未知」处理，不许拿上一轮的旧数顶这一轮。"""
+    with open(os.path.join(HERE, "jiahao_probe.py"), "rb") as f:
+        src = f.read()
+    last_err = None
+    for _ in range(3):
+        try:
+            p = subprocess.run(JH_SSH, input=src, capture_output=True, timeout=30)
+            if p.returncode == 0:
+                return json.loads(p.stdout.decode("utf-8"))
+            last_err = RuntimeError(
+                "jiahao probe rc=%s: %s" % (p.returncode,
+                                             p.stderr.decode("utf-8", "replace")[:200]))
+        except Exception as e:
+            last_err = e
+    raise last_err if last_err is not None else RuntimeError("jiahao probe failed")
+
+
+def jh_task_running(starts, ends, activity, now):
+    """嘉豪席在干判定（与 pc_task_running 同形、窗口换 JH_WINDOW）：有 END 压过
+    最后一次 START＝已完工；未完且最后动静在窗口内＝在干；动静取不到回退按
+    START 计时。"""
+    if not starts:
+        return False
+    st = starts[-1]
+    if ends and max(ends) >= st:
+        return False
+    if activity is not None:
+        return activity - now <= 300 and now - activity <= JH_WINDOW
+    return 0 <= now - st <= JH_WINDOW
+
+
+def scan_jh_tasks(now, probe_data=None):
+    """嘉豪线（他机监工的 Codex/WB 两线）：真源＝嘉豪机监工 outbox 的 status
+    文件，逐轮 SSH 探针现读（2026-12-05 实测：节点 100.70.239.118 可达、他机
+    python 3.12 在位、outbox 在 C:\\Users\\Administrator\\muse-dispatch\\outbox，
+    123 单状态文件逐条带 START/END）。口径与小叶井一致：已接单未交（START 无
+    END）＝在干、交了（END）才算完、久无回音（最后动静超 JH_WINDOW）＝空闲；
+    在干单按开工先后占嘉豪 Codex#1..#6。
+    传话台账不作此井的源：他的 ack 已读/已接/已完是接单同秒齐发的（台账实测，
+    与 小叶 ack 同病），且没有事后完工报告——单靠台账判不了完工，只记在此。
+    探针全失败（节点离线/链路抖断）时整组报「未知」，不拿空闲冒充真状态。"""
+    if probe_data is None:
+        try:
+            probe_data = jiahao_probe()
+        except Exception:
+            probe_data = None
+    running = []
+    if probe_data is not None:
+        for t in probe_data.get("tasks") or []:
+            starts = [s for s in (t.get("starts") or []) if s]
+            ends = [e for e in (t.get("ends") or []) if e]
+            act = t.get("activity")
+            if jh_task_running(starts, ends, act, now):
+                running.append((starts[-1], str(t.get("task") or ""),
+                                int(act) if act is not None else starts[-1]))
+        running.sort(key=lambda item: (item[0], item[1]))
+    rows = []
+    for i in range(JH_SEATS):
+        row = {"name": "嘉豪 Codex#%d" % (i + 1), "group": "嘉豪线",
+               "status": "空闲" if probe_data is not None else "未知",
+               "task": "", "plain": "", "queue": [],
+               "lastActive": None, "lastActiveEpoch": None}
+        if i < len(running):
+            _, task, act = running[i]
+            row["status"] = "在干"
+            row["task"] = task
+            row["plain"] = plain_of(row["task"])
+            if not re.search(r"[一-鿿]", row["plain"]):
+                row["plain"] = "在干活"
+            row["lastActive"] = fmt(act)
+            row["lastActiveEpoch"] = act
+        rows.append(row)
+    return rows
+
 
 
 # ---- 人话版（plain）：页面展示用，把内部原文洗成一句人话；原文保留在 task 里（页面挂悬停） ----
@@ -254,24 +499,20 @@ def main():
         probe = tokyo_probe()
     except Exception as e:
         probe_err = str(e)
-    hints = ledger_hints()
     for slot in TOKYO_ORDER:
         row = {"name": TOKYO_LABEL[slot], "group": "东京 · 亲爹线", "status": "未知",
                "task": "", "plain": "", "queue": [], "lastActive": None, "lastActiveEpoch": None}
         if probe is not None:
             p = probe.get(slot) or {}
-            mt = p.get("mtime")
-            if mt:
-                row["lastActive"] = fmt(mt)
-                row["lastActiveEpoch"] = mt
-                if now - mt <= FRESH or p.get("shell") is True:
-                    row["status"] = "在干"
-                    row["task"] = hints.get(slot, "")
-                    row["plain"], row["queue"] = plain_fields(row["task"])
-                else:
-                    row["status"] = "空闲"
-            elif not p.get("session"):
-                row["status"] = "未知"
+            output_at = p.get("outputEpoch")
+            if p.get("proc") and p.get("busy") is True and p.get("task") and output_at:
+                row["status"] = "在干"
+                row["task"] = p["task"]
+                row["plain"], row["queue"] = plain_fields(row["task"])
+                row["lastActive"] = fmt(output_at)
+                row["lastActiveEpoch"] = output_at
+            elif p.get("session") and p.get("busy") is False:
+                row["status"] = "空闲"
         seats.append(row)
     # ---- 老板电脑 ----
     running, last_any = scan_outbox(now)
@@ -280,12 +521,12 @@ def main():
         row = {"name": label, "group": "老板电脑", "status": "空闲", "task": "", "plain": "",
                "queue": [], "lastActive": None, "lastActiveEpoch": None}
         if line in running:
-            task, st = running[line]
+            task, st, act = running[line]
             row["status"] = "在干"
-            row["task"] = clean_task(task)
+            row["task"] = task
             row["plain"] = plain_of(row["task"])
-            row["lastActive"] = fmt(st)
-            row["lastActiveEpoch"] = st
+            row["lastActive"] = fmt(act)
+            row["lastActiveEpoch"] = act
         elif last_any.get(line):
             row["lastActive"] = fmt(last_any[line])
             row["lastActiveEpoch"] = last_any[line]
@@ -296,22 +537,26 @@ def main():
         row = {"name": "wb%d" % (i + 1), "group": "老板电脑 · WorkBuddy", "status": "空闲",
                "task": "", "plain": "", "queue": [], "lastActive": None, "lastActiveEpoch": None}
         if i < len(wb_tasks):
-            task, st = wb_tasks[i]
+            task, st, act = wb_tasks[i]
             row["status"] = "在干"
-            row["task"] = clean_task(task)
+            row["task"] = task
             row["plain"] = plain_of(row["task"])
             # WB 单名多是英文代号（jw-stamp2 之类），任务族与清洗都映射不到时 plain 会原样
             # 剩个代号，名牌上等于没说人话——这类一律给「在干活」，原文仍留在 task 里挂悬停。
             if not re.search(r"[一-鿿]", row["plain"]):
                 row["plain"] = "在干活"
-            row["lastActive"] = fmt(st)
-            row["lastActiveEpoch"] = st
+            row["lastActive"] = fmt(act)
+            row["lastActiveEpoch"] = act
         seats.append(row)
+    # ---- 小叶线（大哥调度）：在办单按接单先后占小叶 Codex#1..#6，其余空闲 ----
+    seats.extend(scan_ye_tasks(now))
+    # ---- 嘉豪线：探针现读他机监工 outbox，在干单按开工先后占嘉豪 Codex#1..#6 ----
+    seats.extend(scan_jh_tasks(now))
     zz = {"name": "ZZ（亲妈）", "group": "老板电脑", "status": "空闲", "task": "", "plain": "",
           "queue": [], "lastActive": None, "lastActiveEpoch": None}
     if zz_run:
         zz["status"] = "在干"
-        zz["task"] = clean_task(zz_run[0])
+        zz["task"] = zz_run[0]
         zz["plain"] = plain_of(zz["task"])
         zz["lastActive"] = fmt(zz_run[1])
         zz["lastActiveEpoch"] = zz_run[1]
@@ -319,6 +564,8 @@ def main():
         zz["lastActive"] = fmt(zz_last)
         zz["lastActiveEpoch"] = zz_last
     seats.append(zz)
+    # ---- 本机助理线（席位由 local-lines 数据动态生成） ----
+    seats.extend(scan_local_lines(now))
 
     payload = {"generatedAt": fmt(now), "generatedEpoch": now,
                "probeError": probe_err, "seats": seats}
