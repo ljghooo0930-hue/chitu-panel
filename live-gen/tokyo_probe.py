@@ -57,7 +57,9 @@ def find_claude(root, cmap):
         stack.extend(cmap.get(p, []))
     return None, ""
 
-INTERRUPT = re.compile(r"^\s*(?:esc to interrupt|[^\n]+ · esc to interrupt)\s*$")
+INTERRUPT = re.compile(r"(?:esc to interrupt|[^\n]+ · esc to interrupt)")
+BOX_RULE = re.compile(r"─{5,}")
+IDLE_FOOTER = re.compile(r"(?:⏵⏵\s*)?.*\(shift\+tab to cycle\)(?:\s+·\s+.*)?")
 
 
 def pane_busy(pane):
@@ -65,8 +67,20 @@ def pane_busy(pane):
                             capture_output=True, text=True, timeout=10)
     if result.returncode:
         return None
-    footer = [line for line in result.stdout.splitlines() if line.strip()][-3:]
-    return any(INTERRUPT.fullmatch(line) for line in footer)
+    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    # The live Claude footer follows its boxed input. Output can contain old
+    # controls above that box, including copied "esc to interrupt" lines.
+    for index in range(len(lines) - 1, max(1, len(lines) - 5), -1):
+        if (BOX_RULE.fullmatch(lines[index])
+                and lines[index - 1].startswith("❯")
+                and BOX_RULE.fullmatch(lines[index - 2])):
+            footer = lines[index + 1:]
+            if any(INTERRUPT.fullmatch(line) for line in footer):
+                return True
+            if not footer or all(IDLE_FOOTER.fullmatch(line) for line in footer):
+                return False
+            return None
+    return None
 
 
 def session_output(path, session):
