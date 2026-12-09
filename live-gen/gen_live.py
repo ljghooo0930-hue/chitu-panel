@@ -75,8 +75,28 @@ def parse_ts(s):
     return int(datetime(y, mo, d, h, mi, sec, tzinfo=CST).timestamp())
 
 
-def task_last_activity(outdir, task):
-    """该任务 status/result/err 三件文件的最新 mtime＝最后动静；一件都取不到返回 None。"""
+def load_task_artifacts():
+    try:
+        with open(os.path.join(PC3, "task-artifacts.json"), encoding="utf-8-sig") as stream:
+            data = json.load(stream)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def task_last_activity(outdir, task, artifacts):
+    """Use the original result/error timestamps when the bridge carries a summary."""
+    record = artifacts.get("outbox/" + task)
+    if isinstance(record, dict):
+        times = []
+        for kind in ("result", "error"):
+            item = record.get(kind)
+            if isinstance(item, dict) and item.get("state") == "present":
+                stamp = item.get("modifiedEpoch")
+                if type(stamp) is int and stamp > 0:
+                    times.append(stamp)
+        return max(times, default=None)
+    # Older bridge versions lack summaries. Retain their existing activity estimate.
     latest = None
     for suffix in (".status.txt", ".result.txt", ".err.txt"):
         try:
@@ -100,7 +120,7 @@ def pc_task_running(starts, ends, activity, now):
     return 0 <= now - st <= PC_WINDOW
 
 
-def scan_outbox(now):
+def scan_outbox(now, artifacts):
     """返回 {线: (在干任务名, 启动时刻, 最后动静时刻)}；线为 CO / WO。"""
     running = {}
     last_any = {}
@@ -127,14 +147,15 @@ def scan_outbox(now):
             last_any[line] = max(last_any.get(line, 0), max(all_ts))
         if starts:
             st = starts[-1]
-            act = task_last_activity(outdir, task)
+            act = task_last_activity(outdir, task, artifacts)
+            act = max(st, act) if act is not None else st
             if pc_task_running(starts, ends, act, now):
                 if line not in running or st > running[line][1]:
                     running[line] = (task, st, int(act) if act is not None else st)
     return running, last_any
 
 
-def scan_wb_tasks(now):
+def scan_wb_tasks(now, artifacts):
     """WB 席位：所有 WO 线在跑单（START 无 END 且最后动静 30 分钟内），按开始先后排序，最多 8 个。"""
     outdir = os.path.join(PC3, "outbox")
     tasks = []
@@ -157,7 +178,8 @@ def scan_wb_tasks(now):
         if not starts:
             continue
         st = starts[-1]
-        act = task_last_activity(outdir, task)
+        act = task_last_activity(outdir, task, artifacts)
+        act = max(st, act) if act is not None else st
         if pc_task_running(starts, ends, act, now):
             tasks.append((task, st, int(act) if act is not None else st))
     tasks.sort(key=lambda item: item[1])
@@ -515,7 +537,8 @@ def main():
                 row["status"] = "空闲"
         seats.append(row)
     # ---- 老板电脑 ----
-    running, last_any = scan_outbox(now)
+    artifacts = load_task_artifacts()
+    running, last_any = scan_outbox(now, artifacts)
     zz_run, zz_last = scan_launches(now)
     for line, label in (("CO", "CO（小老婆）"), ("WO", "WO（WorkBuddy）")):
         row = {"name": label, "group": "老板电脑", "status": "空闲", "task": "", "plain": "",
@@ -532,7 +555,7 @@ def main():
             row["lastActiveEpoch"] = last_any[line]
         seats.append(row)
     # ---- WorkBuddy 席位 wb1..wb8（张小龙团队）：在跑单按开始先后占席，其余空闲 ----
-    wb_tasks = scan_wb_tasks(now)
+    wb_tasks = scan_wb_tasks(now, artifacts)
     for i in range(8):
         row = {"name": "wb%d" % (i + 1), "group": "老板电脑 · WorkBuddy", "status": "空闲",
                "task": "", "plain": "", "queue": [], "lastActive": None, "lastActiveEpoch": None}
