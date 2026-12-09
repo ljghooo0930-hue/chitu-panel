@@ -16,9 +16,13 @@
     $("genAgo").textContent = data.generatedEpoch ? "（" + ago(data.generatedEpoch, nowEpoch) + "）" : "";
     const sample = data.pc3SampleEpoch;
     const bridgeStatus = Number.isFinite(sample) && sample > 0
-      ? " · 桥下行样本 " + data.pc3SampleAt + (nowEpoch - sample > 600 ? "（已过期）" : "")
+      ? " · 桥下行样本 " + data.pc3SampleAt + (nowEpoch - sample >= 600 ? "（已过期）" : "")
       : " · 桥下行样本时间未知";
-    $("genAgo").textContent += bridgeStatus;
+    const pull = data.pc3PullEpoch;
+    const pullStatus = Number.isFinite(pull) && pull > 0
+      ? " · 桥上次成功拉取 " + data.pc3PullAt + (nowEpoch - pull >= 600 ? "（已过期）" : "")
+      : " · 桥上次成功拉取时间未知";
+    $("genAgo").textContent += bridgeStatus + pullStatus;
     const groups = [];
     for (const seat of data.seats || []) {
       let g = groups.find(x => x.name === seat.group);

@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # The bridge must retain task-artifacts.json and process-details.json at the
 # root of the extracted current snapshot, beside outbox/ and launches/.
 PC3 = os.path.expanduser("~/dispatch-clockstamp/input/pc3src/current")
+BRIDGE_FRESH = 600
 LOCAL_LINES_DIR = os.path.expanduser("~/dispatch-clockstamp/input/local-lines")
 SSH = ["ssh", "-i", "/home/hatch/.ssh/id_ed25519", "-o", "IdentitiesOnly=yes",
        "-o", "UserKnownHostsFile=/home/hatch/.ssh/known_hosts",
@@ -205,10 +206,23 @@ def bridge_sample_epoch(rows, now):
     )
 
 
+def bridge_pull_epoch(now):
+    path = os.environ.get("CHITU_PC3_PULL_RECEIPT") or os.path.join(
+        os.path.dirname(PC3), "last-pull.json"
+    )
+    try:
+        with open(path, encoding="utf-8") as stream:
+            receipt = json.load(stream)
+    except (OSError, ValueError):
+        return None
+    stamp = receipt.get("completedEpoch") if isinstance(receipt, dict) else None
+    return stamp if type(stamp) is int and 0 < stamp <= now else None
+
+
 def codex_processes(rows, sampled, now):
     if sampled is None:
         return None
-    if now - sampled > 600:
+    if now - sampled >= BRIDGE_FRESH:
         return {}
     return {
         row["pid"]: row.get("startedEpoch") for row in rows
@@ -580,6 +594,12 @@ def main():
     running, last_any = scan_outbox(now, artifacts)
     process_details = load_process_details() or []
     bridge_sample = bridge_sample_epoch(process_details, now)
+    bridge_pull = bridge_pull_epoch(now)
+    # A fresh pull can still carry a stopped exporter. Evaluate both clocks.
+    windows_stale = any(
+        stamp is not None and now - stamp >= BRIDGE_FRESH
+        for stamp in (bridge_pull, bridge_sample)
+    )
     zz_run, zz_last = scan_launches(now, codex_processes(process_details, bridge_sample, now))
     for line, label in (("CO", "CO（小老婆）"), ("WO", "WO（WorkBuddy）")):
         row = {"name": label, "group": "老板电脑", "status": "空闲", "task": "", "plain": "",
@@ -628,12 +648,17 @@ def main():
         zz["lastActive"] = fmt(zz_last)
         zz["lastActiveEpoch"] = zz_last
     seats.append(zz)
+    if windows_stale:
+        for row in seats:
+            if row["group"] in {"老板电脑", "老板电脑 · WorkBuddy"}:
+                row.update(status="未知", task="", plain="", queue=[])
     # ---- 本机助理线（席位由 local-lines 数据动态生成） ----
     seats.extend(scan_local_lines(now))
 
     payload = {"generatedAt": fmt(now), "generatedEpoch": now,
                "probeError": probe_err, "seats": seats,
-               "pc3SampleEpoch": bridge_sample, "pc3SampleAt": fmt(bridge_sample)}
+               "pc3SampleEpoch": bridge_sample, "pc3SampleAt": fmt(bridge_sample),
+               "pc3PullEpoch": bridge_pull, "pc3PullAt": fmt(bridge_pull)}
     payload["seatsHash"] = hashlib.sha256(
         json.dumps(seats, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     with open(out_path, "w", encoding="utf-8") as f:
