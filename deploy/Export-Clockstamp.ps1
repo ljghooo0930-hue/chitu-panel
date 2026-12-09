@@ -1,4 +1,4 @@
-﻿param([switch]$Verify, [switch]$RunContinuously)
+param([switch]$Verify, [switch]$RunContinuously)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $outbox = 'C:\Users\Administrator\muse-dispatch\outbox'
@@ -31,6 +31,18 @@ function Write-ZipJson($zip, [string]$name, $value) {
     } finally { $entry.Dispose() }
 }
 
+function Get-TailCategory([byte[]]$tail) {
+    if (-not $tail.Length) { return 'empty output' }
+    $text = [Text.Encoding]::UTF8.GetString($tail)
+    switch -Regex ($text) {
+        '(?i)timed?\s*out|timeout' { return 'timeout mentioned' }
+        '(?i)access denied|permission denied|unauthorized|forbidden' { return 'access denied mentioned' }
+        '(?i)traceback|exception|fatal|\berror\b' { return 'error or exception mentioned' }
+        '(?i)completed|finished|succeeded' { return 'completion mentioned' }
+        default { return 'output present' }
+    }
+}
+
 function Get-ArtifactSummary([string]$path) {
     try {
         $file = Get-Item -LiteralPath $path -ErrorAction Stop
@@ -54,7 +66,8 @@ function Get-ArtifactSummary([string]$path) {
            bytes = $length
            modifiedEpoch = ([DateTimeOffset]$file.LastWriteTimeUtc).ToUnixTimeSeconds()
            tailSha256 = $digest
-           tailBytes = $tailLength }
+           tailBytes = $tailLength
+           summary = Get-TailCategory $tail }
     } catch [System.Management.Automation.ItemNotFoundException] {
         @{ state = 'missing' }
     } catch {
@@ -97,9 +110,23 @@ function Publish-Snapshot {
                 }
             }
             $processTime = Get-BeijingTime
+            $sampledEpoch = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
             $rawProcesses = @(Get-ProcessRows -IncludeIdle)
             $processes = @($rawProcesses | Where-Object { $_.pid -gt 0 })
             Write-ZipJson $zip 'processes.json' @($processes | ForEach-Object { $_.pid })
+            foreach ($row in $processes) {
+                $row.sampledEpoch = $sampledEpoch
+                if ($row.name -ieq 'codex.exe') {
+                    try {
+                        $process = Get-Process -Id $row.pid -ErrorAction Stop
+                        if ($process.ProcessName -ieq 'codex') {
+                            $row.startedEpoch = ([DateTimeOffset]$process.StartTime).ToUnixTimeSeconds()
+                        }
+                    } catch {
+                        # The process can exit between tasklist and Get-Process.
+                    }
+                }
+            }
             Write-ZipJson $zip 'process-details.json' $processes
             Write-ZipJson $zip 'task-artifacts.json' $summaries
         } finally { $zip.Dispose() }

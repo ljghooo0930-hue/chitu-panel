@@ -18,6 +18,8 @@ from datetime import datetime, timezone, timedelta
 
 CST = timezone(timedelta(hours=8))
 HERE = os.path.dirname(os.path.abspath(__file__))
+# The bridge must retain task-artifacts.json and process-details.json at the
+# root of the extracted current snapshot, beside outbox/ and launches/.
 PC3 = os.path.expanduser("~/dispatch-clockstamp/input/pc3src/current")
 LOCAL_LINES_DIR = os.path.expanduser("~/dispatch-clockstamp/input/local-lines")
 SSH = ["ssh", "-i", "/home/hatch/.ssh/id_ed25519", "-o", "IdentitiesOnly=yes",
@@ -186,7 +188,37 @@ def scan_wb_tasks(now, artifacts):
     return tasks[:8]
 
 
-def scan_launches(now):
+def load_process_details():
+    try:
+        with open(os.path.join(PC3, "process-details.json"), encoding="utf-8-sig") as stream:
+            rows = json.load(stream)
+    except (OSError, ValueError):
+        return None
+    return rows if isinstance(rows, list) else []
+
+
+def bridge_sample_epoch(rows, now):
+    return max(
+        (row["sampledEpoch"] for row in rows if isinstance(row, dict)
+         and type(row.get("sampledEpoch")) is int and 0 < row["sampledEpoch"] <= now),
+        default=None,
+    )
+
+
+def codex_processes(rows, sampled, now):
+    if sampled is None:
+        return None
+    if now - sampled > 600:
+        return {}
+    return {
+        row["pid"]: row.get("startedEpoch") for row in rows
+        if isinstance(row, dict) and type(row.get("pid")) is int
+        and str(row.get("name")).casefold() == "codex.exe"
+        and row.get("sampledEpoch") == sampled
+    }
+
+
+def scan_launches(now, processes=None):
     """ZZ：codex-started 无 codex-ended 且 30 分钟内＝在干。返回 (在干任务名, 启动时刻, 最后动静)。"""
     running = None
     last_any = 0
@@ -201,15 +233,22 @@ def scan_launches(now):
             text = open(info, encoding="utf-8-sig", errors="replace").read()
         except Exception:
             continue
-        started = [parse_ts(l) for l in text.splitlines() if l.startswith("codex-started")]
+        start_lines = [line for line in text.splitlines() if line.startswith("codex-started")]
+        started = [(stamp, line) for line in start_lines if (stamp := parse_ts(line))]
         ended = [parse_ts(l) for l in text.splitlines() if l.startswith("codex-ended")]
-        started = [s for s in started if s]
         ended = [e for e in ended if e]
-        for t in started + ended:
+        for t in [stamp for stamp, _ in started] + ended:
             last_any = max(last_any, t)
         if started:
-            st = started[-1]
-            if (not ended or max(ended) < st) and 0 <= now - st <= PC_WINDOW:
+            st, line = started[-1]
+            pid = re.search(r"\bpid=([1-9][0-9]*)\b", line)
+            if processes is None:
+                active = 0 <= now - st <= PC_WINDOW
+            else:
+                created = processes.get(int(pid[1])) if pid else None
+                # Match the process instance, not a recycled PID or the desktop host.
+                active = type(created) is int and abs(created - st) <= 5 and st <= now
+            if active and (not ended or max(ended) < st):
                 if running is None or st > running[1]:
                     running = (name, st)
     return running, last_any
@@ -539,7 +578,9 @@ def main():
     # ---- 老板电脑 ----
     artifacts = load_task_artifacts()
     running, last_any = scan_outbox(now, artifacts)
-    zz_run, zz_last = scan_launches(now)
+    process_details = load_process_details() or []
+    bridge_sample = bridge_sample_epoch(process_details, now)
+    zz_run, zz_last = scan_launches(now, codex_processes(process_details, bridge_sample, now))
     for line, label in (("CO", "CO（小老婆）"), ("WO", "WO（WorkBuddy）")):
         row = {"name": label, "group": "老板电脑", "status": "空闲", "task": "", "plain": "",
                "queue": [], "lastActive": None, "lastActiveEpoch": None}
@@ -591,7 +632,8 @@ def main():
     seats.extend(scan_local_lines(now))
 
     payload = {"generatedAt": fmt(now), "generatedEpoch": now,
-               "probeError": probe_err, "seats": seats}
+               "probeError": probe_err, "seats": seats,
+               "pc3SampleEpoch": bridge_sample, "pc3SampleAt": fmt(bridge_sample)}
     payload["seatsHash"] = hashlib.sha256(
         json.dumps(seats, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     with open(out_path, "w", encoding="utf-8") as f:

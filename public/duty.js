@@ -14,6 +14,11 @@
     const nowEpoch = Math.floor(Date.now() / 1000);
     $("genAt").textContent = data.generatedAt || "—";
     $("genAgo").textContent = data.generatedEpoch ? "（" + ago(data.generatedEpoch, nowEpoch) + "）" : "";
+    const sample = data.pc3SampleEpoch;
+    const bridgeStatus = Number.isFinite(sample) && sample > 0
+      ? " · 桥下行样本 " + data.pc3SampleAt + (nowEpoch - sample > 600 ? "（已过期）" : "")
+      : " · 桥下行样本时间未知";
+    $("genAgo").textContent += bridgeStatus;
     const groups = [];
     for (const seat of data.seats || []) {
       let g = groups.find(x => x.name === seat.group);
