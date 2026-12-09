@@ -47,7 +47,8 @@ push = True
 if os.path.exists(cur_path):
     try:
         cur = json.load(open(cur_path))
-        if cur.get("seatsHash") == new.get("seatsHash") and cur.get("eventsHash") == new.get("eventsHash") and time.time() - cur.get("generatedEpoch", 0) < 300:
+        compared = ("seatsHash", "eventsHash", "pc3SampleEpoch", "pc3PullEpoch", "localBridgeEpoch")
+        if all(cur.get(key) == new.get(key) for key in compared) and time.time() - cur.get("generatedEpoch", 0) < 300:
             push = False
     except Exception:
         pass

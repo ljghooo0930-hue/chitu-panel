@@ -22,7 +22,11 @@
     const pullStatus = Number.isFinite(pull) && pull > 0
       ? " · 桥上次成功拉取 " + data.pc3PullAt + (nowEpoch - pull >= 600 ? "（已过期）" : "")
       : " · 桥上次成功拉取时间未知";
-    $("genAgo").textContent += bridgeStatus + pullStatus;
+    const local = data.localBridgeEpoch;
+    const localStatus = Number.isFinite(local) && local > 0
+      ? " ? ?????? OK " + data.localBridgeAt + (nowEpoch - local >= 600 ? "?????" : "")
+      : " ? ?????? OK ????";
+    $("genAgo").textContent += bridgeStatus + pullStatus + localStatus;
     const groups = [];
     for (const seat of data.seats || []) {
       let g = groups.find(x => x.name === seat.group);

@@ -16,11 +16,16 @@
 import json, os, re, subprocess, sys, hashlib
 from datetime import datetime, timezone, timedelta
 
+from local_bridge_health import receipts
+
 CST = timezone(timedelta(hours=8))
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The bridge must retain task-artifacts.json and process-details.json at the
 # root of the extracted current snapshot, beside outbox/ and launches/.
-PC3 = os.path.expanduser("~/dispatch-clockstamp/input/pc3src/current")
+PC3 = os.path.expanduser(os.environ.get("CHITU_PC3_CURRENT", "~/dispatch-clockstamp/input/pc3src/current"))
+LOCAL_BRIDGE_LOG = os.path.expanduser(os.environ.get(
+    "CHITU_LOCAL_BRIDGE_LOG", "~/dispatch-clockstamp/bridge-run.log"
+))
 BRIDGE_FRESH = 600
 LOCAL_LINES_DIR = os.path.expanduser("~/dispatch-clockstamp/input/local-lines")
 SSH = ["ssh", "-i", "/home/hatch/.ssh/id_ed25519", "-o", "IdentitiesOnly=yes",
@@ -217,6 +222,15 @@ def bridge_pull_epoch(now):
         return None
     stamp = receipt.get("completedEpoch") if isinstance(receipt, dict) else None
     return stamp if type(stamp) is int and 0 < stamp <= now else None
+
+
+def local_bridge_epoch(now):
+    try:
+        with open(LOCAL_BRIDGE_LOG, encoding="utf-8", errors="replace") as stream:
+            stamps = (int(row["at"].timestamp()) for row in receipts(stream))
+            return max((stamp for stamp in stamps if stamp <= now), default=None)
+    except OSError:
+        return None
 
 
 def codex_processes(rows, sampled, now):
@@ -653,12 +667,18 @@ def main():
             if row["group"] in {"老板电脑", "老板电脑 · WorkBuddy"}:
                 row.update(status="未知", task="", plain="", queue=[])
     # ---- 本机助理线（席位由 local-lines 数据动态生成） ----
-    seats.extend(scan_local_lines(now))
+    local_bridge = local_bridge_epoch(now)
+    local_seats = scan_local_lines(now)
+    if local_bridge is not None and now - local_bridge >= LOCAL_FRESH:
+        for row in local_seats:
+            row.update(status="??", task="", plain="", queue=[])
+    seats.extend(local_seats)
 
     payload = {"generatedAt": fmt(now), "generatedEpoch": now,
                "probeError": probe_err, "seats": seats,
                "pc3SampleEpoch": bridge_sample, "pc3SampleAt": fmt(bridge_sample),
-               "pc3PullEpoch": bridge_pull, "pc3PullAt": fmt(bridge_pull)}
+               "pc3PullEpoch": bridge_pull, "pc3PullAt": fmt(bridge_pull),
+               "localBridgeEpoch": local_bridge, "localBridgeAt": fmt(local_bridge)}
     payload["seatsHash"] = hashlib.sha256(
         json.dumps(seats, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     with open(out_path, "w", encoding="utf-8") as f:
