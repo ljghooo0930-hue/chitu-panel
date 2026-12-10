@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-10 21:27:19",
- "generatedEpoch": 1796909239,
+ "generatedAt": "2026-12-10 21:32:04",
+ "generatedEpoch": 1796909524,
  "probeError": null,
  "seats": [
   {
@@ -76,32 +76,32 @@
   {
    "name": "CO（小老婆）",
    "group": "老板电脑",
-   "status": "在干",
-   "task": "deploy-jinnang-2972-r2-20261210",
-   "plain": "deploy-jinnang--r2-20261210",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-10 21:25:28",
-   "lastActiveEpoch": 1796909128
+   "lastActive": null,
+   "lastActiveEpoch": null
   },
   {
    "name": "WO（WorkBuddy）",
    "group": "老板电脑",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "deploy-jinnang-2972-wb-20261210",
+   "plain": "deploy-jinnang--wb-20261210",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-10 21:29:52",
+   "lastActiveEpoch": 1796909392
   },
   {
    "name": "wb1",
    "group": "老板电脑 · WorkBuddy",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
+   "status": "在干",
+   "task": "deploy-jinnang-2972-wb-20261210",
+   "plain": "在干活",
    "queue": [],
-   "lastActive": null,
-   "lastActiveEpoch": null
+   "lastActive": "2026-12-10 21:29:52",
+   "lastActiveEpoch": 1796909392
   },
   {
    "name": "wb2",
@@ -352,38 +352,26 @@
    "chat": ""
   },
   {
-   "name": "桥-宰相-话图图库终版打包＋云存储直传",
-   "group": "本机 · 纪委助理线",
-   "status": "空闲",
-   "task": "",
-   "plain": "",
-   "queue": [],
-   "lastActive": "2026-12-10 21:09:06",
-   "lastActiveEpoch": 1796908146,
-   "chatId": "c4ce0dd5-c6b6-47f6-8ab9-341f48e0f814",
-   "chat": "宰相"
-  },
-  {
    "name": "桥-分析 GitHub 仓库任务-老板已亲口批准：派人把后台云",
    "group": "本机 · 纪委助理线",
    "status": "在干",
    "task": "老板已亲口批准：派人把后台云函数 jinnang 发了",
    "plain": "老板已亲口批准：派人把后台云函数 jinnang 发了",
    "queue": [],
-   "lastActive": "2026-12-10 21:27:02",
-   "lastActiveEpoch": 1796909222,
+   "lastActive": "2026-12-10 21:31:03",
+   "lastActiveEpoch": 1796909463,
    "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
    "chat": "分析 GitHub 仓库任务"
   },
   {
    "name": "桥-分析 GitHub 仓库任务-Continue this",
    "group": "本机 · 纪委助理线",
-   "status": "在干",
-   "task": "Continue this task from th",
-   "plain": "在干活",
+   "status": "空闲",
+   "task": "",
+   "plain": "",
    "queue": [],
-   "lastActive": "2026-12-10 21:27:02",
-   "lastActiveEpoch": 1796909222,
+   "lastActive": "2026-12-10 21:29:04",
+   "lastActiveEpoch": 1796909344,
    "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
    "chat": "分析 GitHub 仓库任务"
   },
@@ -394,21 +382,33 @@
    "task": "只读追写入者任务（清道夫派",
    "plain": "只读追写入者任务（清道夫派",
    "queue": [],
-   "lastActive": "2026-12-10 21:27:02",
-   "lastActiveEpoch": 1796909222,
+   "lastActive": "2026-12-10 21:31:03",
+   "lastActiveEpoch": 1796909463,
    "chatId": "a2096b1f-9335-4423-a080-c29ad315c456",
    "chat": "清道夫"
+  },
+  {
+   "name": "桥-分析 GitHub 仓库任务-Continue this -6c8d",
+   "group": "本机 · 纪委助理线",
+   "status": "在干",
+   "task": "Continue this task from th",
+   "plain": "在干活",
+   "queue": [],
+   "lastActive": "2026-12-10 21:31:03",
+   "lastActiveEpoch": 1796909463,
+   "chatId": "495841f5-8cc5-4c35-a6a8-52be729d5d58",
+   "chat": "分析 GitHub 仓库任务"
   }
  ],
- "pc3SampleEpoch": 1796909192,
- "pc3SampleAt": "2026-12-10 21:26:32",
- "pc3PullEpoch": 1796909228,
- "pc3PullAt": "2026-12-10 21:27:08",
- "localBridgeEpoch": 1796909222,
- "localBridgeAt": "2026-12-10 21:27:02",
- "seatsHash": "d33afe2048aa47332c27b8fbadedba137e42ac4b417d816a81496dd563965190",
+ "pc3SampleEpoch": 1796909490,
+ "pc3SampleAt": "2026-12-10 21:31:30",
+ "pc3PullEpoch": 1796909515,
+ "pc3PullAt": "2026-12-10 21:31:55",
+ "localBridgeEpoch": 1796909463,
+ "localBridgeAt": "2026-12-10 21:31:03",
+ "seatsHash": "65ff6e28975501a8b743feafc9757c73df60f00bd760b3b36fb9e631569ce9e6",
  "events": {
-  "generatedAt": "2026-12-10 21:27:48",
+  "generatedAt": "2026-12-10 21:32:26",
   "windowMinutes": 30,
   "cursor": 611,
   "issueCursor": 1640,
