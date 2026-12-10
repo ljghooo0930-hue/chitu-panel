@@ -1096,6 +1096,14 @@
     if(!seat)tipPointer.hidden=true;
     for(const [item,button] of buttons) button.setAttribute("aria-expanded",String(item===seat));
     const summaryOnly=Boolean(seat?.group && !seat.tipOnly);
+    const platformStuck=summaryOnly && platformSeats?.get(seat.name)?.tone==="wait";
+    if(platformStuck){
+      seatJob.setAttribute("data-seat-status","");
+      seatJob.dataset.tone="wait";
+    }else if(seatJob.dataset.tone==="wait"){
+      seatJob.removeAttribute("data-seat-status");
+      delete seatJob.dataset.tone;
+    }
     if(tip.hasAttribute("data-seat-summary")!==summaryOnly)tip.toggleAttribute("data-seat-summary",summaryOnly);
     if(seatRef.hidden!==summaryOnly)seatRef.hidden=summaryOnly;
     if(seat?.tipOnly) {
@@ -1335,7 +1343,9 @@
       const response=await fetch("./platform-state.json",{cache:"no-store",signal:AbortSignal.timeout(8000)});
       if(!response.ok)return null;
       const data=await response.json();
-      const at=typeof data?.generated_at==="string" && Date.parse(data.generated_at);
+      const at=typeof data?.generated_at==="string" &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(data.generated_at) &&
+        Date.parse(data.generated_at);
       if(data?.source!=="platform" || !Number.isFinite(at) || Math.abs(now-at)>600000 ||
         !Array.isArray(data.seats) || !Array.isArray(data.tickets) ||
         !data.seats.every(row=>typeof row?.device==="string" && typeof row.seat==="string" &&
