@@ -1,0 +1,26 @@
+{
+  "老板电脑": {
+    "channel": "inbox",
+    "seats": {
+      "Codex": "inbox-codex",
+      "WB": "inbox-wb"
+    },
+    "inbox_root_env": "GATE_BOSS_INBOX_ROOT"
+  },
+  "本机": {
+    "channel": "inbox",
+    "seats": {
+      "默认": "inbox-codex"
+    },
+    "inbox_root_env": "GATE_LOCAL_INBOX_ROOT"
+  },
+  "东京机": {
+    "channel": "tokyo",
+    "seats": {
+      "默认": null
+    },
+    "directory": "/root/handover",
+    "log": "/root/handover/gate-delivery.jsonl",
+    "ssh_env": "GATE_TOKYO_SSH"
+  }
+}
