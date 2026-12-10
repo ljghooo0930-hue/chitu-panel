@@ -18,7 +18,9 @@ ledger.append({
 
 票号由门分配。无席位时用 `None`，回执的 `by_seat` 同理。时刻须带时区，按实际时刻比较，同刻以追加顺序为准。JSONL 后端在同一文件锁内校验顺序和票号后追加 UTF-8 记录，返回从 1 开始的事件序号。预先创建文件所在目录。
 
-共同台账提交方用 `CommonLedgerStore({"submit": [程序路径, 参数]})` 替换 `ledger`。命令从标准输入读一条 UTF-8 JSON，标准输出须返回正整数 `seq`、非空 `committed_at`、非空 `bridge_receipt` 和 `error: null`。和现行提交脚本一致，若已拿到确认回执，随后出现的传输错误仍算送达。其余失败抛出 `SubmissionError`，可查 `receipt`，重试前先核对是否已落账。提交适配器做单事件校验。全局票号、顺序、纠错引用由共同台账接入方验收。读取方从接入方取得按序排列的云台事件。
+专用台账提交方使用 `CommonLedgerStore("sender.json")`。配置文件为 UTF-8 JSON，`submit` 是命令数组，`timeout` 是秒数（默认 25），`queue` 和 `receipts` 分别是待发和确认回执路径（默认 `.pending.jsonl` 和 `.receipts.jsonl`）。队列及回执的相对路径以配置目录为基准，命令建议用绝对路径。预先创建数据目录并赋予提交进程写权限。
+
+命令从标准输入读一条 UTF-8 JSON。只有正整数 `seq`、非空白 `committed_at`、非空白 `bridge_receipt`、`error: null` 齐备才算确认送达，超时和非零退出也采用同一判据。确认回执追加到本地回执文件，日志写入错误由标准错误报告，已确认事件仍按成功处理。未确认事件落盘后抛出 `SubmissionError`。队列有积压时后续事件按顺序入队，由 `flush` 提交。补发到首个失败项即停，已确认的队首逐条移除。各提交进程应共用同一配置和锁文件。若接收端已写入但回执丢失，发送端无法从现有协议判断是否落账，补发前须核对专用库与回执日志。
 
 ## 设备写回执
 
@@ -56,3 +58,26 @@ active_keys = batch["active_keys"]
 ```
 
 清单每项包含票号、类别、原因、关键时刻和去重键。追加事件后即可扫描，时间推进时也要扫描。以 `active_keys` 更新未销账告警，告警条件解除即从活动清单移除。调用方仅在确认处理待报项后保存其 `dedup_key` 到已报记录，跨轮保留以保证同票同类只报一次。骨架仅返回待报数据。
+
+## 命令
+
+以下命令从仓库根目录执行。读取命令默认使用当前系统时刻，测试或回放时可另传 `--now`（带时区的 ISO 8601）。
+
+```sh
+python3 -B platform/store.py submit --config /path/to/sender.json < event.json
+python3 -B platform/store.py flush --config /path/to/sender.json
+python3 -B platform/watch.py --sqlite /path/to/events.sqlite3 --dedup-state /path/to/watch-state.json
+python3 -B platform/state.py --sqlite /path/to/events.sqlite3 --output /path/to/platform-state.json
+```
+
+读取命令也可用 `--jsonl /path/to/events.jsonl`。SQLite 以只读模式打开，按从 1 开始的连续 `seq` 读取 `raw`，保持更正引用与 JSONL 一致。盯守命令在标准输出生成清单，生成后将本轮待报键记入历史并刷新活动键。历史键跨轮保留，告警解除后自动从活动清单移除。发布命令在输出目录写临时文件后整份替换目标文件。
+
+## 专用库和提交入口
+
+在目标机器用部署方指定的服务账户预建目录和专用 SQLite 数据库，执行以下建表语句：
+
+```sql
+CREATE TABLE events(seq INTEGER PRIMARY KEY, raw TEXT NOT NULL, stored_at TEXT NOT NULL);
+```
+
+将经过认证的提交入口连接到 `python3 -B /path/to/platform/store.py receive --sqlite /path/to/events.sqlite3`。入口必须原样转交 UTF-8 标准输入和标准输出，诊断写标准错误。接收器对整条流校验并在 SQLite 事务中写入事件，提交事务后才输出确认回执。接收账户需要数据库及所在目录的写权限。盯守和发布用各自的输出目录，事件读取只需读权限。先在隔离库验证票、回执和读回状态，再安排实际入口切换。

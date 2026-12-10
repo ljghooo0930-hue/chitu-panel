@@ -1,14 +1,17 @@
 """Offline contract tests. Run with py -3 -B -m unittest discover -s platform -v."""
+from contextlib import closing
 from datetime import timedelta
 import json
 from pathlib import Path
+import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
 
 from model import ValidationError, validate
 from state import project
-from store import CommonLedgerStore, JsonlStore, SubmissionError
+from store import CommonLedgerStore, JsonlStore, SubmissionError, read_events
 from watch import scan
 
 
@@ -134,6 +137,56 @@ class PlatformTest(unittest.TestCase):
                 store.append(receipt("progress", 1))
             self.assertEqual(path.read_bytes(), original)
 
+    def test_timeout_with_delivery_is_logged_and_never_queued(self):
+        reply = {"seq": 1, "committed_at": at(0), "bridge_receipt": "confirmed", "error": None}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "sender.json"
+            script = (
+                "import sys,time; sys.stdin.buffer.read(); "
+                f"print({json.dumps(reply)!r}, flush=True); time.sleep(15)"
+            )
+            config.write_text(json.dumps({
+                "submit": [sys.executable, "-c", script], "timeout": 2,
+            }), encoding="utf-8")
+            store = CommonLedgerStore(config)
+            self.assertEqual(store.append(ticket()), reply)
+            self.assertEqual(json.loads((root / ".receipts.jsonl").read_bytes()), reply)
+            self.assertFalse((root / ".pending.jsonl").exists())
+            self.assertEqual(store.flush(), [])
+
+    def test_queue_survives_failure_and_cli_flush_drains_in_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database = root / "events.sqlite3"
+            config = root / "sender.json"
+            command = [sys.executable, "-B", str(Path(__file__).with_name("store.py"))]
+            config.write_text(json.dumps({
+                "submit": [*command, "receive", "--sqlite", str(database)],
+                "queue": "pending.jsonl", "receipts": "confirmed.jsonl",
+            }), encoding="utf-8")
+            for event in [ticket(), receipt("start")]:
+                with self.assertRaises(SubmissionError):
+                    CommonLedgerStore(config).append(event)
+            queue = root / "pending.jsonl"
+            queued = queue.read_bytes()
+            self.assertEqual([json.loads(line) for line in queued.splitlines()], [ticket(), receipt("start")])
+            with self.assertRaises(SubmissionError):
+                CommonLedgerStore(config).flush()
+            self.assertEqual(queue.read_bytes(), queued)
+            self.assertFalse(database.exists())
+            with closing(sqlite3.connect(database)) as connection, connection:
+                connection.execute("CREATE TABLE events(seq INTEGER PRIMARY KEY, "
+                                   "raw TEXT NOT NULL, stored_at TEXT NOT NULL)")
+            completed = subprocess.run([*command, "flush", "--config", str(config)],
+                                       check=True, capture_output=True)
+            self.assertEqual([item["seq"] for item in json.loads(completed.stdout)], [1, 2])
+            self.assertEqual(queue.read_bytes(), b"")
+            self.assertEqual(read_events(sqlite=database), [ticket(), receipt("start")])
+            self.assertEqual(len((root / "confirmed.jsonl").read_bytes().splitlines()), 2)
+            self.assertEqual(CommonLedgerStore(config).flush(), [])
+            self.assertEqual(len(read_events(sqlite=database)), 2)
+
     def test_submit_requires_confirmed_receiver_receipt(self):
         expected = {"seq": 3, "committed_at": at(1), "bridge_receipt": "confirmed", "error": None}
         for reply, exit_code, accepted in (
@@ -144,13 +197,17 @@ class PlatformTest(unittest.TestCase):
             ({**expected, "seq": True}, 0, False),
             (None, 0, False),
         ):
-            with self.subTest(reply=reply, exit_code=exit_code):
+            with self.subTest(reply=reply, exit_code=exit_code), tempfile.TemporaryDirectory() as directory:
                 script = (
                     "import json,sys; event=json.load(sys.stdin.buffer); "
                     "assert event['ticket_no']=='T1' and event['title']==chr(20113)+chr(21488); "
                     f"print({json.dumps(reply)!r}); sys.exit({exit_code})"
                 )
-                store = CommonLedgerStore({"submit": [sys.executable, "-c", script]})
+                store = CommonLedgerStore({
+                    "submit": [sys.executable, "-c", script],
+                    "queue": str(Path(directory) / "pending.jsonl"),
+                    "receipts": str(Path(directory) / "receipts.jsonl"),
+                })
                 if accepted:
                     self.assertEqual(store.append(ticket()), expected)
                 else:

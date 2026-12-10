@@ -1,8 +1,12 @@
 """Compute pending alerts and the active deduplication keys."""
 import json
+from pathlib import Path
+import sqlite3
+
+import store
 
 from model import timestamp
-from state import ticket_facts
+from state import check_destination, current_time, event_parser, ticket_facts
 
 
 def scan(events, now, reported_keys=()):
@@ -31,3 +35,42 @@ def scan(events, now, reported_keys=()):
             receipt = item["last_receipt"]
             add(ticket_no, "stuck", receipt["note"], receipt["at"])
     return {"pending": pending, "active_keys": active_keys}
+
+
+def _reported_keys(path):
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return set()
+    if not isinstance(document, dict):
+        raise ValueError(f"{path}: expected a deduplication state object")
+    for field in ("reported_keys", "active_keys"):
+        keys = document.get(field)
+        if not isinstance(keys, list) or any(not isinstance(key, str) for key in keys):
+            raise ValueError(f"{path}: {field} must be an array of strings")
+    return set(document["reported_keys"])
+
+
+def main():
+    parser = event_parser("Emit pending alerts as JSON and retain their deduplication state.")
+    parser.add_argument("--dedup-state", type=Path, required=True)
+    args = parser.parse_args()
+    path = args.dedup_state
+    lock = path.with_name(path.name + ".lock")
+    try:
+        check_destination(args, path)
+        check_destination(args, lock)
+        with store._lock(lock):
+            reported = _reported_keys(path)
+            events = store.read_events(jsonl=args.jsonl, sqlite=args.sqlite)
+            batch = scan(events, current_time(args.now), reported)
+            print(json.dumps(batch, ensure_ascii=True), flush=True)
+            reported.update(alert["dedup_key"] for alert in batch["pending"])
+            store.atomic_json(path, {"reported_keys": sorted(reported),
+                                     "active_keys": batch["active_keys"]})
+    except (ValueError, OSError, sqlite3.Error) as error:
+        parser.exit(1, f"{parser.prog}: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
