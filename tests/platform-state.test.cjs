@@ -26,8 +26,27 @@ const live = {
   seats:[{name:"CO",status:"在干",task:"核查收件"},{name:"work4",status:"空闲"}],
   events:{cursor:7}
 };
+// 混合口径专用夹具：CO 两源都有但票题不同，work4 只在 live，work5 两源灯色不同。
+const hybridLive = {
+  generatedEpoch:now/1000,
+  seats:[
+    {name:"CO",status:"在干",task:"live票题",plain:"live票题"},
+    {name:"work4",status:"在干",task:"live在干",plain:"live在干"},
+    {name:"work5",status:"空闲"}
+  ],
+  events:{cursor:9}
+};
+const hybridPlatform = {
+  generated_at, source: "platform",
+  tickets:[{ticket_no:"T-9",title:"云台票题",device:"tokyo",seat:"CO",
+    state:"working",last_receipt_at:generated_at,note:""}],
+  seats:[
+    {device:"tokyo",seat:"CO",lamp:"on",current_ticket:"T-9",since:generated_at},
+    {device:"tokyo",seat:"work5",lamp:"stuck",current_ticket:null,since:generated_at}
+  ]
+};
 
-function panel(body){
+function panel(body, liveBody=live){
   const requests = [], warnings = [], events = [], scheduled = [];
   const seats = ["CO#1","work-new","work4","work5","work4-new","唐伯虎"].map(name=>({name}));
   const json = value=>({ok:true,json:async()=>JSON.parse(value)});
@@ -43,7 +62,7 @@ function panel(body){
     processEvents:value=>events.push(value),
     async fetch(path){
       requests.push(path);
-      if(path==="./live.json")return json(JSON.stringify(live));
+      if(path==="./live.json")return json(JSON.stringify(liveBody));
       return body===null ? {ok:false,status:404} : json(body);
     }
   };
@@ -54,10 +73,11 @@ function panel(body){
   return {...api,seats,requests,warnings,events,scheduled};
 }
 
-test("云台四态、票号票题、缺席置灰、多席记日志",async()=>{
+test("云台四态、票号票题、云台缺席保留 live、多席记日志",async()=>{
   const result = panel(JSON.stringify(platform));
   await result.refreshLiveSeats();
   assert.equal(result.usesPlatform(),true);
+  // 云台列到的席位用云台灯与票；云台没列的 work4-new 用 live 缺席态，不硬造未知灰。
   assert.deepEqual(result.seats.slice(0,5).map(seat=>seat.tone),["run","wait","idle","unknown","unknown"]);
   assert.deepEqual(result.seats.map(result.seatLampOn),[true,false,false,false,false,false]);
   assert.equal(result.platformSeatDetail(result.seats[0]),"在干活 · T-1 · 核查收件");
@@ -66,6 +86,60 @@ test("云台四态、票号票题、缺席置灰、多席记日志",async()=>{
   assert.deepEqual(result.requests,["./platform-state.json","./live.json"]);
   assert.deepEqual(result.events,[live.events]);
   assert.deepEqual(result.scheduled,[30000]);
+});
+
+test("云台有席位覆盖 live：票题与灯色都取云台",async()=>{
+  const result = panel(JSON.stringify(hybridPlatform), hybridLive);
+  await result.refreshLiveSeats();
+  assert.equal(result.usesPlatform(),true);
+  const co = result.seats.find(seat=>seat.name==="CO#1");
+  assert.equal(co.tone,"run");
+  assert.equal(co.job,"云台票题");                       // live 同名席位写的是 live票题
+  assert.equal(result.platformSeatDetail(co),"在干活 · T-9 · 云台票题");
+  const work5 = result.seats.find(seat=>seat.name==="work5");
+  assert.equal(work5.tone,"wait");                       // live 是空闲，云台是卡住
+});
+
+test("云台无席位保留 live：不置灰、不顶成未知",async()=>{
+  const result = panel(JSON.stringify(hybridPlatform), hybridLive);
+  await result.refreshLiveSeats();
+  assert.equal(result.usesPlatform(),true);
+  const work4 = result.seats.find(seat=>seat.name==="work4");
+  assert.equal(work4.tone,"run");                        // 只在 live 有行，照 live 的灯与状态
+  assert.equal(work4.job,"live在干");
+  assert.notEqual(work4.tone,"unknown");
+});
+
+test("云台过期：整殿回退 live.json，云台票题不残留",async()=>{
+  const expired = {...hybridPlatform,generated_at:new Date(now-600001).toISOString()};
+  const result = panel(JSON.stringify(expired), hybridLive);
+  await result.refreshLiveSeats();
+  assert.equal(result.usesPlatform(),false);
+  const co = result.seats.find(seat=>seat.name==="CO#1");
+  const work5 = result.seats.find(seat=>seat.name==="work5");
+  assert.equal(co.job,"live票题");
+  assert.equal(co.tone,"run");
+  assert.equal(work5.tone,"idle");                       // 云台卡住不生效，整殿用 live
+  assert.deepEqual(result.requests,["./platform-state.json","./live.json"]);
+  assert.deepEqual(result.events,[hybridLive.events]);
+  assert.deepEqual(result.scheduled,[30000]);
+});
+
+test("云台重复席位：仍置灰并记冲突",async()=>{
+  const duplicated = {...hybridPlatform,seats:[
+    hybridPlatform.seats[0],
+    {device:"tokyo",seat:"CO",lamp:"off",current_ticket:null,since:generated_at}
+  ]};
+  const result = panel(JSON.stringify(duplicated), hybridLive);
+  await result.refreshLiveSeats();
+  assert.equal(result.usesPlatform(),true);
+  const co = result.seats.find(seat=>seat.name==="CO#1");
+  assert.equal(co.tone,"unknown");                       // 即便 live 写在干，也按冲突置灰
+  assert.equal(result.warnings.length,1);
+  assert.equal(result.warnings[0][0],"platform-state.json 席位未匹配或重复");
+  assert.equal(result.warnings[0][1].length,1);            // vm 跨 realm，逐字段比
+  assert.equal(result.warnings[0][1][0].device,"tokyo");
+  assert.equal(result.warnings[0][1][0].seat,"CO");
 });
 
 for(const [name,body] of [
