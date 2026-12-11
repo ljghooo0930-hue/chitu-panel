@@ -20,6 +20,13 @@ sys.path.insert(0, str(HERE.parent / "platform"))
 from store import CommonLedgerStore, JsonlStore
 
 QUADS = ("重要且紧急", "重要不紧急", "紧急不重要", "不紧急不重要")
+# 门中文四象限 → 调度台主账四象限。顺序与 QUADS 一一对应，写清口径避免歧义。
+GATE_QUAD_TO_PRIORITY = {
+    "重要且紧急": "Q1",     # 重要且紧急 → Q1
+    "重要不紧急": "Q2",     # 重要不紧急 → Q2
+    "紧急不重要": "Q3",     # 紧急但不重要 → Q3
+    "不紧急不重要": "Q4",   # 不紧急不重要 → Q4
+}
 MODEL_TIMEOUT = 5
 # 老板电脑两席位以云台/监工回执的 CO/WO 为准。已上线的模型提示词仍可能吐旧名
 # Codex/WB；按设备白名单把这两个确切旧名归一到 CO/WO，理由：旧名是同一物理席位，
@@ -43,29 +50,35 @@ def command(env, name):
     return value
 
 
-def issue(env, title, sender, quadrant):
-    if "GATE_JW_COMMAND" in env:
-        argv = command(env, "GATE_JW_COMMAND")
-    elif os.name == "nt":
-        wrapper = Path(env["LOCALAPPDATA"]) / "jw-registry" / "jw-remote.py"
-        argv = [sys.executable, str(wrapper)]
-    else:
-        raise ValueError("请配置东京登记处命令 GATE_JW_COMMAND")
-    try:
-        result = subprocess.run(
-            [*argv, "new", f"--title={title}", f"--from={sender}", f"--quad={quadrant}"],
-            capture_output=True, timeout=30, check=False,
-        )
-    except subprocess.TimeoutExpired as error:
-        raise ValueError("登记处调用超时，请先核对登记表再决定是否重试") from error
-    lines = result.stdout.decode("utf-8", errors="replace").splitlines()
-    if result.returncode or len(lines) != 2 or not re.fullmatch(r"[1-9][0-9]*", lines[0]):
-        detail = result.stderr.decode("utf-8", errors="replace").strip()
-        raise ValueError(f"登记处未确认发号（退出码 {result.returncode}）{detail}。请先核对登记表")
-    number, filename = lines
-    if (not filename.startswith(number + "-") or not filename.endswith(".md")
-            or re.search(r"[/\\\x00-\x1f]", filename)):
-        raise ValueError(f"登记处返回文件名无效，已返回号 {number}，请先核对登记表")
+def load_issue_module(env):
+    """加载主账发号模块。GATE_LEDGER_ISSUE_MODULE 仅用于测试/假驱动替换。"""
+    import importlib.util
+    override = env.get("GATE_LEDGER_ISSUE_MODULE")
+    path = Path(override) if override else HERE / "ledger_issue.py"
+    if not path.is_file():
+        raise ValueError(f"主账发号模块不存在：{path}")
+    spec = importlib.util.spec_from_file_location("chitu_gate_issue", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def issue(env, title, sender, quadrant, content_file):
+    """发号＝在主账建票拿号；不再向已退役的东京登记处发号。"""
+    if quadrant not in GATE_QUAD_TO_PRIORITY:
+        raise ValueError(f"四象限无效：{quadrant}")
+    module = load_issue_module(env)
+    number = module.issue(
+        title, sender, GATE_QUAD_TO_PRIORITY[quadrant], content_file,
+        data_file=env.get("GATE_LEDGER_DATA_FILE"),
+        service_dir=env.get("GATE_LEDGER_SERVICE_DIR"),
+        registry_max=env.get("GATE_REGISTRY_MAX"),
+    )
+    number = str(number).strip()
+    if not re.fullmatch(r"[1-9][0-9]*", number):  # 监工从任务书前十行取 JW=，票号必须纯数字
+        raise ValueError(f"主账票号不是纯数字：{number}")
+    safe = lambda part: re.sub(r"[/\\\x00-\x1f]", "_", str(part))
+    filename = f"{number}-{safe(title)}-{safe(sender) or '发件线'}.md"
     return number, filename
 
 
@@ -111,8 +124,13 @@ def route_task(env, devices, book, hint):
     if advice:
         return *advice, "ai"
     text = f"{hint or ''}\n{book}"
+    # 兜底优先序：东京机 > 老板电脑 WO > 老板电脑 CO > 本机默认。
+    # 东京机是异地设备先判；WorkBuddy/WB 是 WO 席位的显式信号，比泛代码关键词更具体；
+    # 两者都不命中才用原代码/Codex 关键词落 CO；其余仍走本机默认。
     if re.search(r"东京(?:机|施工|部署|服务器)|/root/handover/", text):
         return "东京机", "默认", failure + "，命中东京施工", "fallback"
+    if re.search(r"\bWorkBuddy\b|\bWB\b", text, re.I):
+        return "老板电脑", "WO", failure + "，命中 WorkBuddy/WB", "fallback"
     if re.search(r"写代码|改代码|代码|编程|开发|修复|worktree|git |Python|Codex", text, re.I):
         return "老板电脑", "CO", failure + "，命中代码施工", "fallback"
     return "本机", "默认", failure + "，采用默认设备", "fallback"
@@ -142,7 +160,7 @@ def inject_ticket(payload, number):
         return payload
     token = str(number).encode("ascii")
     if not re.fullmatch(rb"[1-9][0-9]*", token):
-        raise ValueError(f"登记号无效，不能注入 JW 行：{number}")
+        raise ValueError(f"票号无效，不能注入 JW 行：{number}")
     marker = b"JW=" + token
 
     bom = b"\xef\xbb\xbf" if payload.startswith(b"\xef\xbb\xbf") else b""
@@ -172,7 +190,7 @@ def inject_ticket(payload, number):
     return bom + b"".join(lines)
 
 
-def deliver(env, entry, seat, task_name, registry_name, number, payload, dry_run):
+def deliver(env, entry, seat, task_name, ticket_filename, number, payload, dry_run):
     delivered = inject_ticket(payload, number)
     size = len(delivered)
     if entry["channel"] == "inbox":
@@ -184,7 +202,7 @@ def deliver(env, entry, seat, task_name, registry_name, number, payload, dry_run
                 raise ValueError(f"请配置 {setting} 为目标监工绝对路径")
             publish(target, delivered, size)
     elif entry["channel"] == "tokyo":
-        target = PurePosixPath(entry["directory"]) / registry_name
+        target = PurePosixPath(entry["directory"]) / ticket_filename
         if not dry_run:
             argv = command(env, entry["ssh_env"])
             script = (HERE / "publish.py").read_text(encoding="utf-8")
@@ -223,12 +241,12 @@ def main(argv=None, env=None):
 
         step = "发号"
         if args.dry_run:
-            registry_name = f"<登记号>-{title}-{sender or '<发件线>'}.md"
-            print("发号预览：将由东京登记处发号", flush=True)
+            filename = f"<票号>-{title}-{sender or '<发件线>'}.md"
+            print("发号预览：将由调度台主账建票发号", flush=True)
         else:
-            number, registry_name = issue(env, title, sender, quadrant)
+            number, filename = issue(env, title, sender, quadrant, str(args.task.resolve()))
             created = datetime.now(timezone.utc)
-            print(f"发号通过：登记处发出 {number}", flush=True)
+            print(f"发号通过：主账建票 {number}", flush=True)
 
         step = "分派"
         devices = json.loads((HERE / "devices.json").read_text(encoding="utf-8"))
@@ -254,12 +272,12 @@ def main(argv=None, env=None):
             print(f"落票通过：云台已接收 {number}", flush=True)
 
         step = "投递"
-        message = deliver(env, devices[device], seat, args.task.stem, registry_name,
+        message = deliver(env, devices[device], seat, args.task.stem, filename,
                           number, payload, args.dry_run)
         print(f"投递结果：{message}", flush=True)
     except Exception as error:
         detail = " ".join(str(error).splitlines())
-        issued = f"（登记号 {number}，请按号核对）" if number else ""
+        issued = f"（票号 {number}，请按号核对）" if number else ""
         print(f"{step}失败{issued}：{detail}", file=sys.stderr, flush=True)
         return 1
     return 0
