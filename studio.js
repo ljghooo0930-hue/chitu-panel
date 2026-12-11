@@ -1096,6 +1096,14 @@
     if(!seat)tipPointer.hidden=true;
     for(const [item,button] of buttons) button.setAttribute("aria-expanded",String(item===seat));
     const summaryOnly=Boolean(seat?.group && !seat.tipOnly);
+    const platformStuck=summaryOnly && platformSeats?.get(seat.name)?.tone==="wait";
+    if(platformStuck){
+      seatJob.setAttribute("data-seat-status","");
+      seatJob.dataset.tone="wait";
+    }else if(seatJob.dataset.tone==="wait"){
+      seatJob.removeAttribute("data-seat-status");
+      delete seatJob.dataset.tone;
+    }
     if(tip.hasAttribute("data-seat-summary")!==summaryOnly)tip.toggleAttribute("data-seat-summary",summaryOnly);
     if(seatRef.hidden!==summaryOnly)seatRef.hidden=summaryOnly;
     if(seat?.tipOnly) {
@@ -1124,6 +1132,7 @@
       const task=(seat.jobPlain || seat.job || "").trim();
       const ticket=seatWorkTicket(seat);
       seatJob.textContent=screenMode ? task || (seat.tone==="idle"?"当前空闲":"暂无当前任务记录") :
+        usesPlatformSeat(seat) ? platformSeatDetail(seat) :
         ticket ? "在干活 · "+ticket.ticket_no : ledgerLampSlots.has(seat.name) && ledgerLampBatch ?
           "当前无有效在干票" : "暂无主账在干记录";
       seatJob.title="";
@@ -1261,11 +1270,16 @@
   wall.appendChild(liveStaleBadge);
   let liveDataEpoch=0;
   function updateLiveStaleBadge(){
-    const stale=liveDataEpoch>0 && Date.now()/1000-liveDataEpoch>600;
+    const stale=!platformSeats && liveDataEpoch>0 && Date.now()/1000-liveDataEpoch>600;
     liveStaleBadge.hidden=!stale;
   }
   setInterval(updateLiveStaleBadge,30000);
   let liveSeats=null, liveWorkingCount=null, wbSeats=null;
+  let platformSeats=null, platformGraySeats=new Set();
+  const platformTones=Object.freeze({on:"run",stuck:"wait",off:"idle",unknown:"unknown"});
+  // 云台把同一席位重复落票时的灰态：只拦这一席的 live 旧灯，不动别的席位。
+  const graySeatState=Object.freeze({tone:"unknown",job:"",jobRaw:"",task:"",plain:"",
+    queue:[],status:seatLabels.unknown,ticket:null});
   // 朝堂席位的亮屏、光束和在干文字共用主账工位及有效租约。
   const ledgerLampSlots=new Map([["亲妈 2","local-slot-1"],["CO#1","codex-slot-1"]]);
   let ledgerLampBatch=null;
@@ -1288,9 +1302,31 @@
     if(selected?.group)select(selected);
     else requestDraw(true);
   }
-  const seatWorkTicket=seat=>activeSeatTickets.get(ledgerLampSlots.get(seat.name));
+  // 混合口径：云台新鲜时只接管云台列到的席位；云台没列的席位继续走 live.json 旧路。
+  function platformSeatState(name){
+    if(!platformSeats)return null;
+    if(platformGraySeats.has(name))return graySeatState;
+    return platformSeats.get(name) || null;
+  }
+  const usesPlatformSeat=seat=>Boolean(platformSeats &&
+    (platformSeats.has(seat.name) || platformGraySeats.has(seat.name)));
+  const seatWorkTicket=seat=>{
+    const state=platformSeatState(seat.name);
+    if(state)return state.ticket;
+    return activeSeatTickets.get(ledgerLampSlots.get(seat.name));
+  };
+  const seatLampOn=seat=>{
+    const state=platformSeatState(seat.name);
+    if(state)return state.tone==="run";
+    return Boolean(seatWorkTicket(seat));
+  };
+  function platformSeatDetail(seat){
+    const state=platformSeatState(seat.name);
+    const label=state?.tone==="run" ? "在干活" : state?.status || seatLabels.unknown;
+    return [label,state?.ticket?.ticket_no,state?.ticket?.title].filter(Boolean).join(" · ");
+  }
   const seatWorkLabel=seat=>screenMode ? (isWorking(seat)?displayName(seat):"") :
-    (seatWorkTicket(seat)?"在干活":"");
+    (seatLampOn(seat)?"在干活":"");
   if(!screenMode)window.addEventListener("chitu:ledger-lamps",({detail})=>{
     ledgerLampBatch=detail;
     for(const [seat,button] of buttons){
@@ -1299,9 +1335,9 @@
     }
     refreshSeatLeases();
   });
-  function applyLiveSeats(){
-    if(!liveSeats)return;
-    for(const [name,state] of liveSeats){
+  function applyLiveSeats(states=liveSeats){
+    if(!states)return;
+    for(const [name,state] of states){
       const seat=seats.find(item=>item.name===name);
       if(!seat)continue;
       seat.tone=state.tone;
@@ -1314,20 +1350,80 @@
       seat.progressText="";
     }
   }
-  async function refreshLiveSeats(){
+  async function readPlatformSeats(now){
     try{
+      const response=await fetch("./platform-state.json",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+      if(!response.ok)return null;
+      const data=await response.json();
+      const at=typeof data?.generated_at==="string" &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(data.generated_at) &&
+        Date.parse(data.generated_at);
+      if(data?.source!=="platform" || !Number.isFinite(at) || Math.abs(now-at)>600000 ||
+        !Array.isArray(data.seats) || !Array.isArray(data.tickets) ||
+        !data.seats.every(row=>typeof row?.device==="string" && typeof row.seat==="string" &&
+          Object.hasOwn(platformTones,row.lamp) &&
+          (row.current_ticket===null || typeof row.current_ticket==="string")) ||
+        !data.tickets.every(row=>typeof row?.ticket_no==="string" && typeof row.title==="string" &&
+          typeof row.device==="string" && typeof row.seat==="string"))return null;
+
+      const names=new Set([...seats,...wbStations].map(seat=>seat.name));
+      const states=new Map();
+      const gray=new Set();
+      const slots=new Map([...ledgerLampSlots].map(([name,slot])=>[slot,name]));
+      const tickets=new Map(data.tickets.map(ticket=>[ticket.ticket_no,ticket]));
+      const seen=new Set();
+      const unmatched=[];
+      for(const row of data.seats){
+        const key=row.seat.split("（")[0];
+        const name=slots.get(key) || (Object.hasOwn(liveSeatMap,key) ? liveSeatMap[key] : key);
+        if(!names.has(name)){
+          unmatched.push({device:row.device,seat:row.seat});
+          continue;
+        }
+        // 同一席位被云台重复落票：两份都不采纳，置灰并记冲突，交回执侧核对。
+        if(seen.has(name)){
+          unmatched.push({device:row.device,seat:row.seat});
+          gray.add(name);
+          states.delete(name);
+          continue;
+        }
+        seen.add(name);
+        const tone=platformTones[row.lamp];
+        const found=tickets.get(row.current_ticket);
+        const ticket=row.current_ticket ? {
+          ticket_no:row.current_ticket,
+          title:found?.device===row.device && found.seat===row.seat ? found.title : ""
+        } : null;
+        const job=ticket?.title || "";
+        states.set(name,{tone,job,jobRaw:job,task:job,plain:job,queue:[],
+          status:tone==="wait" ? "卡住" : seatLabels[tone],ticket});
+      }
+      if(unmatched.length)console.warn("platform-state.json 席位未匹配或重复",unmatched);
+      // 只返回云台真正列到的席位；云台没列的席位交给 live.json，不在这里造灰态。
+      return {states,gray};
+    }catch(error){
+      return null;
+    }
+  }
+  async function refreshLiveSeats(){
+    const platform=await readPlatformSeats(Date.now());
+    // 云台新鲜：只接管云台列到的席位；云台文件缺失/过期/坏文件：整殿回退 live.json。
+    platformSeats=platform ? platform.states : null;
+    platformGraySeats=platform ? platform.gray : new Set();
+    let data=null, liveFresh=false, nextLive=null, totalWorking=0;
+    try{
+      // 云台只接管席位。信堆、回执等联动仍使用旧文件的 events。
       const response=await fetch("./live.json",{cache:"no-store",signal:AbortSignal.timeout(8000)});
       if(!response.ok)throw new Error("live.json");
-      const data=await response.json();
+      data=await response.json();
       // 殿面过期标记按最近一份 live.json 的生成时刻判（哪怕这份本身已过期被拒，
       // 标记也要照它的年纪挂出来，见 updateLiveStaleBadge）。
       if(Number.isFinite(data.generatedEpoch))liveDataEpoch=data.generatedEpoch;
       // 生成时间超过 10 分钟视为过期：不拿旧数顶替，保持台账口径。
-      if(!Number.isFinite(data.generatedEpoch) || Date.now()/1000-data.generatedEpoch>600)throw new Error("live.json stale");
+      liveFresh=Number.isFinite(data.generatedEpoch) && Date.now()/1000-data.generatedEpoch<=600;
+      if(!liveFresh)throw new Error("live.json stale");
       const next=new Map();
       const wbNext=new Map();
-      let working=0;      // 有合同工位且在干的席位数：只管席位姿态，不当头条
-      let totalWorking=0; // 头条口径：live.json 全场在干行数（各井真源之和；本机行＝桥/db 真值）
       let tbhJob=null;   // 唐伯虎名下在干的活（他那个对话的线，第一条在干的为准）
       for(const row of data.seats || []){
         if(row.status==="在干")totalWorking++;
@@ -1353,24 +1449,43 @@
         // 东京探针出错时东京席位全是「未知」，那不是真状态，跳过不覆盖。
         if(data.probeError && row.group==="东京 · 亲爹线")continue;
         const tone=row.status==="在干"?"run":row.status==="空闲"?"idle":"unknown";
-        if(tone==="run")working++;
         next.set(name,{tone,job:tone==="run"?(row.plain || row.task || ""):"",
           jobRaw:tone==="run"?(row.task || ""):"",status:row.status || "",
           queue:tone==="run" && Array.isArray(row.queue)?row.queue.filter(Boolean):[]});
       }
       // 唐伯虎席位状态只认他那个对话的线：有线在跑＝在干，没线＝空闲（缺行也是没线）。
-      if(tbhJob){next.set(TANGBOHU_SEAT,{tone:"run",job:tbhJob.job,jobRaw:tbhJob.jobRaw,status:"在干",queue:[]});working++;}
+      if(tbhJob){next.set(TANGBOHU_SEAT,{tone:"run",job:tbhJob.job,jobRaw:tbhJob.jobRaw,status:"在干",queue:[]});}
       else next.set(TANGBOHU_SEAT,{tone:"idle",job:"",jobRaw:"",status:"空闲",queue:[]});
-      wbSeats=wbNext;
+      nextLive=next;
       liveSeats=next;
-      liveWorkingCount=totalWorking;
-      applyLiveSeats();
-      processEvents(data.events);
+      wbSeats=wbNext;
+    }catch(error){/* live.json 读不到或过期：保持台账口径，云台席位仍照云台灯 */}
+
+    if(platformSeats){
+      const merged=new Map();
+      if(nextLive){
+        // 云台没列到的席位用 live.json 的灯与状态：其余席位保持原样，绝不置灰。
+        for(const seat of [...seats,...wbStations])merged.set(seat.name,graySeatState);
+        for(const [name,state] of nextLive)merged.set(name,state);
+      }
+      for(const [name,state] of platformSeats)merged.set(name,state);
+      for(const name of platformGraySeats)merged.set(name,graySeatState);
+      applyLiveSeats(merged);
+    }else if(nextLive){
+      // 云台无效：整殿回退 live.json（现行行为保留）。
+      applyLiveSeats(nextLive);
+    }
+
+    if(platformSeats || nextLive){
+      if(liveFresh){
+        liveWorkingCount=platformSeats ? (data.seats || []).filter(row=>row.status==="在干").length : totalWorking;
+        if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+liveWorkingCount;
+        processEvents(data.events);
+      }
       updatePatrol();
       renderWorkList(workSource);
-      if(tabletLines?.children[0])tabletLines.children[0].textContent="在干 "+totalWorking;
       if(selected)select(selected);else requestDraw(true);
-    }catch(error){/* live.json 读不到或过期：保持台账口径 */}
+    }
     updateLiveStaleBadge();
     setTimeout(refreshLiveSeats,30000);
   }
@@ -1797,7 +1912,7 @@
     // 每行带本组 depth：接线层据此推导陪站姿态（低位 crawl、标准 kneel）。
     window.setModelTeamSeats?.([
       ...seats.filter(isWorking).map(seat=>({id:seat.name,tone:seat.tone,started:seat.started,depth:seat.group?.depth})),
-      ...wbStations.filter(station=>wbSeats?.get(station.name)?.tone==="run")
+      ...wbStations.filter(station=>(platformSeatState(station.name) || wbSeats?.get(station.name))?.tone==="run")
         .map(station=>({id:station.name,tone:"run",started:Infinity,depth:station.group?.depth}))
     ]);
   }
@@ -1969,7 +2084,7 @@
   function drawFurniture(seat,surface=ctx,time=0,paint=true) {
     const {x,z}=seat;
     const ticket=seatWorkTicket(seat);
-    const active=screenMode ? isWorking(seat) : Boolean(ticket);
+    const active=screenMode ? isWorking(seat) : seatLampOn(seat);
     const idle=seat.tone==="idle" || (!screenMode && seat.tone==="run" && !active);
     const on=selected===seat;
     const scale=projection(x,z).scale;
@@ -2303,7 +2418,7 @@
     // 席数读工位数据（线9审计 S10）：不许写死，工位增减牌子跟着变。
     atDepth(first.z-.06,()=>drawTeamPlaque(surface,[first.group.office+" · "+wbStations.length+" 席"],left,bottom,font));
     for(const station of wbStations){
-      const state=wbSeats?.get(station.name) || {tone:"idle",task:"",plain:"",status:""};
+      const state=platformSeatState(station.name) || wbSeats?.get(station.name) || {tone:"idle",task:"",plain:"",status:""};
       station.tone=state.tone;
       station.job=state.plain || "";
       station.jobRaw=state.task || "";
