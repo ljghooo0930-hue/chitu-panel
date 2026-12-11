@@ -74,18 +74,29 @@ def event_time(event):
 
 
 def replay(events, now=None):
-    """Return effective records and last activity per device and seat."""
+    """Return effective records and last activity per device and seat.
+
+    Order is enforced per ticket only: the ticket comes first, a receipt is not
+    earlier than its ticket, and receipts of one ticket never go backwards.
+    Different tickets are independent, so a late receipt of an old ticket cannot
+    be rejected just because newer events of other tickets already arrived.
+    Returned records are ordered by time so state derivation is identical for
+    out-of-order arrival and time-sorted arrival.
+    """
     effective = {}
     tickets = {}
     activity = {}
-    previous = None
+    last_at = {}
     for number, event in enumerate(events, 1):
         try:
             validate(event)
             at = event_time(event)
-            if previous is not None and at < previous:
+            ticket_no = (event["replacement"]["ticket_no"] if event["type"] == "correction"
+                         else event["ticket_no"])
+            prior = last_at.get(ticket_no)
+            if prior is not None and at < prior:
                 raise ValidationError("timestamp: events must be in chronological order")
-            previous = at
+            last_at[ticket_no] = at
             if now is not None and at > now:
                 continue
 
@@ -112,10 +123,15 @@ def replay(events, now=None):
             if record["type"] == "receipt":
                 devices.append((record["by_device"], record.get("by_seat")))
             for device, seat in devices:
-                activity[device, None] = at
-                if seat is not None:
-                    activity[device, seat] = at
+                for key in ((device, None), (device, seat)):
+                    seen = activity.get(key)
+                    if seen is None or at > seen:
+                        activity[key] = at
             effective[number] = record
         except ValidationError as error:
             raise ValidationError(f"event {number}: {error}") from error
-    return effective.values(), activity
+    # Stable sort by time only: equal timestamps keep append order, matching the
+    # contract's "同刻以追加顺序为准" while making cross-ticket arrival order
+    # irrelevant to the derived state.
+    records = sorted(effective.values(), key=event_time)
+    return records, activity

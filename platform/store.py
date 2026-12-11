@@ -17,9 +17,12 @@ from model import replay, validate
 class SubmissionError(RuntimeError):
     """Delivery is unconfirmed. Inspect the receiver receipt before retrying."""
 
-    def __init__(self, reason, receipt=None):
+    def __init__(self, reason, receipt=None, stderr=None):
         super().__init__(reason)
         self.receipt = receipt
+        # Explicit diagnostics from the submit command (used to tell a permanent
+        # rejection from a transport failure). Absent output stays None.
+        self.stderr = stderr
 
 
 @contextmanager
@@ -201,14 +204,29 @@ class CommonLedgerStore:
                 _atomic_lines(self.queue.path, pending[index + 1:])
         return sent
 
+    def submit_once(self, event):
+        """Validate and submit one event without using the internal retry queue.
+
+        Callers that own their own durable retry queue (for example receipts-kit)
+        use this so a failed delivery is recorded exactly once.
+        """
+        validate(event)
+        return self._submit(event)
+
     def _submit(self, event):
         payload = json.dumps(event, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        stderr = None
         try:
             result = subprocess.run(self.command, input=payload, capture_output=True, timeout=self.timeout)
             output = result.stdout
+            stderr = (result.stderr.decode("utf-8", errors="replace")
+                      if result.stderr else None)
             status = f"exit code {result.returncode}"
         except (OSError, subprocess.TimeoutExpired) as error:
             output = getattr(error, "stdout", None)
+            raw_stderr = getattr(error, "stderr", None)
+            stderr = (raw_stderr.decode("utf-8", errors="replace")
+                      if isinstance(raw_stderr, bytes) else raw_stderr)
             status = str(error)
 
         try:
@@ -232,7 +250,7 @@ class CommonLedgerStore:
                 print(f"submit: confirmed seq {receipt['seq']}, receipt log failed: {error}",
                       file=sys.stderr)
             return receipt
-        raise SubmissionError(f"submit: missing or unsuccessful receiver receipt ({status})", receipt)
+        raise SubmissionError(f"submit: missing or unsuccessful receiver receipt ({status})", receipt, stderr)
 
 
 def main():

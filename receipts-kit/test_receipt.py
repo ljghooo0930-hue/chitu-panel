@@ -1,4 +1,5 @@
 from contextlib import closing
+from datetime import datetime
 import json
 from pathlib import Path
 import sqlite3
@@ -97,6 +98,113 @@ else:
         result = self.cli(*args, "--result-ref", "deliverable.md")
         self.assertEqual(result.returncode, 0)
         self.assertEqual(self.sent()[0]["result_ref"], "deliverable.md")
+
+
+class DeadLetterTests(unittest.TestCase):
+    """Poison rows must not block the rest of the retry queue."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.queue = self.root / "pending.sqlite3"
+        self.config = self.root / "config.json"
+        self.attempts = self.root / "attempts.jsonl"
+        self.offline = self.root / "offline"
+        fake = self.root / "fake.py"
+        fake.write_text("""
+import json, sys
+from pathlib import Path
+data = Path(sys.argv[1])
+event = json.load(sys.stdin.buffer)
+with (data / "attempts.jsonl").open("a", encoding="utf-8") as stream:
+    stream.write(json.dumps(event, ensure_ascii=False) + "\\n")
+if event.get("note") == "毒行":
+    print("event 1: ticket_no: receipt precedes ticket", file=sys.stderr)
+    sys.exit(1)
+if event.get("note") == "倒序行":
+    print(json.dumps(dict(error="events must be in chronological order")))
+    sys.exit(0)
+if (data / "offline").exists():
+    print("{}")
+    sys.exit(0)
+print(json.dumps(dict(seq=42, committed_at=event["at"], bridge_receipt="fake", error=None)))
+""", encoding="utf-8")
+        self.config.write_text(json.dumps({"submit": [sys.executable, str(fake), str(self.root)]}),
+                               encoding="utf-8")
+        with closing(sqlite3.connect(self.queue)) as db:
+            db.execute("""CREATE TABLE pending (
+                id INTEGER PRIMARY KEY, event TEXT NOT NULL, committed_seq INTEGER)""")
+            db.execute("""CREATE TABLE dead_letter (
+                id INTEGER PRIMARY KEY, event TEXT NOT NULL, reason TEXT NOT NULL,
+                moved_at TEXT NOT NULL)""")
+
+    def event(self, note, minute):
+        return {"type": "receipt", "ticket_no": "T1", "kind": "start",
+                "at": f"2026-12-10T09:{minute:02}:00+08:00", "by_device": "D1",
+                "by_seat": "S1", "note": note, "result_ref": None}
+
+    def enqueue(self, *events):
+        with closing(sqlite3.connect(self.queue)) as db, db:
+            for event in events:
+                db.execute("INSERT INTO pending(event, committed_seq) VALUES (?, NULL)",
+                           (json.dumps(event, ensure_ascii=False),))
+
+    def tables(self):
+        with closing(sqlite3.connect(self.queue)) as db:
+            pending = db.execute("SELECT event FROM pending ORDER BY id").fetchall()
+            letters = db.execute("SELECT event, reason, moved_at FROM dead_letter ORDER BY id").fetchall()
+        return ([json.loads(row[0]) for row in pending], letters)
+
+    def flush(self):
+        return subprocess.run([sys.executable, "-B", str(CLI), "flush",
+                               "--config", str(self.config), "--queue", str(self.queue)],
+                              capture_output=True, text=True, timeout=15)
+
+    def attempted_notes(self):
+        return [json.loads(line)["note"] for line in self.attempts.read_text(encoding="utf-8").splitlines()]
+
+    def test_poison_row_skipped_and_normal_row_continues(self):
+        poison, good = self.event("毒行", 1), self.event("正常", 2)
+        self.enqueue(poison, good)
+        result = self.flush()
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, "42"))
+        self.assertEqual(self.attempted_notes(), ["毒行", "正常"])
+        pending, letters = self.tables()
+        self.assertEqual(pending, [])
+        self.assertEqual(len(letters), 1)
+
+    def test_transient_failure_still_stops_the_queue(self):
+        self.offline.touch()
+        self.enqueue(self.event("一", 1), self.event("二", 2))
+        result = self.flush()
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("no confirmed receipt", result.stderr)
+        self.assertEqual(self.attempted_notes(), ["一", "一"])
+        pending, letters = self.tables()
+        self.assertEqual([event["note"] for event in pending], ["一", "二"])
+        self.assertEqual(letters, [])
+
+    def test_dead_letter_content_is_complete(self):
+        poison = self.event("毒行", 1)
+        self.enqueue(poison)
+        result = self.flush()
+        self.assertEqual(result.returncode, 0)
+        _, letters = self.tables()
+        event, reason, moved_at = letters[0]
+        self.assertEqual(json.loads(event), poison)
+        self.assertIn("receipt precedes ticket", reason)
+        self.assertTrue(datetime.fromisoformat(moved_at))
+
+    def test_explicit_json_error_also_moves_to_dead_letter(self):
+        poison, good = self.event("倒序行", 1), self.event("正常", 2)
+        self.enqueue(poison, good)
+        result = self.flush()
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, "42"))
+        self.assertEqual(self.attempted_notes(), ["倒序行", "正常"])
+        pending, letters = self.tables()
+        self.assertEqual(pending, [])
+        self.assertIn("chronological order", letters[0][1])
 
 
 if __name__ == "__main__":

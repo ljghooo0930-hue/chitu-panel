@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-from model import ValidationError, validate
+from model import ValidationError, replay, validate
 from state import project
 from store import CommonLedgerStore, JsonlStore, SubmissionError, read_events
 from watch import scan
@@ -214,6 +214,53 @@ class PlatformTest(unittest.TestCase):
                     with self.assertRaises(SubmissionError) as raised:
                         store.append(ticket())
                     self.assertEqual(raised.exception.receipt, reply)
+
+
+class PerTicketTimingTests(unittest.TestCase):
+    """Timing is scoped to a ticket, and derivation ignores cross-ticket arrival order."""
+
+    def events(self):
+        first = ticket()
+        second = ticket(ticket_no="T2", seat="B", created_at=at(1))
+        early = receipt("start")                                  # T1 @2
+        late = receipt("done", 3, ticket_no="T2", by_seat="B")    # T2 @3
+        return [first, second, early, late], [second, first, late, early]
+
+    def test_out_of_order_arrival_matches_sorted_state(self):
+        ordered, shuffled = self.events()
+        # A global monotonic check would reject the shuffled stream outright.
+        self.assertEqual(replay(shuffled)[0], replay(ordered)[0])
+        self.assertEqual(replay(shuffled)[1], replay(ordered)[1])
+        options = dict(stale_after=timedelta(minutes=30))
+        self.assertEqual(project(shuffled, at(4), **options), project(ordered, at(4), **options))
+        self.assertEqual(scan(shuffled, at(4)), scan(ordered, at(4)))
+
+    def test_old_receipt_after_new_ticket_is_accepted(self):
+        events = [ticket(ticket_no="T2", seat="B", created_at=at(8),
+                         start_deadline=at(10), finish_deadline=None),
+                  ticket(), receipt("start")]
+        # T1 receipt @2 arrives after T2 ticket @8: legal, no global order needed.
+        self.assertEqual(len(replay(events)[0]), 3)
+        self.assertEqual(scan(events, at(9))["pending"], [])
+
+    def test_same_ticket_order_still_enforced(self):
+        cases = (
+            [ticket(), receipt("start", 5), receipt("progress", 4)],
+            [ticket(created_at=at(5)), receipt("start", 4)],
+        )
+        for events in cases:
+            with self.subTest(events=events), self.assertRaisesRegex(ValidationError, "chronological"):
+                replay(events)
+        with self.assertRaisesRegex(ValidationError, "precedes ticket"):
+            replay([receipt("start")])
+
+    def test_jsonl_append_accepts_cross_ticket_inversion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = JsonlStore(Path(directory) / "events.jsonl")
+            events = [ticket(ticket_no="T2", seat="B", created_at=at(8)), ticket(), receipt("start")]
+            for index, event in enumerate(events, 1):
+                self.assertEqual(store.append(event), index)
+            self.assertEqual(store.read(), events)
 
 
 if __name__ == "__main__":

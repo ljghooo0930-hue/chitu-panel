@@ -5,13 +5,14 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
 import sys
 
 sys.dont_write_bytecode = True
 PLATFORM = Path(__file__).resolve().parents[1] / "platform"
 sys.path.insert(0, str(PLATFORM))
-from model import validate
+from model import ValidationError, validate
 from store import CommonLedgerStore, SubmissionError
 
 
@@ -22,29 +23,72 @@ def open_queue(path):
         db.execute("""CREATE TABLE IF NOT EXISTS pending (
             id INTEGER PRIMARY KEY, event TEXT NOT NULL, committed_seq INTEGER
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS dead_letter (
+            id INTEGER PRIMARY KEY, event TEXT NOT NULL, reason TEXT NOT NULL,
+            moved_at TEXT NOT NULL
+        )""")
     except BaseException:
         db.close()
         raise
     return db
 
 
+# The cloud rejects these explicitly and they will never succeed on retry.
+# Anything not matched here is treated as transient (stop the queue, keep the row).
+PERMANENT_ERRORS = (
+    re.compile(r"receipt precedes ticket", re.I),
+    re.compile(r"chronological order", re.I),
+    re.compile(r"duplicate ticket", re.I),
+    re.compile(r"timestamp follows correction", re.I),
+    re.compile(r"must equal correction time", re.I),
+    re.compile(r"must preserve ticket issuance time", re.I),
+    re.compile(r"expected an effective event", re.I),
+    re.compile(r":\s*expected\s", re.I),  # field: expected ... (field validation)
+)
+
+
+def rejection_reason(error):
+    """Return the explicit rejection reason, or None when it is not provably permanent."""
+    if isinstance(error, ValidationError):
+        return " ".join(str(error).split())
+    if not isinstance(error, SubmissionError):
+        return None
+    texts = []
+    receipt = error.receipt
+    if isinstance(receipt, dict):
+        value = receipt.get("error")
+        if isinstance(value, str) and value.strip():
+            texts.append(value)
+    for value in (error.stderr, str(error)):
+        if isinstance(value, str) and value.strip():
+            texts.append(value)
+    for text in texts:
+        if any(pattern.search(text) for pattern in PERMANENT_ERRORS):
+            return " ".join(text.split())
+    return None
+
+
 def submit(config, event):
+    """Return (seq, committed_seq, rejection_reason)."""
     for _ in range(2):
         try:
-            with config.open(encoding="utf-8-sig") as stream:
-                settings = json.load(stream)
-            if not isinstance(settings, dict):
-                raise ValueError("configuration must be a JSON object")
-            return CommonLedgerStore(settings).append(event)["seq"], None
+            # Own the retry queue here; the store's internal queue is for other
+            # callers and would otherwise hold the row a second time.
+            return CommonLedgerStore(config).submit_once(event)["seq"], None, None
+        except ValidationError as error:
+            return None, None, rejection_reason(error)
         except SubmissionError as error:
+            reason = rejection_reason(error)
+            if reason:
+                return None, None, reason
             # A known committed row must be reconciled by the receiver.
             receipt = error.receipt
             seq = receipt.get("seq") if isinstance(receipt, dict) else None
             if type(seq) is int and seq > 0:
-                return None, seq
+                return None, seq, None
         except (OSError, ValueError):
             continue
-    return None, None
+    return None, None, None
 
 
 def flush(db, config):
@@ -58,13 +102,24 @@ def flush(db, config):
             return 0
         row_id, payload, committed_seq = row
         seq = None
+        rejection = None
         if committed_seq is None:
-            seq, committed_seq = submit(config, json.loads(payload))
-            if seq is not None:
-                db.execute("DELETE FROM pending WHERE id = ?", (row_id,))
-            elif committed_seq is not None:
-                db.execute("UPDATE pending SET committed_seq = ? WHERE id = ?",
-                           (committed_seq, row_id))
+            seq, committed_seq, rejection = submit(config, json.loads(payload))
+        if rejection is not None:
+            # A permanent rejection never succeeds on retry: park it aside and
+            # let the following rows through.
+            db.execute("INSERT INTO dead_letter(event, reason, moved_at) VALUES (?, ?, ?)",
+                       (payload, rejection, datetime.now(timezone.utc).isoformat()))
+            db.execute("DELETE FROM pending WHERE id = ?", (row_id,))
+            db.commit()
+            print(f"Pending row {row_id}: 永久拒绝（{rejection}），已移入 dead_letter",
+                  file=sys.stderr)
+            continue
+        if seq is not None:
+            db.execute("DELETE FROM pending WHERE id = ?", (row_id,))
+        elif committed_seq is not None:
+            db.execute("UPDATE pending SET committed_seq = ? WHERE id = ?",
+                       (committed_seq, row_id))
         db.commit()
         if seq is not None:
             print(seq, flush=True)
@@ -114,7 +169,14 @@ def main(default_config=None):
             if args.action:
                 return flush(db, args.config)
             db.execute("BEGIN IMMEDIATE")
-            seq, committed_seq = submit(args.config, event)
+            seq, committed_seq, rejection = submit(args.config, event)
+            if rejection is not None:
+                db.execute("INSERT INTO dead_letter(event, reason, moved_at) VALUES (?, ?, ?)",
+                           (json.dumps(event, ensure_ascii=False), rejection,
+                            datetime.now(timezone.utc).isoformat()))
+                db.commit()
+                print(f"Receipt 永久拒绝（{rejection}），已移入 dead_letter", file=sys.stderr)
+                return 1
             if seq is None:
                 row = db.execute("INSERT INTO pending(event, committed_seq) VALUES (?, ?)",
                                  (json.dumps(event, ensure_ascii=False), committed_seq))

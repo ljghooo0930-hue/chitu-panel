@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import threading
@@ -39,6 +40,54 @@ class ValidationTests(unittest.TestCase):
             with self.subTest(book=book):
                 with self.assertRaisesRegex(ValueError, reason):
                     validate_book(book.encode())
+
+
+class InjectionTests(unittest.TestCase):
+    def test_injection_position_and_byte_count(self):
+        payload = (FIRST + "查灯。\r\n后续。\r\n").encode("utf-8")
+        delivered = gate.inject_ticket(payload, "777")
+        lines = delivered.decode("utf-8").splitlines()
+        self.assertEqual(lines[0], FIRST + "查灯。")
+        self.assertEqual(lines[1], "JW=777")
+        self.assertTrue(lines[2].startswith("后续"))
+        self.assertEqual(len(delivered), len(payload) + len(b"JW=777\r\n"))
+        self.assertEqual(validate_book(payload), payload.decode("utf-8"))
+
+    def test_existing_jw_replaced_without_duplicate(self):
+        payload = ("JW=999\r\n" + FIRST + "查灯。\r\nJW=888\r\n结束。\r\n").encode("utf-8")
+        delivered = gate.inject_ticket(payload, "777")
+        text = delivered.decode("utf-8")
+        self.assertEqual(text.count("JW="), 1)
+        self.assertEqual(text, "JW=777\r\n" + FIRST + "查灯。\r\n\r\n结束。\r\n")
+        self.assertTrue(text.splitlines()[1].startswith(FIRST))
+
+    def test_first_sentence_unchanged_in_body(self):
+        payload = ("MODE=workspace-write\n克隆理由：由流程豁免。\n"
+                   + FIRST + "复核。\n").encode("utf-8")
+        delivered = gate.inject_ticket(payload, "321")
+        lines = delivered.decode("utf-8").splitlines()
+        self.assertEqual(lines[:3], ["MODE=workspace-write", "JW=321", "克隆理由：由流程豁免。"])
+        self.assertTrue(lines[3].startswith(FIRST))
+        self.assertEqual(validate_book(payload), payload.decode("utf-8"))
+        self.assertEqual(validate_book(delivered).splitlines()[3], lines[3])
+
+    def test_tokyo_size_uses_injected_bytes(self):
+        payload = (FIRST + "查灯。\n").encode("utf-8-sig")
+        entry = {"channel": "tokyo", "directory": "/root/handover",
+                 "log": "/tmp/gate-delivery.jsonl", "ssh_env": "FAKE_SSH"}
+        env = {"FAKE_SSH": json.dumps([sys.executable, "-c", "pass"])}
+        seen = {}
+
+        def fake_run(argv, input=None, **kwargs):
+            seen["argv"] = argv
+            seen["input"] = input
+            return subprocess.CompletedProcess(argv, 0, b"", b"")
+
+        with patch.object(gate.subprocess, "run", side_effect=fake_run):
+            gate.deliver(env, entry, "默认", "fixture", "777-fixture.md", "777", payload, False)
+        delivered = gate.inject_ticket(payload, "777")
+        self.assertEqual(seen["input"], delivered)
+        self.assertIn(str(len(delivered)), seen["argv"][-1])
 
 
 class GateTests(unittest.TestCase):
@@ -80,7 +129,9 @@ class GateTests(unittest.TestCase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(len(lines), 5)
         self.assertEqual(list(self.inbox.iterdir()), [self.inbox / "fixture.txt"])
-        self.assertEqual((self.inbox / "fixture.txt").read_bytes(), self.payload)
+        delivered = gate.inject_ticket(self.payload, "123")
+        self.assertEqual((self.inbox / "fixture.txt").read_bytes(), delivered)
+        self.assertEqual(self.book.read_bytes(), self.payload)
         ticket = json.loads(self.ledger.read_text(encoding="utf-8"))
         for key, value in {
             "type": "ticket", "ticket_no": "123", "title": "fixture",
@@ -128,7 +179,8 @@ class GateTests(unittest.TestCase):
         ticket = json.loads(submitted.read_bytes())
         self.assertEqual((ticket["seat"], ticket["routing_source"]), ("WB", "ai"))
         self.assertFalse(self.ledger.exists())
-        self.assertEqual((self.root / "inbox-wb/fixture.txt").read_bytes(), self.payload)
+        self.assertEqual((self.root / "inbox-wb/fixture.txt").read_bytes(),
+                         gate.inject_ticket(self.payload, "123"))
 
     def test_model_failure_and_timeout_use_fallback(self):
         env = dict(GATE_AI_URL="http://127.0.0.1:1", GATE_AI_KEY="fixture", GATE_AI_MODEL="fixture")
@@ -197,9 +249,10 @@ class GateTests(unittest.TestCase):
         env = {"FAKE_SSH": json.dumps([sys.executable, str(fake)])}
         filename = "123-fixture-fixture.md"
         gate.deliver(env, entry, "默认", "fixture", filename, "123", self.payload, False)
-        self.assertEqual((self.root / filename).read_bytes(), self.payload)
+        delivered = gate.inject_ticket(self.payload, "123")
+        self.assertEqual((self.root / filename).read_bytes(), delivered)
         self.assertFalse((self.root / filename).with_suffix(".tmp").exists())
-        self.assertEqual(json.loads(log.read_bytes())["bytes"], len(self.payload))
+        self.assertEqual(json.loads(log.read_bytes())["bytes"], len(delivered))
 
     def test_existing_destination_is_preserved(self):
         target = self.inbox / "fixture.txt"

@@ -106,8 +106,63 @@ def route_task(env, devices, book, hint):
     return "本机", "默认", failure + "，采用默认设备", "fallback"
 
 
+JW_HEADER = re.compile(rb"^\s*JW=\d+\s*$", re.I)
+
+
+def _line_ending(line):
+    """Return the trailing newline bytes of a single split line."""
+    if line.endswith(b"\r\n"):
+        return b"\r\n"
+    if line.endswith(b"\n") or line.endswith(b"\r"):
+        return line[-1:]
+    return b""
+
+
+def inject_ticket(payload, number):
+    """Return the delivery copy carrying JW=<number> inside the first ten lines.
+
+    The original bytes stay untouched (validation still uses them). The JW line
+    is placed right after the first line, or replaces an existing JW line in the
+    header. The supervisor only reads the first ten lines for JW=, so this keeps
+    the marker in range without moving the first body sentence.
+    """
+    if number is None:
+        return payload
+    token = str(number).encode("ascii")
+    if not re.fullmatch(rb"[1-9][0-9]*", token):
+        raise ValueError(f"登记号无效，不能注入 JW 行：{number}")
+    marker = b"JW=" + token
+
+    bom = b"\xef\xbb\xbf" if payload.startswith(b"\xef\xbb\xbf") else b""
+    lines = payload[len(bom):].splitlines(keepends=True)
+    if not lines:
+        lines = [b""]
+    header = min(10, len(lines))
+    found = False
+    for index in range(header):
+        ending = _line_ending(lines[index])
+        content = lines[index][:len(lines[index]) - len(ending)]
+        if JW_HEADER.match(content):
+            lines[index] = marker + ending
+            # A second JW line in the header would leave two markers; drop it.
+            for other in range(index + 1, header):
+                other_ending = _line_ending(lines[other])
+                other_content = lines[other][:len(lines[other]) - len(other_ending)]
+                if JW_HEADER.match(other_content):
+                    lines[other] = other_ending
+            found = True
+            break
+    if not found:
+        first_ending = _line_ending(lines[0]) or b"\n"
+        first_content = lines[0][:len(lines[0]) - len(_line_ending(lines[0]))]
+        lines[0] = first_content + first_ending
+        lines.insert(1, marker + first_ending)
+    return bom + b"".join(lines)
+
+
 def deliver(env, entry, seat, task_name, registry_name, number, payload, dry_run):
-    size = len(payload)
+    delivered = inject_ticket(payload, number)
+    size = len(delivered)
     if entry["channel"] == "inbox":
         setting = entry["inbox_root_env"]
         root = env.get(setting)
@@ -115,7 +170,7 @@ def deliver(env, entry, seat, task_name, registry_name, number, payload, dry_run
         if not dry_run:
             if not root or not Path(root).is_absolute():
                 raise ValueError(f"请配置 {setting} 为目标监工绝对路径")
-            publish(target, payload, size)
+            publish(target, delivered, size)
     elif entry["channel"] == "tokyo":
         target = PurePosixPath(entry["directory"]) / registry_name
         if not dry_run:
@@ -123,7 +178,7 @@ def deliver(env, entry, seat, task_name, registry_name, number, payload, dry_run
             script = (HERE / "publish.py").read_text(encoding="utf-8")
             remote = shlex.join(["python3", "-c", script, str(target), str(size), entry["log"], number])
             try:
-                result = subprocess.run([*argv, remote], input=payload, capture_output=True, timeout=30)
+                result = subprocess.run([*argv, remote], input=delivered, capture_output=True, timeout=30)
             except subprocess.TimeoutExpired as error:
                 raise ValueError("东京投递超时，请核对远端文件和投递记录") from error
             if result.returncode:
